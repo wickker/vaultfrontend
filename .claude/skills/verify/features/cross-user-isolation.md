@@ -1,0 +1,31 @@
+# Cross-user isolation
+
+Each user sees only their own items, records and categories. This must still hold when one user signs out and another signs in on the same device without a reload, because the SPA's query cache survives that switch.
+
+## Sub-features
+
+- `iso-own-items` shows a user the items they created.
+- `iso-other-items-hidden` hides those items from another user, both while the dashboard loads and after it settles.
+- `iso-api` gives B's own API listing none of A's rows.
+- `iso-records`, `iso-categories` give the same guarantee for records and categories (not yet in the journey).
+
+## How to get to it (user POV)
+
+- A signs in, adds an item, and sees it on the dashboard.
+- A goes to Profile → Logout. B signs in on the same tab and looks at the dashboard.
+
+## Driving it with agent-browser
+
+Preconditions:
+
+- `doctor.sh` exits 0 and the browser is on `/`.
+
+- **Run the journey.** Run `scripts/journeys/cross-user.sh`. Exit 0 and a last line of `== result: PASS` mean every check passed.
+- **What it does.** A signs in → clicks `+` → types `fe-verify-<epoch>` → Save. Network shows `POST /protected/items 201`, and the tile appears. The DB row's `clerk_user_id` is A's id. After a reload A still sees the item. Logout, then B signs in in the same tab while the script samples the page text every 0.2s. The name must never appear, the settled dashboard must not show it, and `api.sh b good GET /items` must not list it while `api.sh a ...` does.
+- **Proof.** `<evidence>/cross-user.txt` and `a-01..03`, `b-01..02` screenshots. `b-02-dashboard.png` shows "No items yet!" when B has no items.
+
+## Gotchas
+
+- Signing B in with a fresh `ab open` would reload the page and empty the query cache, hiding exactly the leak this journey exists to catch. Keep `signin.sh`'s no-reload behavior.
+- Frame sampling is best effort: a flash shorter than about 0.2s can slip between samples. The settled-dashboard and API checks are the hard assertions.
+- If the vault API is reused and B already has items, the "No items yet!" screenshot won't appear. The name-based checks still hold.

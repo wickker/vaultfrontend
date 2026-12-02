@@ -1,0 +1,127 @@
+---
+name: verify
+description: Drive the Vault React PWA in a real browser (agent-browser) against the local Vault API from ../vault's verify skill, signed in as the two Clerk test users through the real sign-in form, and capture screenshots, network and DB evidence. Use it to prove a frontend change works in the running app before you call it done or open a PR, and for anything touching sign-in, sign-out, the dashboard, items, records or categories, or what one user can see of another's data.
+---
+
+# Verify Vault Frontend
+
+Vault Frontend is a React SPA served by vite on `http://localhost:5173`. It calls the Go API at `http://localhost:9000/protected/...` with a Clerk session JWT. The API only accepts tokens whose `azp` is `http://localhost:5173`, so the app must run on exactly that port.
+
+The scripts in `.claude/skills/verify/scripts/` start three things and drive them:
+
+- The API and its throwaway Postgres, through the vault repo's own verify skill (`../vault/.claude/skills/verify/scripts/`). Read that skill's SKILL.md for the API side.
+- vite on 5173, from this checkout, with `.env.local` (points at `localhost:9000`, Clerk `pk_test_` key).
+- An `agent-browser` session named `vaultfe-verify`, fresh on each `up.sh`, so no Clerk cookie or service worker survives from earlier runs.
+
+Run every script from any directory. They are bash; call them by path, do not `source` them from zsh.
+
+## Isolation
+
+One instance at a time. Port 5173 is fixed by the API's allowed origin, and port 9000 is fixed in the API's `main.go`.
+
+- If something this skill did not start holds 5173 (often the owner's `yarn dev`), `up.sh` stops. Do not kill it. Ask the owner.
+- The vault API instance is shared with any session using vault's verify skill. Its state lives in `../vault/.verify/state/`, and a `down.sh` from either repo stops whatever pid is recorded there. Before you start, check for other Claude sessions working on vault (`ListAgents`) and tell them you are using port 9000. If the API dies mid-run (the browser shows a `Network Error` toast, or a save hangs), run `doctor.sh` before you blame the frontend.
+- `up.sh` reuses a vault instance that passes vault's doctor, and records that it did not start it. Then `down.sh` leaves it running.
+
+## Launch
+
+```bash
+.claude/skills/verify/scripts/up.sh
+```
+
+Steps, in order:
+
+1. Refuses unless `.env.local` has `VITE_BE_BASE_URL=http://localhost:9000` and a `pk_test_` Clerk key, `agent-browser` is installed, and `../vault`'s verify skill exists.
+2. Refuses if 5173 is held by a process it did not start.
+3. Reuses a healthy vault API, or runs vault's `up.sh` (fresh Postgres, schema, `go build`, Clerk test users).
+4. Starts `node_modules/.bin/vite --port 5173 --strictPort` and waits for `ready in` plus a page that loads `/@vite/client`.
+5. Opens a fresh browser session on `/` and waits for the Clerk sign-in form (`input[name=identifier]`).
+
+Ready when it prints `up: app=http://localhost:5173 api=http://localhost:9000 browser-session=vaultfe-verify vite-pid=... vault-owned=yes|no evidence=<dir>`. A cold run takes about 15 seconds.
+
+Vite hot-reloads source changes, so you don't need to restart after editing `src/`. Restart (`down.sh` then `up.sh`) after changing `.env.local`, `vite.config.ts` or dependencies.
+
+## Doctor
+
+```bash
+.claude/skills/verify/scripts/doctor.sh
+```
+
+Read-only. Checks that the vite pid is alive and owns 5173, the page serves the vite client, `.env.local` points at the local API with a dev key, and the browser session is on the app. Then it runs vault's own doctor: API pid and port, Postgres and schema, fresh binary, Clerk users, and a good token getting 200. Drive only when it exits 0.
+
+## Drive
+
+`agent-browser --session vaultfe-verify <command>` is the harness. `lib.sh` wraps it as `ab`. `agent-browser snapshot -i -c` shows the interactive tree with refs when a selector below stops matching.
+
+Sign in and out, as a user does:
+
+```bash
+S=.claude/skills/verify/scripts
+$S/signin.sh a      # or b
+$S/signout.sh
+```
+
+`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
+
+Handles that work today (the app has no ARIA labels or test ids on icon buttons):
+
+| Target | Handle |
+| --- | --- |
+| Sign-in email field | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
+| Verification code | `find label "Enter verification code" click`, then `keyboard type 424242` |
+| Dashboard ready | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`) |
+| Add item (+) on dashboard | `button.rounded-full` (only one on the dashboard) |
+| Item modal name field / save | `form input`, `find role button click --name Save --exact` |
+| Footer profile icon | `div.grid > div:last-child > button:last-child` |
+| Logout | `find role button click --name Logout` |
+| Item tile | the item's name as text; clicking it goes to `/items/<base64 id>` |
+
+Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
+
+The journey runs the full cross-user proof and exits 0 when every check passes:
+
+```bash
+.claude/skills/verify/scripts/journeys/cross-user.sh
+```
+
+To call the API directly as a test user, or read the DB, use vault's helpers:
+
+```bash
+../vault/.claude/skills/verify/scripts/api.sh a good GET '/items?order_by=name_asc'
+docker exec vault-verify-pg psql -U vault -d vault -c 'select id, name, clerk_user_id, deleted_at from items'
+```
+
+## Evidence
+
+Each run writes to `.verify/evidence/<timestamp>/` in this repo (gitignored; `down.sh` keeps it):
+
+- `vite.log` is the dev server's output.
+- `<journey>.txt` holds every step, the browser's network lines for `/protected/items`, the DB row, and the API cross-check.
+- `*.png` are screenshots named `<user>-<nn>-<state>.png`. A `b-LEAK-frame-*.png` only appears when another user's data rendered.
+- The API's own `server.log` and `calls.log` are in vault's evidence folder, which `up.sh` prints.
+
+Proof rules:
+
+- Drive the UI the way a user does: the Clerk form, clicks, typing. Don't call `window.Clerk` methods to sign in, set React state, or open modals by URL. Reading `window.Clerk.user` to confirm who is signed in is fine.
+- Capture the action and the result: a screenshot before and after, plus the network line showing the request and its status.
+- Check side effects outside the browser: the DB row and its `clerk_user_id`, and the owner's own API read.
+- A reload or a second user's view is the read-back. Text still on screen from the cache is not proof that the data persisted.
+- In a PR, quote lines from the evidence files.
+
+## Cleanup
+
+```bash
+.claude/skills/verify/scripts/down.sh
+```
+
+Closes the `vaultfe-verify` browser session and stops the vite pid that `up.sh` recorded. Runs vault's `down.sh` only if this run started the API. Deletes `.verify/state/` and prints the evidence path it kept. It never kills by process name. Data created in the throwaway DB goes away with the container. The Clerk test users stay for the next run.
+
+## Feature map
+
+`features/README.md` indexes the user-facing features. Each file gives the steps and the end state that proves the feature works. When you change a feature, drive its file. When you add one, add a file.
+
+## Known baseline
+
+Keep this section true. These results are from `origin/main` at dc16fd1 plus this skill, with vault on `verify-skill` at 50f9f3d, on 2026-12-02:
+
+- `journeys/cross-user.sh` passes. A's item shows on A's dashboard and survives a reload, and the row's `clerk_user_id` is A's. After Logout and B's sign-in in the same tab, none of the 13–14 frames sampled during sign-in and load showed it, B's dashboard reads "No items yet!", and B's API listing is `[]`.
