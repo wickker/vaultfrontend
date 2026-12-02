@@ -1,0 +1,57 @@
+# Vault Frontend
+
+The React PWA for Vault, a personal password and secrets manager. It calls the Vault API at `VITE_BE_BASE_URL`.
+
+## Stack
+
+- React 18, TypeScript, Vite 6, yarn
+- TanStack Query, axios, React Router 7
+- Tailwind CSS v4, react-hook-form with zod, Clerk, vite-plugin-pwa
+
+## Commands
+
+- `yarn dev`: runs on `http://localhost:5173`, with the PWA on in dev
+- `yarn build`: `tsc -b`, then `vite build`
+- `yarn lint`: `eslint --fix` and `prettier --write`
+- The husky pre-commit hook runs `yarn tsc` and lint-staged.
+
+Run `yarn build` before you call a change done.
+
+## Layout
+
+- `src/@types/`: zod schemas plus inferred types, one file per resource. These mirror the API's request and response shapes by hand.
+- `src/services/index.ts`: every API call. Each one is curried: `(config) => async (request) => data`.
+- `src/hooks/queries/`: one hook per resource (`useItem`, `useRecord`, `useCategory`) that wraps the services in `useQuery` and `useMutation`.
+- `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
+- `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
+- `src/utils/constants/enums.ts`: routes and other enums.
+
+## Adding or changing an API call
+
+1. Update the zod schema in `src/@types/`. JSON fields are snake_case to match the API.
+2. Add or update the function in `src/services/index.ts`.
+3. Expose it through the hook in `src/hooks/queries/` and pass auth with `initConfig()` from `useAxiosConfig`.
+
+## Conventions
+
+- Use the `@/` alias for imports from `src/`.
+- Imports are ordered and alphabetized by ESLint `import/order`. Run `yarn lint` instead of sorting by hand.
+- Prettier: no semicolons, single quotes, JSX single quotes.
+- Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
+- Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`).
+- Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts.
+
+## Env
+
+`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them.
+
+## Verify
+
+Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. Evidence goes to `.verify/evidence/`, which is gitignored.
+
+## Docs
+
+- `README.md` is for people and points at the source files. Don't copy routes, env vars or the file tree into it. Link the file that owns them.
+- `.github/scripts/check-docs.sh` runs on every PR. Run it locally before you push. When it names a doc, update that doc in the same PR. Add `Docs: none, <reason>` to the PR description only when the doc is still correct.
+- When a change makes a verify journey pass or fail differently, update the matching feature file and the "Known baseline" in `SKILL.md` in the same PR.
+- At the end of each phase of a multi-PR plan, run `/maintain-verification-skill` and land its fixes as their own PR.
