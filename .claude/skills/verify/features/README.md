@@ -1,0 +1,35 @@
+# Vault Frontend verification map
+
+This directory is the maintained source for verifying what a user of the Vault PWA can do and see. Read this index before you drive the app, then use the matching feature file as the recipe.
+
+## Baseline preconditions
+
+- `up.sh` has printed `up: app=http://localhost:5173 ...` and `doctor.sh` exits 0.
+- The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. A reused API may already hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
+- Test users: A is `vault-verify-a+clerk_test@example.com`, B is `vault-verify-b+clerk_test@example.com`. The verification code is always `424242`.
+- The browser starts signed out on `/`.
+
+## Driving conventions
+
+- Run browser actions through `agent-browser --session vaultfe-verify` (the `ab` function in `scripts/lib.sh`).
+- Sign in and out only through `scripts/signin.sh` and `scripts/signout.sh`, which use the real Clerk form and the Profile page's Logout.
+- Open modals by clicking. They are routes that need router state, so a direct URL does not open them.
+- Use the handles in SKILL.md's Drive table. When one stops matching, run `ab snapshot -i -c` and update the table in the same change.
+
+## Proof and skip reporting
+
+- Screenshot before and after each action into the evidence folder.
+- For a mutation, show the network line (`ab network requests --filter /protected/...`), the DB row, and a read-back after reload or as the other user.
+- Report an entry point you could not reach with the command you tried and the precondition that was missing. Don't report it as verified through another path.
+
+## Feature entry contract
+
+Each feature file starts with an H1 and one paragraph on the user-visible behavior, then four H2s in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with agent-browser`, `Gotchas`.
+
+## Features
+
+- [Sign in and sign out](./auth.md): Clerk email-code sign-in, Logout from Profile, auth-only routes.
+- [Cross-user isolation](./cross-user-isolation.md): one user never sees another user's items, including across a sign-out and sign-in in one tab. Proven by `journeys/cross-user.sh`.
+- [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter.
+- [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password.
+- [Categories](./categories.md): list, add, edit and delete categories from Profile.
