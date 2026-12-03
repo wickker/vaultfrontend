@@ -37,6 +37,7 @@ const Migration = () => {
   const [total, setTotal] = useState<number>()
   const scopeRef = useRef(scope)
   const finishedRef = useRef(false)
+  const [startTotal, setStartTotal] = useState<number>()
   const vaultKey = scope?.key
   const userId = scope?.userId
 
@@ -48,10 +49,14 @@ const Migration = () => {
   const refetchStatus = status.refetch
 
   useEffect(() => {
-    if (!statusTotal || finishedRef.current || !vaultKey || !userId) return
+    if (statusTotal) setStartTotal((first) => first ?? statusTotal)
+  }, [statusTotal])
+
+  useEffect(() => {
+    if (!startTotal || finishedRef.current || !vaultKey || !userId) return
     const controller = new AbortController()
     const { signal } = controller
-    setTotal(statusTotal)
+    setTotal(startTotal)
     runMigration({
       api: migrationApi,
       getScope: () => scopeRef.current,
@@ -79,7 +84,7 @@ const Migration = () => {
       })
     return () => controller.abort()
   }, [
-    statusTotal,
+    startTotal,
     vaultKey,
     userId,
     migrationApi,
