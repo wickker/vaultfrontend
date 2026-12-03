@@ -65,16 +65,16 @@ $S/signout.sh
 
 Handles that work today (the app has no ARIA labels or test ids on icon buttons):
 
-| Target | Handle |
-| --- | --- |
-| Sign-in email field | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
-| Verification code | `find label "Enter verification code" click`, then `keyboard type 424242` |
-| Dashboard ready | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`) |
-| Add item (+) on dashboard | `button.rounded-full` (only one on the dashboard) |
-| Item modal name field / save | `form input`, `find role button click --name Save --exact` |
-| Footer profile icon | `div.grid > div:last-child > button:last-child` |
-| Logout | `find role button click --name Logout` |
-| Item tile | the item's name as text; clicking it goes to `/items/<base64 id>` |
+| Target                       | Handle                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
+| Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
+| Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
+| Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
+| Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
+| Footer profile icon          | `div.grid > div:last-child > button:last-child`                                                                                        |
+| Logout                       | `find role button click --name Logout`                                                                                                 |
+| Item tile                    | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
 
 Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
 
@@ -83,6 +83,8 @@ The journey runs the full cross-user proof and exits 0 when every check passes:
 ```bash
 .claude/skills/verify/scripts/journeys/cross-user.sh
 ```
+
+The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
 To call the API directly as a test user, or read the DB, use vault's helpers:
 

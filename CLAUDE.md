@@ -12,6 +12,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 
 - `yarn dev`: runs on `http://localhost:5173`, with the PWA on in dev
 - `yarn build`: `tsc -b`, then `vite build`
+- `yarn vitest run`: unit tests, configured in `vitest.config.ts`, not `vite.config.ts`
 - `yarn lint`: `eslint --fix` and `prettier --write`
 - The husky pre-commit hook runs `yarn tsc` and lint-staged.
 
@@ -23,6 +24,7 @@ Run `yarn build` before you call a change done.
 - `src/services/index.ts`: every API call. Each one is curried: `(config) => async (request) => data`.
 - `src/hooks/queries/`: one hook per resource (`useItem`, `useRecord`, `useCategory`) that wraps the services in `useQuery` and `useMutation`.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
+- `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
 - `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
 - `src/utils/constants/enums.ts`: routes and other enums.
 
