@@ -1,6 +1,7 @@
 import { PropsWithChildren } from 'react'
 import { RiLoader4Line } from 'react-icons/ri'
 import { Location, Navigate, useLocation } from 'react-router'
+import EnsureDefaultCategory from './EnsureDefaultCategory'
 import { AppLocation } from '@/@types/commons'
 import { unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
@@ -31,7 +32,12 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
     return <Navigate to={unlockPath(`${pathname}${search}${hash}`)} replace />
   }
 
-  return children
+  return (
+    <>
+      <EnsureDefaultCategory />
+      {children}
+    </>
+  )
 }
 
 export default KeysRequired

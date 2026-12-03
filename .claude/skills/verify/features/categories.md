@@ -1,10 +1,11 @@
 # Categories
 
-Users group items into coloured categories. The Categories page lists a built-in "Default" plus the user's own categories. Users add, rename, recolour and delete them, and the dashboard's filter chip and item badges use them.
+Users group items into coloured categories. Every user owns a real "Default" category, created in the browser when key setup finishes. The Categories page lists it with the user's own categories. Users add, rename, recolour and delete them, and the dashboard's filter chip and item badges use them.
 
 ## Sub-features
 
-- `categories-list` lists "Default" plus the user's categories.
+- `categories-list` lists the user's categories, which include their own "Default".
+- `categories-default` creates one real "Default" (yellow, version 2) for a user who has no live category, at setup and on any later load. See "Default category" below.
 - `categories-add` adds a category through `+` and the Add Category modal (Name, Color).
 - `categories-edit` and `categories-delete` work through the Update Category modal.
 - `categories-on-dashboard` puts a new category in the dashboard's category chip and item modal select.
@@ -20,10 +21,10 @@ Preconditions:
 
 - Signed in as A, on `/profile`.
 
-- **Open.** Run `ab find role button click --name Categories`. The path becomes `/categories` and `Default` is listed.
+- **Open.** Run `ab find role button click --name Categories`. The path becomes `/categories` and `Default` is listed once.
 - **Add.** Two `button.rounded-full` (back, then `+`). Click the `+` ref from `ab snapshot -i -c`. `Add Category` opens. Fill Name with `fe-verify-cat-<epoch>`, pick a colour, and Save (`--exact`). Expect `POST /protected/categories 201`, and the row is listed.
 - **Used on dashboard.** Go home, open the `All` chip, and confirm the new category is an option.
-- **Other user.** Sign out, sign in as B, and open `/categories`. Only `Default` (and B's own) are listed.
+- **Other user.** Sign out, sign in as B, and open `/categories`. Only B's own `Default` (and B's other categories) are listed.
 - **Proof.** Screenshots plus `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,color,clerk_user_id from categories"`.
 
 ## Encryption
@@ -33,8 +34,14 @@ Preconditions:
 - A version 1 category shows its stored name and becomes version 2 on edit.
 - `journeys/records.sh` drives create, edit, reload and unlock, and the version 1 edit.
 
+## Default category
+
+- `EnsureDefaultCategory` (`src/components/commons/KeysRequired/`) runs when an unlocked user opens any signed-in route. `ensureDefaultCategory` (`src/utils/functions/defaultCategory.ts`) reads `GET /protected/categories` fresh, creates nothing when the list has a row, and otherwise creates one "Default" through the normal create path (POST for row `pending`, then PUT). One creation runs at a time per tab, so a re-render or a second mount joins it. Two tabs can still race in the window between the read and the POST.
+- `journeys/default-category.sh` drives it: after setup A has one live category (version 2, `#F4C578`, name ciphertext), saves an item to it, and after two reloads still has one. B gets its own. Every item request carries a category id the sender owns.
+- The dashboard's `+` stays disabled until the user has a category. `$JS_DASHBOARD_READY` includes that, so a script that waits for it never clicks a disabled button.
+
 ## Gotchas
 
 - Driven by `journeys/records.sh`: add, edit, version 1 edit, read-back. Delete is mapped from source and unproven.
-- "Default" (id 1) exists only in the client. It has no DB row and can't be edited or deleted.
+- "Default" is an ordinary category row. It can be renamed or deleted like any other. A user who deletes every category gets a new "Default" on the next load.
 - The colour picker swatches have no labels. Pick one by ref from the snapshot.

@@ -41,6 +41,6 @@ Preconditions:
 
 - Driven by `journeys/records.sh`: add, edit, search, sort, filter, version 1 display, the failed second step. Delete is still mapped from source and unproven.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
-- The dashboard always prepends a client-side "Default" category with id 1. A new item defaults to `category_id: 1`, and the API answers 404 unless A owns a category with that id. On a fresh database, create a category first (`journeys/cross-user.sh` does, through the API) and pick it in the modal's category select.
+- A new item defaults to the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
 - The edit and search icons have no accessible names.

@@ -33,7 +33,7 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Cross-user isolation](./cross-user-isolation.md): one user never sees another user's items, including across a sign-out and sign-in in one tab. Proven by `journeys/cross-user.sh`.
 - [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter.
 - [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password.
-- [Categories](./categories.md): list, add, edit and delete categories from Profile.
+- [Categories](./categories.md): list, add, edit and delete categories from Profile. Every user owns a real "Default", created at setup. Proven by `journeys/default-category.sh`.
 - [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Proven by `journeys/keys-setup.sh`.
 - [Key unlock](./keys-unlock.md): after sign-in the master password unlocks the vault, and the key lives in memory only. Reload, sign-out and idle time lock it again. Proven by `journeys/keys-unlock.sh` and `journeys/keys-autolock.sh`.
 - [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
