@@ -7,7 +7,7 @@ A signed-out visitor to `/` sees Clerk's "Sign in to Vault" form. After signing 
 - `auth-signin-email-code` signs in with email plus a verification code.
 - `auth-signout` signs out from Profile → Logout.
 - `auth-guard` redirects `/profile`, `/categories` and `/items/:id` to `/` when signed out.
-- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`).
+- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`), and one whose vault is locked to `/unlock` (see `keys-unlock.md`).
 - `auth-google` signs in with Google (not drivable: needs a real Google account).
 
 ## How to get to it (user POV)
@@ -22,8 +22,8 @@ Preconditions:
 
 - `doctor.sh` exits 0, and the browser is on `/` and signed out.
 
-- **Sign in.** Run `scripts/signin.sh a`. It prints `signed in as vault-verify-a+clerk_test@example.com`, then finishes key setup if A has no bundle (`keys-setup.md`; pass `--no-setup` to stop at `/setup`), and `ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress'` returns that email. The dashboard header `Vault` shows.
-- **Sign out.** Run `scripts/signout.sh`. The path passes through `/profile` (the page shows A's email and `Logout`) and ends on `/` with `input[name=identifier]` present and `window.Clerk.user` null.
+- **Sign in.** Run `scripts/signin.sh a`. It prints `signed in as vault-verify-a+clerk_test@example.com`, then finishes key setup if A has no bundle (`keys-setup.md`; pass `--no-setup` to stop at `/setup`) or unlocks if A has one (`keys-unlock.md`), and `ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress'` returns that email. The dashboard header `Vault` shows.
+- **Sign out.** Run `scripts/signout.sh` (on `/setup` and `/unlock` it clicks that screen's Sign out). The path passes through `/profile` (the page shows A's email and `Logout`) and ends on `/` with `input[name=identifier]` present and `window.Clerk.user` null.
 - **Guard.** While signed out, run `ab open http://localhost:5173/profile`. The URL ends at `/` with the sign-in form.
 - **Proof.** Screenshot after each step (`ab screenshot <evidence>/auth-<step>.png`).
 

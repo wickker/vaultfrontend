@@ -45,15 +45,16 @@ Steps the journey runs:
 - **Mismatch.** A strong password with a different confirmation gives the "Passwords don't match." alert and a disabled Continue.
 - **Key shown.** Continue on step 2 stays disabled until the box is ticked.
 - **Wrong retype.** Changing the first character gives the "That doesn't match" alert, no `POST /protected/keys`, and no `user_keys` row.
-- **Finish.** After Back to the key (same key), the key typed in lowercase without dashes opens the dashboard. `user_keys` has one row for A (version 1, 16-byte salt, two 60-byte copies), a reload still opens the dashboard, and `/setup` redirects to `/`.
+- **Finish.** After Back to the key (same key), the key typed in lowercase without dashes opens the dashboard with no unlock prompt. `user_keys` has one row for A (version 1, 16-byte salt, two 60-byte copies), a reload shows `/unlock`, `/setup` ends on `/unlock`, and `unlock.sh` opens the dashboard.
 - **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form.
 
-To finish setup for any journey that needs a user on the dashboard, run `scripts/signin.sh <a|b>`. It runs `scripts/setup.sh` when the user lands on `/setup`. `setup.sh` types a throwaway master password (`VERIFY_THROWAWAY_MASTER_PASSWORD` in `lib.sh`) and saves the recovery key to `.verify/state/recovery-<user>.txt`.
+To finish setup for any journey that needs a user on the dashboard, run `scripts/signin.sh <a|b>`. It runs `scripts/setup.sh` when the user lands on `/setup` and `scripts/unlock.sh` when the user lands on `/unlock`. `setup.sh` types a throwaway master password (`VERIFY_THROWAWAY_MASTER_PASSWORD` in `lib.sh`) and saves the recovery key to `.verify/state/recovery-<user>.txt`.
 
 ## Gotchas
 
 - A second run needs a fresh database, because A keeps its bundle. `down.sh` and `up.sh` reset it.
 - `crypto.sh` also needs a user with no bundle, so run it and `keys-setup.sh` on separate fresh databases.
-- The vault key is not kept after setup. Unlock arrives with plan PR 11.
+- Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which the journey's reload and `/setup` steps now unlock through.
+- A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `keys-unlock.md` drives it.
 - If `GET /keys` fails (not 404), every signed-in route shows a spinner and a toast. `doctor.sh` tells you whether the API is up.
 - `Copy` and `Download .txt` aren't driven. Their effects are the clipboard and a file download.

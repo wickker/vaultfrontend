@@ -57,11 +57,12 @@ Sign in and out, as a user does:
 
 ```bash
 S=.claude/skills/verify/scripts
-$S/signin.sh a      # or b; add --no-setup to stop at /setup
+$S/signin.sh a      # or b; add --no-setup to stop at /setup or /unlock
+$S/unlock.sh a      # only when you stopped there, or after a reload or idle lock
 $S/signout.sh
 ```
 
-`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. `signout.sh` clicks the setup screen's `Sign out` when it is on `/setup`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
+`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. A user with a bundle lands on `/unlock`, and `signin.sh` runs `unlock.sh`, which types the same throwaway master password into the real screen. `signout.sh` clicks that screen's `Sign out` when it is on `/setup` or `/unlock`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
 
 Handles that work today (the app has no ARIA labels or test ids on icon buttons):
 
@@ -70,6 +71,7 @@ Handles that work today (the app has no ARIA labels or test ids on icon buttons)
 | Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
 | Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
 | Setup screens                | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
+| Unlock screen                | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
 | Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
 | Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
 | Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
@@ -86,6 +88,8 @@ The journey runs the full cross-user proof and exits 0 when every check passes:
 ```
 
 The setup screens run with `journeys/keys-setup.sh` (see `features/keys-setup.md`). It needs a fresh API database, as does `journeys/crypto.sh`, so run each after `down.sh` and `up.sh`.
+
+The unlock screen runs with `journeys/keys-unlock.sh`, and idle lock with `journeys/keys-autolock.sh` (see `features/keys-unlock.md`). The first needs a fresh API database. The second needs `VITE_AUTO_LOCK_SECONDS=5` in `.env.local` and a vite restart, and an A who has a bundle.
 
 The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
