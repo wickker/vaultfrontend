@@ -33,7 +33,7 @@ Preconditions:
 
 - Every create and edit sends `enc_version: 2` and a `name` sealed with the in-memory vault key (`src/utils/functions/rows.ts`). The DB column holds ciphertext, never the typed name.
 - A create is two requests. `POST /protected/items` carries the name sealed for row `pending`, then `PUT /protected/items/<id>` carries it sealed for the real id. The UI reports success only after the PUT. If the PUT fails, an error toast says "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again." and the tile reads "Couldn't decrypt". Opening that tile shows an empty name, and saving it again fixes it.
-- Reads decrypt version 2 rows in the browser. Version 1 rows show as stored and become version 2 on their next edit.
+- Reads decrypt version 2 rows in the browser. Version 1 rows show as stored and become version 2 on their next edit. They only reach the list when the migration skipped them or the user left `/migrate` early, because the migration upgrades every version 1 row after unlock.
 - Search, sort and the category filter run on the decrypted list in the browser. They send no request, so a check for them is "no `/protected/items` line after the action".
 - `journeys/records.sh` drives all of this, including the failed second step (`ab network route '**/protected/items/*' --abort`).
 

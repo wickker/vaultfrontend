@@ -1,6 +1,6 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`) and unlock (`keys-unlock.md`) are the screens that use it so far. This file's proof is a run against the API and a timing in the browser.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and the migration use it. `changePassword` has no caller outside tests yet. This file's proof is a run against the API and a timing in the browser.
 
 ## Sub-features
 
@@ -9,7 +9,7 @@
 
 ## How to get to it (user POV)
 
-- Setup uses `createKeyBundle` (see `keys-setup.md`). Unlock uses `unwrapWithPassword`. Plan PR 15 adds recovery, and PR 12 field encryption.
+- Setup uses `createKeyBundle` (see `keys-setup.md`). Unlock uses `unwrapWithPassword`. Recovery (plan PR 16) uses `unwrapWithRecoveryKey` and `resetPasswordWithRecoveryKey`. Field encryption (plan PR 12) is `sealField` and `unsealField`.
 
 ## Driving it with agent-browser
 
