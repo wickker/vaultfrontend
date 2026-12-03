@@ -115,6 +115,14 @@ scenario_clean() {
   reset_browser_user
   "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
   seed a "$mf" 2 2 2 0
+  log "== clean: v5.sql gives A a version 1 Default, as it did for owners whose items pointed at another user's category"
+  local foreign item0
+  foreign="$(db "insert into categories (name, color, clerk_user_id, enc_version) values ('fe-mig-foreign-$E', '#000000', 'user_fe_mig_foreign', 1) returning id" | head -1)"
+  item0="$(db "select id from items where clerk_user_id='$U' order by id limit 1")"
+  db "update items set category_id=$foreign where id=$item0" >/dev/null
+  docker exec -i vault-verify-pg psql -U vault -d vault -v ON_ERROR_STOP=1 -q < "$VAULT_REPO/db/schemas/v5.sql" >/dev/null || die "v5.sql failed"
+  check "v5.sql gave A a version 1 Default and repointed the item (item $item0 now in $(db "select name from categories where id=(select category_id from items where id=$item0)"))" '[[ "$(db "select c.name||c.enc_version||c.clerk_user_id from items i join categories c on c.id=i.category_id where i.id=$item0")" == "Default1$U" ]]'
+  jq '.categories += [{name:"Default",color:"#F4C578"}] | .items[0].category = "Default"' "$mf" > "$mf.tmp" && mv "$mf.tmp" "$mf"
   local total; total="$(jq '(.categories|length) + (.items|length) + ([.items[].records|length]|add)' "$mf")"
   check "the API counts $total version 1 rows for A before setup" '[[ "$(status_total a)" == "$total" ]]'
   log "[api] status before: $(status_line a)"
@@ -145,6 +153,7 @@ scenario_clean() {
   check "DB: no row was added or removed ($rows0 rows)" '[[ "$(all_rows "$U")" == "$rows0" ]]'
   check "/migration/status reads total 0" '[[ "$(status_total a)" == 0 ]]'
   log "[api] status after: $(status_line a)"
+  check "DB: the Default is now version 2 with a sealed name, and the foreign category is untouched" '[[ "$(db "select enc_version||(name <> '"'Default'"')::text from categories where clerk_user_id='"'$U'"' and color='"'#F4C578'"'")" == "2true" && "$(db "select enc_version||name from categories where id=$foreign")" == "1fe-mig-foreign-$E" ]]'
   check "the dashboard shows the same item names" '[[ "$(tile_names)" == "$(jq -r "[.items[].name] | sort | join(\"|\")" "$mf")" ]]'
   check "each item page shows the same record names and values" 'ui_values "$mf" 0 1 2 3'
   check "outside check: every row opens with the vault key to the seeded name and value" 'check_rows a "$mf" 0'
