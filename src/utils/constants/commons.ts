@@ -6,3 +6,5 @@ export const ORDER_BY_LABELS_MAP: Record<GetItemsOrderBy, string> = {
   [GetItemsOrderBy.NAME_ASC]: 'Name (asc)',
   [GetItemsOrderBy.NAME_DESC]: 'Name (desc)',
 }
+
+export const UNREADABLE_LABEL = "Couldn't decrypt"

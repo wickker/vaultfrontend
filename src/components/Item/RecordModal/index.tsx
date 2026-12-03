@@ -23,6 +23,7 @@ import GeneratePassword from '@/components/Item/GeneratePassword'
 import useRecord from '@/hooks/queries/useRecord'
 import { RecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
+import { sortRecords } from '@/utils/functions/rows'
 
 export type RecordModalProps = {
   itemId: number
@@ -39,12 +40,13 @@ const RecordModal = () => {
 
   // form
   const navigate = useNavigate()
-  const defaultValues = record
-    ? { name: record.name as RecordType, value: record.value }
-    : {
-        name: RecordType.PASSWORD,
-        value: '',
-      }
+  const defaultValues =
+    record && !record.unreadable
+      ? { name: record.name as RecordType, value: record.value }
+      : {
+          name: RecordType.PASSWORD,
+          value: '',
+        }
   const {
     control,
     register,
@@ -69,7 +71,9 @@ const RecordModal = () => {
     useUpdateRecordMutation,
     useDeleteRecordMutation,
   } = useRecord()
-  const createRecord = useCreateRecordMutation(createRecordSuccessCb)
+  const createRecord = useCreateRecordMutation(createRecordSuccessCb, () =>
+    handleCancel()
+  )
   const updateRecord = useUpdateRecordMutation(updateRecordSuccessCb)
   const deleteRecord = useDeleteRecordMutation(deleteRecordSuccessCb)
 
@@ -97,18 +101,11 @@ const RecordModal = () => {
     queryClient.setQueryData(
       QUERY_KEYS.GET_RECORDS(itemId),
       (data: GetRecordsByItemResponse) => {
-        const updatedRecords = data.records.map((r) =>
-          r.id === res.id
-            ? {
-                id: r.id,
-                name: res.name,
-                value: res.value,
-              }
-            : r
-        )
         return {
           ...data,
-          records: updatedRecords,
+          records: sortRecords(
+            data.records.map((r) => (r.id === res.id ? res : r))
+          ),
         }
       }
     )

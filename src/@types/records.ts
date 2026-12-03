@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { UpdateItemRequestSchema } from './items'
+import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
+import { ItemSchema, WireItemSchema } from './items'
 
 // Requests
 export const RecordFormSchema = z.object({
@@ -20,13 +21,22 @@ export const UpdateRecordRequestSchema = RecordFormSchema.merge(
 )
 
 // Responses
-export const RecordSchema = z.object({
+export const WireRecordSchema = z.object({
   id: z.number(),
   name: z.string(),
   value: z.string(),
+  enc_version: EncVersionSchema,
 })
 
-export const GetRecordsByItemResponseSchema = UpdateItemRequestSchema.merge(
+export const RecordSchema = WireRecordSchema.omit({ enc_version: true }).merge(
+  z.object({ unreadable: z.boolean() })
+)
+
+export const WireRecordsByItemSchema = WireItemSchema.merge(
+  z.object({ records: z.array(WireRecordSchema) })
+)
+
+export const GetRecordsByItemResponseSchema = ItemSchema.merge(
   z.object({
     records: z.array(RecordSchema),
   })
@@ -38,3 +48,9 @@ export type GetRecordsByItemResponse = z.infer<
 >
 export type Record = z.infer<typeof RecordSchema>
 export type UpdateRecordRequest = z.infer<typeof UpdateRecordRequestSchema>
+export type WireRecord = z.infer<typeof WireRecordSchema>
+export type WireRecordsByItem = z.infer<typeof WireRecordsByItemSchema>
+export type WireRecordRequest = z.infer<typeof RecordFormSchema> & {
+  enc_version: typeof CLIENT_ENC_VERSION
+}
+export type WireCreateRecordRequest = WireRecordRequest & { item_id: number }

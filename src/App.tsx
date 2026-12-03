@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { ClerkProvider } from '@clerk/clerk-react'
 import {
   MutationCache,
@@ -79,33 +80,41 @@ const AppRoutes = () => {
 const App = () => {
   registerSW({ immediate: true })
   const { toast } = useToastContext()
+  const toastRef = useRef(toast)
+  useEffect(() => {
+    toastRef.current = toast
+  }, [toast])
 
-  const handleError = (err: AxiosError<AppError> | Error) => {
-    if ('response' in err) {
-      toast.error(err.response?.data?.message || JSON.stringify(err))
-      return
+  const [client] = useState(() => {
+    const handleError = (err: AxiosError<AppError> | Error) => {
+      if ('response' in err) {
+        toastRef.current.error(
+          err.response?.data?.message || JSON.stringify(err)
+        )
+        return
+      }
+      toastRef.current.error(err.message || JSON.stringify(err))
     }
-    toast.error(err.message || JSON.stringify(err))
-  }
 
-  const client = new QueryClient({
-    defaultOptions: {
-      queries: {
-        refetchOnWindowFocus: false,
+    return new QueryClient({
+      defaultOptions: {
+        queries: {
+          refetchOnWindowFocus: false,
+        },
       },
-    },
-    queryCache: new QueryCache({
-      onError: handleError,
-    }),
-    mutationCache: new MutationCache({
-      onError: (err, _variables, _context, mutation) => {
-        const status = axios.isAxiosError(err)
-          ? err.response?.status
-          : undefined
-        if (status && mutation.meta?.silentStatuses?.includes(status)) return
-        handleError(err)
-      },
-    }),
+      queryCache: new QueryCache({
+        onError: handleError,
+      }),
+      mutationCache: new MutationCache({
+        onError: (err, _variables, _context, mutation) => {
+          const status = axios.isAxiosError(err)
+            ? err.response?.status
+            : undefined
+          if (status && mutation.meta?.silentStatuses?.includes(status)) return
+          handleError(err)
+        },
+      }),
+    })
   })
 
   return (

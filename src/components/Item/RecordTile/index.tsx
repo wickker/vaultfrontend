@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { AppLocation } from '@/@types/commons'
 import { Record } from '@/@types/records'
 import { RecordModalProps } from '@/components/Item/RecordModal'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType, RelativeRoute } from '@/utils/constants/enums'
 
 type RecordTileProps = {
@@ -25,7 +26,8 @@ const RecordTile = ({
   const navigate = useNavigate()
   const location = useLocation()
   const showVisibilityToggle =
-    record.name === RecordType.PASSWORD || record.name === RecordType.PIN
+    !record.unreadable &&
+    (record.name === RecordType.PASSWORD || record.name === RecordType.PIN)
 
   const renderValue = () => {
     if (showValue) return record.value
@@ -63,7 +65,9 @@ const RecordTile = ({
       onClick={handleClickTile}
     >
       <div className='grid grid-cols-[1fr_auto]'>
-        <p className='font-semibold'>{record.name}</p>
+        <p className='font-semibold'>
+          {record.unreadable ? UNREADABLE_LABEL : record.name}
+        </p>
 
         <div className='flex items-center gap-x-3'>
           {showVisibilityToggle && (
@@ -74,17 +78,21 @@ const RecordTile = ({
               <IoEyeOutline className='h-7 w-7' />
             </button>
           )}
-          <button
-            onClick={(e) => handleCopyValue(e, record.value)}
-            className='hover:cursor-pointer'
-          >
-            <BsCopy className='h-5.5 w-5.5' />
-          </button>
+          {!record.unreadable && (
+            <button
+              onClick={(e) => handleCopyValue(e, record.value)}
+              className='hover:cursor-pointer'
+            >
+              <BsCopy className='h-5.5 w-5.5' />
+            </button>
+          )}
         </div>
       </div>
 
       <div className='text-app-default focus-visible-app bg-app-background block w-full rounded-md p-2.5 text-sm'>
-        {renderValue()}
+        {record.unreadable
+          ? 'This record could not be decrypted. Open it to enter it again.'
+          : renderValue()}
       </div>
     </div>
   )

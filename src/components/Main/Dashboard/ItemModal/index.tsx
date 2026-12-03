@@ -7,7 +7,7 @@ import { RxCross2 } from 'react-icons/rx'
 import { Location, useLocation, useNavigate } from 'react-router'
 import { Category } from '@/@types/categories'
 import { AppLocation } from '@/@types/commons'
-import { GetItemsRequest, Item, ItemFormSchema } from '@/@types/items'
+import { Item, ItemFormSchema } from '@/@types/items'
 import {
   FormItem,
   Input,
@@ -18,9 +18,9 @@ import {
 } from '@/components/commons'
 import CategoryTile from '@/components/Main/Dashboard/CategoryTile'
 import useItem from '@/hooks/queries/useItem'
+import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 
 export type ItemModalProps = {
-  queryKey: readonly ['items', GetItemsRequest]
   item?: Item
   dashboardCategoryId: number
   categories: Array<Category>
@@ -32,8 +32,7 @@ const ItemModal = () => {
 
   // props
   const location: Location<AppLocation<ItemModalProps>> = useLocation()
-  const { item, queryKey, dashboardCategoryId, categories } =
-    location.state.props
+  const { item, dashboardCategoryId, categories } = location.state.props
 
   // form
   const defaultValues = item
@@ -61,7 +60,9 @@ const ItemModal = () => {
     useUpdateItemMutation,
     useDeleteItemMutation,
   } = useItem()
-  const createItem = useCreateItemMutation(createItemSuccessCb)
+  const createItem = useCreateItemMutation(createItemSuccessCb, () =>
+    handleCancel()
+  )
   const updateItem = useUpdateItemMutation(updateItemSuccessCb)
   const deleteItem = useDeleteItemMutation(deleteItemSuccessCb)
   const categoryOptions = categories.map((c) => ({
@@ -70,7 +71,7 @@ const ItemModal = () => {
   }))
 
   function deleteItemSuccessCb() {
-    queryClient.setQueryData(queryKey, (items: Array<Item>) =>
+    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
       items.filter((i) => i.id !== item?.id)
     )
     setIsDeleteConfirmationVisible(false)
@@ -78,15 +79,13 @@ const ItemModal = () => {
   }
 
   function createItemSuccessCb() {
-    queryClient.invalidateQueries({ queryKey })
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
     handleCancel()
   }
 
   function updateItemSuccessCb(d: Item) {
-    queryClient.setQueryData(queryKey, (items: Array<Item>) =>
-      items.map((i) =>
-        i.id === d.id ? { ...i, name: d.name, category_id: d.category_id } : i
-      )
+    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
+      items.map((i) => (i.id === d.id ? d : i))
     )
     handleCancel()
   }
