@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { migratePath, safeNext, unlockPath } from './next'
+import { migratePath, recoverPath, safeNext, unlockPath } from './next'
 
 describe('safeNext', () => {
   it('keeps an in-app path with its query and hash', () => {
@@ -22,6 +22,8 @@ describe('safeNext', () => {
       '/unlock',
       '/unlock?next=/',
       '/setup',
+      '/recover',
+      '/recover?next=/profile',
       '/migrate',
       '/migrate?next=/',
     ]) {
@@ -43,5 +45,12 @@ describe('migratePath', () => {
   it('carries the path the user was heading to', () => {
     expect(migratePath('/')).toBe('/migrate')
     expect(migratePath('/profile')).toBe('/migrate?next=%2Fprofile')
+  })
+})
+
+describe('recoverPath', () => {
+  it('carries the path the user was heading to', () => {
+    expect(recoverPath('/')).toBe('/recover')
+    expect(recoverPath('/profile')).toBe('/recover?next=%2Fprofile')
   })
 })
