@@ -23,8 +23,8 @@ Preconditions:
 - Signed in as A (`scripts/signin.sh a`, which also finishes key setup), with the dashboard ready (`wait_js "$JS_DASHBOARD_READY"`).
 
 - **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
-- **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload`.
-- **Delete.** In Update Item, click the trash icon, then confirm in the dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload, and the DB row has `deleted_at` set.
+- **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload` and `scripts/unlock.sh a`.
+- **Delete.** In Update Item, click the trash icon, then confirm in the dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload and unlock, and the DB row has `deleted_at` set.
 - **Search.** Click the header search icon (first button in the header), type part of a name, and wait for the debounce. Only matching tiles remain. A miss shows `No search results found for <phrase>`.
 - **Proof.** Screenshot before and after each step, plus a DB read: `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,category_id,deleted_at from items where name like 'fe-verify-%'"`.
 

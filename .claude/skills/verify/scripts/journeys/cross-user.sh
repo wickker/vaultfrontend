@@ -24,7 +24,7 @@ shot a-01-dashboard-before >/dev/null
 CAT="fe-cat-$(date +%s)"
 cat_body="$(printf '{"name":"%s","color":"#584566"}' "$CAT")"
 log "[api] A's category: $(vault api.sh a good POST /categories "$cat_body")"
-ab reload >/dev/null; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
+ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 ab network requests --clear >/dev/null
 ab click 'button.rounded-full' >/dev/null                      # floating + button
 wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
@@ -45,8 +45,8 @@ row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk
 log "[db] items where name=$NAME (id|clerk_user_id|not_deleted): $row"
 [[ "$row" == *"|$UA|t" ]] && log "  ok: owned by A" || { log "  FAIL: row missing or not A's"; fail=1; }
 
-log "== A reloads: the item comes back from the API, not from memory"
-ab reload >/dev/null; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
+log "== A reloads and unlocks: the item comes back from the API, not from memory"
+ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 if body_text | grep -qF "$NAME"; then log "  ok: A still sees $NAME"; else log "  FAIL: A lost $NAME after reload"; fail=1; fi
 
 log "== A signs out (Profile -> Logout), B signs in in the same tab"
