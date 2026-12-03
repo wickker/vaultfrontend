@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { KeyBundle } from '@/crypto'
+import type { KeyBundle, PasswordKeyCopy } from '@/crypto'
 
 const KdfParamsSchema = z.object({
   algorithm: z.literal('argon2id'),
@@ -17,3 +17,5 @@ export const KeyBundleSchema = z.object({
 }) satisfies z.ZodType<KeyBundle>
 
 export type CreateKeysRequest = KeyBundle
+
+export type UpdatePasswordRequest = PasswordKeyCopy

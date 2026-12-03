@@ -34,7 +34,15 @@ const useKeys = () => {
       },
     })
 
-  return { useCreateKeysMutation, useGetKeysQuery }
+  const useUpdatePasswordMutation = () =>
+    useMutation({
+      mutationFn: vaultApi.updatePassword(initConfig()),
+      onSuccess: (bundle: KeyBundle) => {
+        queryClient.setQueryData(queryKey, bundle)
+      },
+    })
+
+  return { useCreateKeysMutation, useGetKeysQuery, useUpdatePasswordMutation }
 }
 
 export default useKeys

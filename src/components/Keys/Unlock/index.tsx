@@ -8,7 +8,7 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router'
-import { safeNext } from './next'
+import { recoverPath, safeNext } from './next'
 import { AppLocation } from '@/@types/commons'
 import { Button, Input } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
@@ -39,10 +39,12 @@ const Unlock = () => {
   const [error, setError] = useState<string>()
   const [isBusy, setIsBusy] = useState(false)
 
+  const next = safeNext(params.get('next'))
+
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
   if (!keys.isSuccess) return <Spinner />
   if (keys.data === null) return <Navigate to={Route.SETUP} replace />
-  if (vaultKey) return <Navigate to={safeNext(params.get('next'))} replace />
+  if (vaultKey) return <Navigate to={next} replace />
 
   const bundle = keys.data
 
@@ -138,7 +140,7 @@ const Unlock = () => {
         <Button
           type='button'
           variant={ButtonVariant.LINK}
-          onClick={() => navigate(Route.RECOVER)}
+          onClick={() => navigate(recoverPath(next))}
         >
           Forgot master password?
         </Button>

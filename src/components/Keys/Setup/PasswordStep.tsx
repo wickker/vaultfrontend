@@ -1,7 +1,8 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { FormEvent, useState } from 'react'
 import SetupLayout from './SetupLayout'
-import { Score, isAccepted, loadScorer } from './strength'
+import { isAccepted } from './strength'
 import StrengthMeter from './StrengthMeter'
+import { useScore } from './useScore'
 import { Button, Input } from '@/components/commons'
 
 type PasswordStepProps = {
@@ -11,17 +12,9 @@ type PasswordStepProps = {
 const PasswordStep = ({ onContinue }: PasswordStepProps) => {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [scorer, setScorer] = useState<(password: string) => Score>()
   const [isBusy, setIsBusy] = useState(false)
 
-  useEffect(() => {
-    loadScorer().then((fn) => setScorer(() => fn))
-  }, [])
-
-  const score = useMemo<Score>(
-    () => (scorer && password ? scorer(password) : 0),
-    [scorer, password]
-  )
+  const score = useScore(password)
   const accepted = isAccepted(score)
   const matches = password === confirm
   const canContinue = accepted && matches && !isBusy

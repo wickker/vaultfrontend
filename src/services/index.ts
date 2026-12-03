@@ -1,7 +1,11 @@
 import axios, { AxiosRequestConfig } from 'axios'
 import { WireCategory, WireCategoryRequest } from '@/@types/categories'
 import { WireItem, WireItemRequest } from '@/@types/items'
-import { CreateKeysRequest, KeyBundleSchema } from '@/@types/keys'
+import {
+  CreateKeysRequest,
+  KeyBundleSchema,
+  UpdatePasswordRequest,
+} from '@/@types/keys'
 import { MigrationStatus, MigrationStatusSchema } from '@/@types/migration'
 import {
   WireCreateRecordRequest,
@@ -76,6 +80,13 @@ const createRecord =
     vaultApi.post('/records', request, await config).then((res) => res.data)
 
 // PUT
+const updatePassword =
+  (config: Promise<AxiosRequestConfig>) =>
+  async (request: UpdatePasswordRequest): Promise<KeyBundle> =>
+    vaultApi
+      .put('/keys/password', request, await config)
+      .then((res) => KeyBundleSchema.parse(res.data))
+
 const updateCategory =
   (config: Promise<AxiosRequestConfig>) =>
   async (
@@ -154,5 +165,6 @@ export default {
   getRecordsByItem,
   updateCategory,
   updateItem,
+  updatePassword,
   updateRecord,
 }
