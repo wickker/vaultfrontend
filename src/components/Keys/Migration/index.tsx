@@ -41,12 +41,26 @@ const Migration = () => {
   const vaultKey = scope?.key
   const userId = scope?.userId
 
+  const latest = useRef({
+    migrationApi,
+    refetchStatus: status.refetch,
+    toast,
+    navigate,
+    next,
+  })
+
   useEffect(() => {
     scopeRef.current = scope
-  }, [scope])
+    latest.current = {
+      migrationApi,
+      refetchStatus: status.refetch,
+      toast,
+      navigate,
+      next,
+    }
+  })
 
   const statusTotal = status.data?.total
-  const refetchStatus = status.refetch
 
   useEffect(() => {
     if (statusTotal) setStartTotal((first) => first ?? statusTotal)
@@ -58,7 +72,7 @@ const Migration = () => {
     const { signal } = controller
     setTotal(startTotal)
     runMigration({
-      api: migrationApi,
+      api: latest.current.migrationApi,
       getScope: () => scopeRef.current,
       signal,
       onProgress: (progress) => {
@@ -69,6 +83,7 @@ const Migration = () => {
         if (signal.aborted || result.locked) return
         finishedRef.current = true
         setSummary(result)
+        const { refetchStatus, toast, navigate, next } = latest.current
         const { data } = await refetchStatus()
         const unmatched = result.skipped.filter((r) => r.reason !== 'readback')
         const leftover = Math.max(0, (data?.total ?? 0) - unmatched.length)
@@ -83,16 +98,7 @@ const Migration = () => {
         if (!signal.aborted) setPhase({ name: 'failed' })
       })
     return () => controller.abort()
-  }, [
-    startTotal,
-    vaultKey,
-    userId,
-    migrationApi,
-    refetchStatus,
-    toast,
-    navigate,
-    next,
-  ])
+  }, [startTotal, vaultKey, userId])
 
   if (
     status.isError ||
