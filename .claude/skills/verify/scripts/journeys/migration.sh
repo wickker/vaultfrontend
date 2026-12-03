@@ -9,7 +9,12 @@
 #                         no duplicate and no changed value. A forced local compare failure
 #                         on one record is skipped and listed, its row untouched. The next unlock
 #                         with no failure forced upgrades it.
-#   migration.sh          both, A then B, on one database.
+#   migration.sh lock     C: the vault locks mid-run (idle lock). The run must write nothing after the
+#                         lock, even with a slow decrypt in flight. After unlocking the run resumes and
+#                         ends at total 0 with every value byte-identical to the seed. Needs
+#                         VITE_AUTO_LOCK_SECONDS=5 in .env.local and a vite restart (see keys-autolock.sh),
+#                         a fresh database, and only user A. Not part of "all", which needs the default.
+#   migration.sh          clean then resume, A then B, on one database.
 #
 # Needs a fresh API database (down.sh, up.sh), because the users must have no key bundle.
 # The compare failure is forced from the page: the journey wraps SubtleCrypto.decrypt so one
@@ -18,7 +23,7 @@
 source "$(dirname "$0")/../lib.sh"
 S="$(dirname "$0")/.."
 MODE="${1:-all}"
-[[ "$MODE" == clean || "$MODE" == resume || "$MODE" == all ]] || { sed -n '2,16p' "$0"; exit 1; }
+[[ "$MODE" == clean || "$MODE" == resume || "$MODE" == lock || "$MODE" == all ]] || { sed -n '2,22p' "$0"; exit 1; }
 EV="$(evidence_dir)"; OUT="$EV/migration.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }
@@ -36,9 +41,10 @@ all_rows() { db "select (select count(*) from categories where clerk_user_id='$1
 progress() { js 'JSON.stringify((() => { const p = document.querySelector("[role=progressbar]"); return p && { label: p.getAttribute("aria-label"), now: +p.getAttribute("aria-valuenow"), max: +p.getAttribute("aria-valuemax") } })())'; }
 api_id() { sed 's/^[0-9]* //' <<<"$1" | jq .id; }
 
-# hooks <delay_ms> <value-to-open-wrong or empty>: only while the path is /migrate.
+# hooks <delay_ms> <value-to-open-wrong or empty> [anywhere]: only while the path is /migrate,
+# unless the third argument is "anywhere" (the lock scenario, where the path leaves /migrate).
 hooks() {
-  ab eval "(() => { const orig = window.__vtOrig || SubtleCrypto.prototype.decrypt; window.__vtOrig = orig; const delay = $1; const force = $(jq -Rn --arg v "$2" '$v'); SubtleCrypto.prototype.decrypt = async function (...a) { const out = await orig.apply(this, a); if (location.pathname !== '/migrate') return out; await new Promise((r) => setTimeout(r, delay)); if (force && new TextDecoder().decode(out) === force) { const b = new Uint8Array(out.slice(0)); b[0] ^= 1; return b.buffer } return out }; return 'hooks on' })()" | jq -r .
+  ab eval "(() => { const orig = window.__vtOrig || SubtleCrypto.prototype.decrypt; window.__vtOrig = orig; const delay = $1; const force = $(jq -Rn --arg v "$2" '$v'); const anywhere = $([[ "${3:-}" == anywhere ]] && echo true || echo false); SubtleCrypto.prototype.decrypt = async function (...a) { const out = await orig.apply(this, a); if (location.pathname !== '/migrate' && !anywhere) return out; await new Promise((r) => setTimeout(r, delay)); if (force && new TextDecoder().decode(out) === force) { const b = new Uint8Array(out.slice(0)); b[0] ^= 1; return b.buffer } return out }; return 'hooks on' })()" | jq -r .
 }
 
 SPECIAL='é ☕ "q" <b>&</b>'
@@ -282,8 +288,76 @@ scenario_resume() {
   reset_browser_user
 }
 
+scenario_lock() {
+  local u=a U="$UA" mf="$EV/migration-lock-manifest.json" USERTAG=lock
+  [[ "$(db "select count(*) from user_keys where clerk_user_id='$U'")$(db "select count(*) from categories where clerk_user_id='$U'")" == 00 ]] || die "A already has keys or categories; run down.sh and up.sh for a fresh database"
+  local N; N="$(curl -s "$APP/src/configs/index.ts" | grep -o 'VITE_AUTO_LOCK_SECONDS": *"[0-9]*"' | grep -o '[0-9]*' | head -1)"
+  [[ -n "$N" && "$N" -le 30 ]] || die "vite is not serving VITE_AUTO_LOCK_SECONDS <= 30 (got '${N:-unset}'); set it in .env.local and restart vite"
+  log "== lock: A has version 1 data, finishes setup, then the idle lock (${N}s) fires mid-run with a slow decrypt"
+  reset_browser_user
+  "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
+  seed a "$mf" 2 3 3 0
+  local total; total="$(jq '(.categories|length) + (.items|length) + ([.items[].records|length]|add)' "$mf")"
+  check "the API counts $total version 1 rows for A before setup" '[[ "$(status_total a)" == "$total" ]]'
+  local rows0; rows0="$(all_rows "$U")"
+  ab network har start --content text >/dev/null
+  wait_js 'location.pathname === "/setup"' 20 || die "A is not on /setup"
+  hooks 300 "" anywhere | tee -a "$OUT"
+  (while :; do ab press Shift >/dev/null 2>&1; sleep 1; done) & local presser=$!
+  "$S/setup.sh" a --no-wait | tee -a "$OUT"
+  wait_js 'location.pathname === "/migrate"' 30 || { kill $presser; die "A did not land on /migrate"; }
+  k=0; until (( $(v2_count "$U") >= 8 )); do sleep 0.3; k=$((k + 1)); (( k < 100 )) || { kill $presser; die "the run never wrote a row"; }; done
+  kill $presser; wait $presser 2>/dev/null || true
+  log "[db] the run is writing ($(v2_count "$U") rows are version 2); no more input from here, so the idle lock counts down"
+  wait_js 'location.pathname === "/unlock" && document.querySelector("h1")?.innerText === "Vault locked"' $((N + 30)) || die "the vault did not lock mid-run (at $(ab get url))"
+  local at_lock k; at_lock="$(v2_count "$U")"
+  shot lock-01-locked >/dev/null
+  log "[db] version 2 rows when the screen read Vault locked: $at_lock of $total"
+  check "the lock came mid-run: some rows version 2, some version 1" '(( at_lock > 0 && $(v1_count "$U") > 0 ))'
+  local samples="$at_lock" lo="$at_lock" hi="$at_lock" v
+  for k in $(seq 1 24); do
+    sleep 1; v="$(v2_count "$U")"; samples="$samples $v"
+    (( v < lo )) && lo=$v; (( v > hi )) && hi=$v
+  done
+  log "[samples] version 2 rows each second for 24 s after the lock: $samples"
+  check "the version 2 count moved by at most one row after the lock (one write may already be in flight)" '(( hi - at_lock <= 1 ))'
+  check "the screen still reads Vault locked after 24 s" '[[ "$(js "document.querySelector(\"h1\")?.innerText")" == "Vault locked" ]]'
+  local left; left="$(status_total a)"
+  check "/migration/status reports the remaining rows ($left of $total)" '(( left > 0 && left < total ))'
+  check "outside check while locked: every row opens to its seeded values ($(v1_count "$U") still version 1)" 'check_rows a "$mf" "$(v1_count "$U")"'
+
+  log "== lock: unlock again; the run resumes and finishes (keys are pressed so the idle lock does not fire again)"
+  ab find label "Master password" fill "$VERIFY_THROWAWAY_MASTER_PASSWORD" --exact >/dev/null
+  ab find role button click --name Unlock --exact >/dev/null
+  local t=0
+  until [[ "$(js "location.pathname")" == "/" ]] && wait_js "$JS_DASHBOARD_READY" 1; do
+    ab press Shift >/dev/null; sleep 1.5; t=$((t + 1)); (( t < 120 )) || die "the run did not finish after unlocking (at $(ab get url), v1 left $(v1_count "$U"))"
+  done
+  ab network har stop "$EV/migration-lock.har" >/dev/null
+  shot lock-02-dashboard-after >/dev/null
+  check "DB: every one of A's rows is version 2" '[[ "$(v1_count "$U")" == 0 && "$(v2_count "$U")" == "$total" ]]'
+  check "DB: no row was added or removed ($rows0 rows)" '[[ "$(all_rows "$U")" == "$rows0" ]]'
+  check "/migration/status reads total 0" '[[ "$(status_total a)" == 0 ]]'
+  check "outside check: every row opens to its seeded name and value, none is version 1" 'check_rows a "$mf" 0'
+  local allputs distinct dupes
+  allputs="$(jq '[.log.entries[] | select(.request.method == "PUT" and (.request.url | test("/protected/(categories|items|records)/")))] | length' "$EV/migration-lock.har")"
+  distinct="$(jq '[.log.entries[] | select(.request.method == "PUT" and (.request.url | test("/protected/(categories|items|records)/"))) | .request.url] | unique | length' "$EV/migration-lock.har")"
+  log "[har] PUTs: $allputs, distinct rows: $distinct, rows: $total"
+  check "no row was written twice, so no second run overlapped the first (at most one in-flight repeat)" '(( allputs - distinct <= 1 && distinct == total ))'
+  check_wire_bodies "$EV/migration-lock.har" "$mf"
+  hunt_leaks "$mf"
+  reset_browser_user
+}
+
+check_wire_bodies() { # no write body holds a seeded plaintext
+  local bodies n; bodies="$(jq -r '.log.entries[] | select(.request.method == "PUT" or .request.method == "POST") | .request.postData.text // empty' "$1")"
+  while read -r n; do grep -qF -- "$n" <<<"$bodies" && { log "  FAIL: a write body holds $n"; fail=1; }; done < <(needles "$2")
+  log "  every write body checked against $(needles "$2" | wc -l | tr -d ' ') needles"
+}
+
 [[ "$MODE" == clean || "$MODE" == all ]] && scenario_clean
 [[ "$MODE" == resume || "$MODE" == all ]] && scenario_resume
+[[ "$MODE" == lock ]] && scenario_lock
 
 [[ $fail == 0 ]] && log "== result: PASS" || log "== result: FAIL"
 exit $fail

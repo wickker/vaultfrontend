@@ -285,6 +285,58 @@ describe('runMigration', () => {
     expect(puts).toHaveLength(7)
   })
 
+  it('writes nothing more once the run is aborted between rows', async () => {
+    const store = makeStore()
+    const puts: Array<string> = []
+    const api = fakeApi(store, puts)
+    const controller = new AbortController()
+    const updateCategory = api.updateCategory
+    api.updateCategory = async (r) => {
+      await updateCategory(r)
+      if (puts.length === 2) controller.abort()
+    }
+    const summary = await run(api, { signal: controller.signal })
+    expect(puts).toEqual(['categories/1', 'categories/2'])
+    expect(summary).toMatchObject({ upgraded: 2, locked: true, halted: false })
+  })
+
+  it('writes nothing for a row that is still sealing when the run is aborted', async () => {
+    const store = makeStore()
+    const puts: Array<string> = []
+    const controller = new AbortController()
+    let sealed = 0
+    const crypto: RowCrypto = {
+      seal: async (...args) => {
+        if (++sealed === 5) controller.abort()
+        return sealField(...args)
+      },
+      unseal: unsealField,
+    }
+    const summary = await run(fakeApi(store, puts), {
+      crypto,
+      signal: controller.signal,
+    })
+    expect(puts).toEqual([
+      'categories/1',
+      'categories/2',
+      'items/10',
+      'items/11',
+    ])
+    expect(summary.locked).toBe(true)
+    await run(fakeApi(store, puts))
+    expect(new Set(puts).size).toBe(7)
+    await expectReadable(store)
+  })
+
+  it('does not start when the signal is already aborted', async () => {
+    const puts: Array<string> = []
+    const summary = await run(fakeApi(makeStore(), puts), {
+      signal: AbortSignal.abort(),
+    })
+    expect(puts).toEqual([])
+    expect(summary.locked).toBe(true)
+  })
+
   it('does nothing when every row is already version 2', async () => {
     const store = makeStore()
     await run(fakeApi(store))

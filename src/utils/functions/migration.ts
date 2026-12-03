@@ -45,6 +45,7 @@ export type SkipReason = 'read' | 'seal' | 'write' | 'readback'
 type Outcome =
   | { kind: 'upgraded' | 'current' | 'gone' }
   | { kind: 'skipped'; reason: SkipReason }
+  | { kind: 'locked' }
 
 export type SkippedRow = {
   table: Table
@@ -123,7 +124,8 @@ const opensTo = async (
 const upgradeRow = async (
   scope: Scope,
   crypto: RowCrypto,
-  target: Target
+  target: Target,
+  signal: AbortSignal
 ): Promise<Outcome> => {
   let before: Row | undefined
   try {
@@ -145,6 +147,7 @@ const upgradeRow = async (
     return { kind: 'skipped', reason: 'seal' }
   }
 
+  if (signal.aborted) return { kind: 'locked' }
   try {
     await target.put(before, sealed)
   } catch {
@@ -237,6 +240,7 @@ export type RunMigration = {
   getScope: () => Scope | null
   onProgress: (summary: MigrationSummary) => void
   crypto?: RowCrypto
+  signal?: AbortSignal
 }
 
 export const runMigration = async ({
@@ -244,6 +248,7 @@ export const runMigration = async ({
   getScope,
   onProgress,
   crypto = realCrypto,
+  signal = new AbortController().signal,
 }: RunMigration): Promise<MigrationSummary> => {
   const summary: MigrationSummary = {
     upgraded: 0,
@@ -255,12 +260,16 @@ export const runMigration = async ({
   }
 
   const attempt = async (target: Target): Promise<boolean> => {
-    const scope = getScope()
+    const scope = signal.aborted ? null : getScope()
     if (!scope) {
       summary.locked = true
       return false
     }
-    const outcome = await upgradeRow(scope, crypto, target)
+    const outcome = await upgradeRow(scope, crypto, target, signal)
+    if (outcome.kind === 'locked') {
+      summary.locked = true
+      return false
+    }
     if (outcome.kind === 'skipped') {
       summary.skipped.push({
         table: target.table,
@@ -295,7 +304,7 @@ export const runMigration = async ({
     } catch {
       continue
     }
-    const scope = getScope()
+    const scope = signal.aborted ? null : getScope()
     if (!scope) {
       summary.locked = true
       return summary
@@ -307,5 +316,6 @@ export const runMigration = async ({
         return summary
     }
   }
+  if (signal.aborted) summary.locked = true
   return summary
 }

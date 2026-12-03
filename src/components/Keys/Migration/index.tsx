@@ -36,7 +36,9 @@ const Migration = () => {
   const [summary, setSummary] = useState(EMPTY)
   const [total, setTotal] = useState<number>()
   const scopeRef = useRef(scope)
-  const startedRef = useRef(false)
+  const finishedRef = useRef(false)
+  const vaultKey = scope?.key
+  const userId = scope?.userId
 
   useEffect(() => {
     scopeRef.current = scope
@@ -46,19 +48,25 @@ const Migration = () => {
   const refetchStatus = status.refetch
 
   useEffect(() => {
-    if (!statusTotal || startedRef.current || !scope) return
-    startedRef.current = true
+    if (!statusTotal || finishedRef.current || !vaultKey || !userId) return
+    const controller = new AbortController()
+    const { signal } = controller
     setTotal(statusTotal)
     runMigration({
       api: migrationApi,
       getScope: () => scopeRef.current,
-      onProgress: setSummary,
+      signal,
+      onProgress: (progress) => {
+        if (!signal.aborted) setSummary(progress)
+      },
     })
       .then(async (result) => {
+        if (signal.aborted || result.locked) return
+        finishedRef.current = true
         setSummary(result)
-        if (result.locked) return
         const { data } = await refetchStatus()
-        const leftover = Math.max(0, (data?.total ?? 0) - result.skipped.length)
+        const unmatched = result.skipped.filter((r) => r.reason !== 'readback')
+        const leftover = Math.max(0, (data?.total ?? 0) - unmatched.length)
         if (!result.skipped.length && !result.halted && !data?.total) {
           toast.success('Encryption upgraded.')
           navigate(next, { replace: true })
@@ -66,8 +74,20 @@ const Migration = () => {
         }
         setPhase({ name: 'done', leftover })
       })
-      .catch(() => setPhase({ name: 'failed' }))
-  }, [statusTotal, scope, migrationApi, refetchStatus, toast, navigate, next])
+      .catch(() => {
+        if (!signal.aborted) setPhase({ name: 'failed' })
+      })
+    return () => controller.abort()
+  }, [
+    statusTotal,
+    vaultKey,
+    userId,
+    migrationApi,
+    refetchStatus,
+    toast,
+    navigate,
+    next,
+  ])
 
   if (
     status.isError ||
@@ -85,8 +105,10 @@ const Migration = () => {
   }
 
   const max = Math.max(0, total - summary.gone)
-  const now = summary.upgraded + summary.current
-  const skippedCount = summary.skipped.length
+  const unconfirmed = summary.skipped.filter((r) => r.reason === 'readback')
+  const unmatched = summary.skipped.filter((r) => r.reason !== 'readback')
+  const now = summary.upgraded + summary.current + unconfirmed.length
+  const skippedCount = unmatched.length
 
   const goToVault = () => {
     markHandled()
@@ -146,9 +168,8 @@ const Migration = () => {
             </p>
             {(phase.name === 'failed' || summary.halted) && (
               <p role='alert' className='text-app-danger text-sm'>
-                The upgrade stopped early so nothing else was changed. The rows
-                not listed as upgraded still work, and Vault tries them again
-                the next time you unlock.
+                The upgrade stopped early, so no other rows were changed. They
+                still work, and Vault tries them again the next time you unlock.
               </p>
             )}
             {skippedCount > 0 && (
@@ -166,7 +187,30 @@ const Migration = () => {
                   data-testid='skipped-rows'
                   className='text-app-default list-none rounded-md bg-white p-3 text-sm'
                 >
-                  {summary.skipped.map((row) => (
+                  {unmatched.map((row) => (
+                    <li key={`${row.table}-${row.id}`}>{row.label}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {unconfirmed.length > 0 && (
+              <>
+                <p className='text-sm text-slate-500'>
+                  Vault saved{' '}
+                  {unconfirmed.length === 1
+                    ? 'this one'
+                    : `these ${unconfirmed.length}`}{' '}
+                  but could not confirm{' '}
+                  {unconfirmed.length === 1 ? 'it' : 'them'} afterwards, so it
+                  stopped here. Vault checks{' '}
+                  {unconfirmed.length === 1 ? 'it' : 'them'} again the next time
+                  you unlock.
+                </p>
+                <ul
+                  data-testid='unconfirmed-rows'
+                  className='text-app-default list-none rounded-md bg-white p-3 text-sm'
+                >
+                  {unconfirmed.map((row) => (
                     <li key={`${row.table}-${row.id}`}>{row.label}</li>
                   ))}
                 </ul>
@@ -177,8 +221,10 @@ const Migration = () => {
                 {phase.leftover === 1
                   ? '1 more row'
                   : `${phase.leftover} more rows`}{' '}
-                could not be read this time. Vault tries again the next time you
-                unlock.
+                {summary.halted
+                  ? 'were not tried because the upgrade stopped.'
+                  : 'could not be read this time.'}{' '}
+                Vault tries again the next time you unlock.
               </p>
             )}
             <div className='grow' />
