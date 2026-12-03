@@ -16,9 +16,8 @@ export default defineConfig(({ mode }: UserConfig) => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         workbox: {
-          clientsClaim: true,
           runtimeCaching: [
             {
               urlPattern: /^https?.*/,

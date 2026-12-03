@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  createUpdateScheduler,
+  createUpdateChecker,
   parseUpdateCheckSeconds,
   type UpdateEnv,
 } from './pwaUpdate'
 
-const setup = (visible = true, typed = false) => {
+const setup = (typed = false) => {
   const listeners: Record<string, Array<() => void>> = {}
   const doc: UpdateEnv['doc'] = {
-    visibilityState: visible ? 'visible' : 'hidden',
+    visibilityState: 'visible',
     addEventListener: (type, fn) => {
       ;(listeners[type] ??= []).push(fn)
     },
@@ -20,76 +20,43 @@ const setup = (visible = true, typed = false) => {
     setInterval: (fn, ms) => timers.push({ fn, ms }),
     hasTypedInput: () => state.typed,
   }
-  const apply = vi.fn()
   const update = vi.fn().mockResolvedValue(undefined)
-  const scheduler = createUpdateScheduler(apply, 3600, env)
-  scheduler.onRegistered({ update })
-  const emit = (type: string) => listeners[type]?.forEach((fn) => fn())
-  const show = () => {
-    doc.visibilityState = 'visible'
-    emit('visibilitychange')
+  createUpdateChecker(3600, env).onRegistered({ update })
+  const setVisibility = (v: string) => {
+    doc.visibilityState = v
+    listeners.visibilitychange?.forEach((fn) => fn())
   }
-  const hide = () => {
-    doc.visibilityState = 'hidden'
-    emit('visibilitychange')
-  }
-  return { scheduler, apply, update, timers, emit, show, hide, state }
+  return { update, timers, state, setVisibility }
 }
 
-describe('createUpdateScheduler', () => {
-  it('checks every hour and on each resume', () => {
+describe('createUpdateChecker', () => {
+  it('checks every hour and when the tab becomes visible', () => {
     const t = setup()
     expect(t.timers).toHaveLength(1)
     expect(t.timers[0].ms).toBe(3600 * 1000)
     t.timers[0].fn()
-    t.hide()
     expect(t.update).toHaveBeenCalledTimes(1)
-    t.show()
+    t.setVisibility('visible')
     expect(t.update).toHaveBeenCalledTimes(2)
   })
 
-  it('does not reload a visible tab the user has touched', () => {
+  it('does not check when the tab is hidden', () => {
     const t = setup()
-    t.emit('keydown')
-    t.scheduler.onNeedRefresh()
-    expect(t.apply).not.toHaveBeenCalled()
+    t.setVisibility('hidden')
+    expect(t.update).not.toHaveBeenCalled()
   })
 
-  it('applies the held update at the next resume', () => {
-    const t = setup()
-    t.emit('pointerdown')
-    t.scheduler.onNeedRefresh()
-    t.hide()
-    expect(t.apply).not.toHaveBeenCalled()
-    t.show()
-    expect(t.apply).toHaveBeenCalledTimes(1)
-  })
-
-  it('applies an update that lands right after a resume', () => {
-    const t = setup()
-    t.emit('keydown')
-    t.hide()
-    t.show()
-    t.scheduler.onNeedRefresh()
-    expect(t.apply).toHaveBeenCalledTimes(1)
-  })
-
-  it('never applies while typed input is on the page', () => {
-    const t = setup(true, true)
-    t.hide()
-    t.show()
-    t.scheduler.onNeedRefresh()
-    t.show()
-    expect(t.apply).not.toHaveBeenCalled()
+  it('never starts an update while an input holds text', () => {
+    const t = setup(true)
+    t.timers[0].fn()
+    t.setVisibility('visible')
+    expect(t.update).not.toHaveBeenCalled()
     t.state.typed = false
-    t.show()
-    expect(t.apply).toHaveBeenCalledTimes(1)
-  })
-
-  it('never applies to a hidden tab', () => {
-    const t = setup(false)
-    t.scheduler.onNeedRefresh()
-    expect(t.apply).not.toHaveBeenCalled()
+    t.setVisibility('visible')
+    expect(t.update).toHaveBeenCalledTimes(1)
+    t.state.typed = true
+    t.timers[0].fn()
+    expect(t.update).toHaveBeenCalledTimes(1)
   })
 
   it('keeps going when an update check fails', () => {

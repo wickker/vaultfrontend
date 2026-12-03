@@ -8,7 +8,7 @@ export const parseUpdateCheckSeconds = (raw: unknown) => {
 export type UpdateEnv = {
   doc: {
     visibilityState: string
-    addEventListener(type: string, fn: () => void, capture?: boolean): void
+    addEventListener(type: string, fn: () => void): void
   }
   setInterval: (fn: () => void, ms: number) => unknown
   hasTypedInput: () => boolean
@@ -27,40 +27,15 @@ export const browserUpdateEnv = (): UpdateEnv => ({
   hasTypedInput: domHasTypedInput,
 })
 
-export const createUpdateScheduler = (
-  applyUpdate: () => void,
-  checkSeconds: number,
-  env: UpdateEnv
-) => {
-  const { doc } = env
-  const isVisible = () => doc.visibilityState === 'visible'
-  let waiting = false
-  let untouched = isVisible()
-
-  const applyIfSafe = () => {
-    if (waiting && isVisible() && !env.hasTypedInput()) applyUpdate()
-  }
-
-  const touch = () => {
-    untouched = false
-  }
-  doc.addEventListener('keydown', touch, true)
-  doc.addEventListener('pointerdown', touch, true)
-
-  return {
-    onNeedRefresh: () => {
-      waiting = true
-      if (untouched) applyIfSafe()
-    },
-    onRegistered: (registration: { update: () => Promise<unknown> }) => {
-      const check = () => void registration.update().catch(() => undefined)
-      env.setInterval(check, checkSeconds * 1000)
-      doc.addEventListener('visibilitychange', () => {
-        if (!isVisible()) return
-        untouched = true
-        check()
-        applyIfSafe()
-      })
-    },
-  }
-}
+export const createUpdateChecker = (checkSeconds: number, env: UpdateEnv) => ({
+  onRegistered: (registration: { update: () => Promise<unknown> }) => {
+    const check = () => {
+      if (env.hasTypedInput()) return
+      void registration.update().catch(() => undefined)
+    }
+    env.setInterval(check, checkSeconds * 1000)
+    env.doc.addEventListener('visibilitychange', () => {
+      if (env.doc.visibilityState === 'visible') check()
+    })
+  },
+})

@@ -1,13 +1,17 @@
 # PWA update
 
-An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API answers with 409 once a user has keys. The service worker is registered at module level in `src/main.tsx`, and `src/utils/functions/pwaUpdate.ts` holds the timing.
+An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API answers with 409 once a user has keys. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, the same as on main. `src/utils/functions/pwaUpdate.ts` holds the check timing.
 
 ## Sub-features
 
 - `pwa-update-check`: `registration.update()` runs every `VITE_UPDATE_CHECK_SECONDS` (default 3600) and on each `visibilitychange` to visible.
-- `pwa-update-held`: a new worker waits (`registerType: 'prompt'`) until it is safe to apply. The page keeps running its old build.
-- `pwa-update-apply`: the update is applied only on a visible tab, and only when no text input or textarea holds text. It applies when the update lands on a tab the user hasn't touched since it loaded or resumed, or at the next resume. Applying skips the waiting worker, and the page reloads once.
-- `pwa-update-lock`: a reload drops the in-memory vault key, so the user unlocks again. That is the cost of applying, which is why a tab the user is using is never reloaded by the timed check.
+- `pwa-update-gate`: a check is skipped while any text input or textarea holds text. The next tick or resume tries again.
+- `pwa-update-apply`: `autoUpdate` skips waiting and claims clients, so a found release takes over and the page reloads shortly after. A plain reload reaches the new code too, as it does on main.
+- `pwa-update-lock`: a reload drops the in-memory vault key, so the user unlocks again.
+
+## Limits
+
+The gate sits on this tab's own checks only. A tab that loads a release (a reload, a new tab, or a tab with no typed text whose check finds it) activates the new worker, and every other open tab reloads, typed text included. Main does the same. This is not fixed here.
 
 ## How to get to it (user POV)
 
@@ -22,15 +26,14 @@ Needs no API, no sign-in and no `up.sh`. It picks a free port, so `:5173` and an
 .claude/skills/verify/scripts/journeys/pwa-update.sh
 ```
 
-It builds three versions into one scratch dir with `VITE_BUILD_MARKER` and a 5 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file), serves it with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is the update check) and `pwa-NN-*.png` to the evidence folder. The marker is read from the entry script the page loaded.
+It builds main's `c0eff9f` (`git archive`, no checkout change) and then v1, v2 and v3 of this branch into one scratch dir with `VITE_BUILD_MARKER` and a 5 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file). It serves the dir with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is a check) and `pwa-NN-*.png` to the evidence folder. The marker is read from the entry script the page loaded.
 
-- **Held.** After v1 loads and a key press, v2 is built. The timed check fetches `sw.js` again, a v2 worker waits, and the page is still v1 with its sentinel alive.
-- **Typed input.** With text in the email field, hide and show leaves the page on v1.
-- **Resume.** With the field empty, hide and show reloads into v2 (new entry script, sentinel gone).
-- **Resume again.** v3 lands on a hide and show alone.
+- **(a) Rollout.** The `c0eff9f` client is open and controlled, v1 is built into the same dir, and one plain reload ends on v1.
+- **(b) Typed input.** With text in the email field, v2 is built and 16 s of ticks plus a hide and show send no `GET /sw.js`. The page, its sentinel and its text stay. With the field emptied, a hide and show finds v2 and reloads into it.
+- **(c) Two tabs.** Tab A holds text on v2, v3 is built, and tab B opens. Tab A reloads into v3 and its text is gone. This is recorded as main's behavior.
 
 ## Gotchas
 
 - The harness can't hide a tab, so `hide` and `show` override `document.visibilityState` and dispatch `visibilitychange`. The listener, `registration.update()` and the reload are real.
-- The page must be under service worker control for the reload to fire. A fresh install is, because `clientsClaim` is on, and the journey reloads once anyway.
-- A tab the user hasn't touched is reloaded when an update lands, for example when it stays visible for hours. The idle lock drops the key after `VITE_AUTO_LOCK_SECONDS` of the same inactivity.
+- The page must be under service worker control for the reload to fire. The journey reloads once before it starts, as an installed app would have.
+- A tab with no typed text reloads when an update lands, for example when it stays visible for hours. The idle lock drops the key after `VITE_AUTO_LOCK_SECONDS` of the same inactivity.

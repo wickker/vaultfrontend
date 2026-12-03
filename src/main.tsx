@@ -7,7 +7,7 @@ import Config from './configs/index.ts'
 import ToastProvider from './contexts/useToastContext'
 import {
   browserUpdateEnv,
-  createUpdateScheduler,
+  createUpdateChecker,
   parseUpdateCheckSeconds,
 } from './utils/functions/pwaUpdate'
 
@@ -15,14 +15,12 @@ if (!Config.VITE_CLERK_PUBLISHABLE_KEY) {
   throw new Error('Missing Clerk publishable key')
 }
 
-const updates = createUpdateScheduler(
-  () => void updateSW(true),
+const updates = createUpdateChecker(
   parseUpdateCheckSeconds(Config.VITE_UPDATE_CHECK_SECONDS),
   browserUpdateEnv()
 )
-const updateSW = registerSW({
+registerSW({
   immediate: true,
-  onNeedRefresh: updates.onNeedRefresh,
   onRegisteredSW: (_url, registration) =>
     registration && updates.onRegistered(registration),
 })
