@@ -199,7 +199,7 @@ ab fill 'form input' "$ITEMF" >/dev/null
 ab find role button click --name Default >/dev/null; sleep 0.8; ab find role button click --name "$CAT2" --exact >/dev/null
 save; waitfor_text "Couldn't decrypt" 20; settle
 ab network unroute >/dev/null
-check "the toast tells the user to save it again" 'body_text | grep -qF "Saved, but it couldn'"'"'t be finished"'
+check "the toast tells the user to save it again" 'body_text | grep -qF "Not fully saved"'
 check "the list shows a Couldn't decrypt tile instead of crashing" '[[ "$(tile_names)" == *"Couldn'"'"'t decrypt"* ]]'
 check "the plaintext is nowhere on screen" '! body_text | grep -qF "$ITEMF"'
 shot a-12-couldnt-decrypt >/dev/null
