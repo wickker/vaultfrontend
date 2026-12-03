@@ -21,10 +21,19 @@ log "== user A signs in and adds an item through the Add Item modal"
 wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not load"
 log "[A] signed-in email: $(ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress')"
 shot a-01-dashboard-before >/dev/null
+CAT="fe-cat-$(date +%s)"
+cat_body="$(printf '{"name":"%s","color":"#584566"}' "$CAT")"
+log "[api] A's category: $(vault api.sh a good POST /categories "$cat_body")"
+ab reload >/dev/null; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 ab network requests --clear >/dev/null
 ab click 'button.rounded-full' >/dev/null                      # floating + button
 wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
 ab fill 'form input' "$NAME" >/dev/null
+cat_buttons() { ab eval "[...document.querySelectorAll('button')].filter(b => b.innerText.trim() === \"$CAT\").length" | jq -r .; }
+before="$(cat_buttons)"                                        
+ab find role button click --name Default >/dev/null
+ab find role button click --name "$CAT" --exact >/dev/null
+wait_js "[...document.querySelectorAll('button')].filter(b => b.innerText.trim() === \"$CAT\").length === $((before + 1))" 10 || die "category $CAT was not selected"
 shot a-02-add-item-modal >/dev/null
 ab find role button click --name Save --exact >/dev/null
 wait_js "location.pathname === \"/\" && document.body.innerText.includes(\"$NAME\")" 20 || die "item did not appear on A's dashboard after Save"

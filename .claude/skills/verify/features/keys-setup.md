@@ -1,0 +1,59 @@
+# Key setup
+
+A signed-in user with no key bundle can't reach the dashboard. Every signed-in route sends them to `/setup`, where they pick a master password, save a recovery key, type the key back, and only then reach the dashboard. The browser builds the bundle and sends it with one `POST /protected/keys`. The spec for every handle below is the "New screens" section of `docs/plans/security-redesign.html` in the vault repo.
+
+## Sub-features
+
+- `keys-setup-gate`: while `GET /keys` is 404, `/`, `/profile`, `/categories` and `/items/:id` redirect to `/setup`. With a bundle, `/setup` redirects to `/`.
+- `keys-setup-password`: step 1 of 3. Continue needs a zxcvbn-ts score of 3 or more and two matching fields.
+- `keys-setup-recovery-key`: step 2 of 3. Shows the key once, with Copy and Download .txt.
+- `keys-setup-confirm`: step 3 of 3. The retype must match, then `POST /protected/keys` returns 201 and the app goes to `/`.
+
+## How to get to it (user POV)
+
+- Sign up or sign in as a user with no key bundle. The app opens `/setup`.
+- Sign out from the top right of any setup step.
+
+## Driving it with agent-browser
+
+Preconditions:
+
+- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+
+```bash
+.claude/skills/verify/scripts/journeys/keys-setup.sh
+```
+
+It exits 0 when every check passes, and writes `keys-setup.txt`, `keys-setup.har` and `a-NN-*.png` to the evidence folder. Handles it drives:
+
+| Handle                  | Value                                                                                                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route                   | `/setup`                                                                                                                                                        |
+| Heading (`h1`)          | `Create a master password`, `Save your recovery key`, `Confirm your recovery key`                                                                               |
+| Step text               | `Step N of 3`                                                                                                                                                   |
+| Inputs                  | `find label "Master password" fill`, `"Confirm master password"`, `"Recovery key"`, all with `--exact`                                                          |
+| Strength                | `[role=meter][aria-label="Password strength"]`, `aria-valuenow` 0 to 4                                                                                          |
+| Recovery key            | `[data-testid=recovery-key]`, 26 characters in groups of 4 joined by `-`                                                                                        |
+| Checkbox                | `find label "I've saved my recovery key" check --exact`                                                                                                         |
+| Buttons                 | `Continue`, `Copy`, `Download .txt`, `Back to the key`, `Finish setup`, `Sign out`, with `find role button click --name <n> --exact`                            |
+| Alerts (`[role=alert]`) | `Too weak. Add more words or characters.`, `Passwords don't match.`, `That doesn't match. Go back to see the key again.`, `Couldn't save your keys. Try again.` |
+
+Steps the journey runs:
+
+- **Unreachable.** Signed in as A with `signin.sh a --no-setup`, it opens `/`, `/profile` and `/categories`. Each ends on `/setup`.
+- **Weak.** `password1` gives a meter below 3, the "Too weak" alert, and a disabled Continue.
+- **Mismatch.** A strong password with a different confirmation gives the "Passwords don't match." alert and a disabled Continue.
+- **Key shown.** Continue on step 2 stays disabled until the box is ticked.
+- **Wrong retype.** Changing the first character gives the "That doesn't match" alert, no `POST /protected/keys`, and no `user_keys` row.
+- **Finish.** After Back to the key (same key), the key typed in lowercase without dashes opens the dashboard. `user_keys` has one row for A (version 1, 16-byte salt, two 60-byte copies), a reload still opens the dashboard, and `/setup` redirects to `/`.
+- **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form.
+
+To finish setup for any journey that needs a user on the dashboard, run `scripts/signin.sh <a|b>`. It runs `scripts/setup.sh` when the user lands on `/setup`. `setup.sh` types a throwaway master password (`VERIFY_THROWAWAY_MASTER_PASSWORD` in `lib.sh`) and saves the recovery key to `.verify/state/recovery-<user>.txt`.
+
+## Gotchas
+
+- A second run needs a fresh database, because A keeps its bundle. `down.sh` and `up.sh` reset it.
+- `crypto.sh` also needs a user with no bundle, so run it and `keys-setup.sh` on separate fresh databases.
+- The vault key is not kept after setup. Unlock arrives with plan PR 11.
+- If `GET /keys` fails (not 404), every signed-in route shows a spinner and a toast. `doctor.sh` tells you whether the API is up.
+- `Copy` and `Download .txt` aren't driven. Their effects are the clipboard and a file download.

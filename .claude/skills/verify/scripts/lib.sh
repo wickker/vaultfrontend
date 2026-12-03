@@ -14,6 +14,7 @@ AB_SESSION="vaultfe-verify"
 
 # Clerk test emails (+clerk_test) skip real email; the dev instance accepts this fixed code.
 CLERK_TEST_CODE=424242
+VERIFY_THROWAWAY_MASTER_PASSWORD='lantern-orbit-velvet-quartz-7'
 email_for() { echo "vault-verify-$1+clerk_test@example.com"; }
 
 ab() { agent-browser --session "$AB_SESSION" "$@"; }

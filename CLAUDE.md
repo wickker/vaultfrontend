@@ -25,6 +25,7 @@ Run `yarn build` before you call a change done.
 - `src/hooks/queries/`: one hook per resource (`useItem`, `useRecord`, `useCategory`) that wraps the services in `useQuery` and `useMutation`.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
+- `src/components/Keys/Setup/`: the `/setup` screens (master password, recovery key, confirm). `commons/KeysRequired` sends a signed-in user with no key bundle there. See `.claude/skills/verify/features/keys-setup.md`.
 - `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
 - `src/utils/constants/enums.ts`: routes and other enums.
 
