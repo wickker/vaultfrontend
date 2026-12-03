@@ -100,6 +100,8 @@ The recover screen runs with `journeys/keys-recover.sh` (see `features/keys-reco
 
 The migration runs with `journeys/migration.sh [clean|resume|lock]` (see `features/migration.md`). It needs a fresh API database. It seeds version 1 rows for A (`clean`) or B (`resume`) through `api.sh` before setup, finishes setup with `setup.sh <user> --no-wait`, and watches `/migrate`. `resume` reloads partway, forces one record's local compare to fail, then retries it at the next unlock. `lock` needs `VITE_AUTO_LOCK_SECONDS=5` in `.env.local` and a vite restart, runs on A alone, and checks that the idle lock stops the writes. `scripts/migration/check-rows.ts` (`vite-node`) opens every row with the vault key from the saved recovery key and compares it with the seed. A user with version 1 rows reaches the dashboard only after `/migrate`, so `setup.sh` and `unlock.sh` wait longer for it.
 
+The PWA update runs with `journeys/pwa-update.sh` (see `features/pwa-update.md`). It needs no API and no sign-in, and uses its own browser session `vaultfe-pwa` and a free port, so it runs beside or without `up.sh`. It builds v1, v2 and v3 with a marker into one scratch dir and serves it with `vite preview` through `scripts/pwa/preview.config.mjs`, which logs requests to the evidence folder.
+
 The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
 To call the API directly as a test user, or read the DB, use vault's helpers:

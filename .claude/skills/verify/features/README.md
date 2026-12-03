@@ -39,3 +39,4 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Key recovery](./keys-recover.md): a user who forgot the master password enters the recovery key at `/recover` and sets a new one, with a new salt and no re-encryption. Proven by `journeys/keys-recover.sh`.
 - [Migration](./migration.md): after unlock the browser re-encrypts the user's version 1 rows as version 2, one row at a time, and can resume. Proven by `journeys/migration.sh`.
 - [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
+- [PWA update](./pwa-update.md): an open or resumed PWA checks for a new release hourly and on resume, and applies it only when no typed input would be lost. Proven by `journeys/pwa-update.sh`.
