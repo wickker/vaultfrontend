@@ -1,20 +1,27 @@
 import { useState } from 'react'
 import { useAuth } from '@clerk/clerk-react'
+import axios from 'axios'
 import { RiLoader4Line } from 'react-icons/ri'
 import { Navigate } from 'react-router'
 import ConfirmStep from './ConfirmStep'
 import PasswordStep from './PasswordStep'
 import RecoveryKeyStep from './RecoveryKeyStep'
+import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import {
   KeyBundle,
   RecoveryKey,
+  VaultKey,
   createKeyBundle,
   formatRecoveryKey,
 } from '@/crypto'
 import useKeys from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
-type Created = { bundle: KeyBundle; recoveryKey: RecoveryKey }
+type Created = {
+  bundle: KeyBundle
+  recoveryKey: RecoveryKey
+  vaultKey: VaultKey
+}
 
 type Step = 'password' | 'show' | 'confirm'
 
@@ -23,12 +30,22 @@ const Setup = () => {
   const { useGetKeysQuery, useCreateKeysMutation } = useKeys()
   const keys = useGetKeysQuery()
   const createKeys = useCreateKeysMutation()
+  const { unlock } = useVaultKeyContext()
   const [step, setStep] = useState<Step>('password')
   const [created, setCreated] = useState<Created>()
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
   if (keys.isSuccess && keys.data) {
-    return <Navigate to={Route.DASHBOARD} replace />
+    const conflict =
+      axios.isAxiosError(createKeys.error) &&
+      createKeys.error.response?.status === 409
+    return (
+      <Navigate
+        to={conflict ? Route.UNLOCK : Route.DASHBOARD}
+        state={conflict ? { notice: 'keys-exist' } : undefined}
+        replace
+      />
+    )
   }
   if (!keys.isSuccess) {
     return (
@@ -39,8 +56,7 @@ const Setup = () => {
   }
 
   const handlePassword = async (password: string) => {
-    const { bundle, recoveryKey } = await createKeyBundle(password)
-    setCreated({ bundle, recoveryKey })
+    setCreated(await createKeyBundle(password))
     setStep('show')
   }
 
@@ -63,7 +79,11 @@ const Setup = () => {
       isSaving={createKeys.isPending}
       hasSaveError={createKeys.isError}
       onBack={() => setStep('show')}
-      onFinish={() => createKeys.mutate(created.bundle)}
+      onFinish={() =>
+        createKeys.mutate(created.bundle, {
+          onSuccess: () => unlock(created.vaultKey),
+        })
+      }
     />
   )
 }

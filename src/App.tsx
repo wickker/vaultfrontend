@@ -5,7 +5,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
-import { AxiosError } from 'axios'
+import axios, { AxiosError } from 'axios'
 import {
   BrowserRouter,
   Routes,
@@ -23,17 +23,20 @@ import Fallback from './components/Fallback'
 import Item from './components/Item'
 import RecordModal from './components/Item/RecordModal'
 import Setup from './components/Keys/Setup'
+import Unlock from './components/Keys/Unlock'
 import Main from './components/Main'
 import ItemModal from './components/Main/Dashboard/ItemModal'
 import Profile from './components/Profile'
 import Config from './configs'
 import { useToastContext } from './contexts/useToastContext/context'
+import VaultKeyProvider from './contexts/useVaultKeyContext'
 import { Route as AppRoute, RelativeRoute } from './utils/constants/enums'
 
 const AppRoutes = () => {
   const location: Location<AppLocation> = useLocation()
   const previousLocation = location.state?.previousLocation
-  const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, CAMERA, SETUP } = AppRoute
+  const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, CAMERA, SETUP, UNLOCK } =
+    AppRoute
 
   return (
     <>
@@ -41,6 +44,7 @@ const AppRoutes = () => {
         <Route path={DASHBOARD} element={<Main />} />
         <Route path={CAMERA} element={<Camera />} />
         <Route path={SETUP} element={<Setup />} />
+        <Route path={UNLOCK} element={<Unlock />} />
         <Route path='*' element={<Fallback />} />
 
         <Route element={<AuthRequired />}>
@@ -94,7 +98,13 @@ const App = () => {
       onError: handleError,
     }),
     mutationCache: new MutationCache({
-      onError: handleError,
+      onError: (err, _variables, _context, mutation) => {
+        const status = axios.isAxiosError(err)
+          ? err.response?.status
+          : undefined
+        if (status && mutation.meta?.silentStatuses?.includes(status)) return
+        handleError(err)
+      },
     }),
   })
 
@@ -106,7 +116,9 @@ const App = () => {
             publishableKey={Config.VITE_CLERK_PUBLISHABLE_KEY}
             afterSignOutUrl={AppRoute.DASHBOARD}
           >
-            <AppRoutes />
+            <VaultKeyProvider>
+              <AppRoutes />
+            </VaultKeyProvider>
           </ClerkProvider>
         </BrowserRouter>
       </QueryClientProvider>

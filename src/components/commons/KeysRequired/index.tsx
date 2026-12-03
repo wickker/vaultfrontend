@@ -1,12 +1,17 @@
 import { PropsWithChildren } from 'react'
 import { RiLoader4Line } from 'react-icons/ri'
-import { Navigate } from 'react-router'
+import { Location, Navigate, useLocation } from 'react-router'
+import { AppLocation } from '@/@types/commons'
+import { unlockPath } from '@/components/Keys/Unlock/next'
+import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import useKeys from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const KeysRequired = ({ children }: PropsWithChildren) => {
   const { useGetKeysQuery } = useKeys()
   const keys = useGetKeysQuery()
+  const { vaultKey } = useVaultKeyContext()
+  const location: Location<AppLocation | undefined> = useLocation()
 
   if (keys.isSuccess && keys.data === null) {
     return <Navigate to={Route.SETUP} replace />
@@ -18,6 +23,12 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
         <RiLoader4Line className='text-app-default h-8 w-8 animate-spin' />
       </div>
     )
+  }
+
+  if (!vaultKey) {
+    const { pathname, search, hash } =
+      location.state?.previousLocation ?? location
+    return <Navigate to={unlockPath(`${pathname}${search}${hash}`)} replace />
   }
 
   return children
