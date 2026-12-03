@@ -68,5 +68,5 @@ git checkout .env.local
 - `signout.sh` clicks the footer profile icon, which isn't found on `/categories`. It works from the dashboard, `/profile`, `/setup` and `/unlock`.
 - `keys-unlock.sh` leaves a real bundle for A and B, so run `keys-setup.sh` and `keys-unlock.sh` on separate fresh databases.
 - `.env.local` is tracked and has no trailing newline. Add `VITE_AUTO_LOCK_SECONDS` on a new line and restore the file with `git checkout .env.local`. Never commit it.
-- `Forgot master password?` goes to `/recover`, which shows `Page not found` until the recover screen lands.
+- `Forgot master password?` goes to `/recover`, keeping `next` (see `keys-recover.md`).
 - The vault key is a non-extractable `CryptoKey` in React state, so no eval can read its bytes. The storage check proves the bytes aren't written anywhere. It can't prove the key isn't in memory.

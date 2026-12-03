@@ -2,12 +2,14 @@
 // outside the app: version 2 fields are opened with the vault key (unwrapped from the saved
 // recovery key) and the real row id, version 1 fields are compared as stored. Exits 1 on any
 // difference, a missing or extra row, or a duplicate. Prints counts, never values.
-//   npx vite-node check-rows.ts <a|b> <manifest.json> [expected-v1-count]
+//   [UNWRAP_PASSWORD=<master password>] npx vite-node check-rows.ts <a|b> <manifest.json> [expected-v1-count]
+// With UNWRAP_PASSWORD set the vault key comes from the password copy instead of the recovery copy.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import {
   decryptField,
   parseRecoveryKey,
+  unwrapWithPassword,
   unwrapWithRecoveryKey,
 } from '../../../../../src/crypto'
 
@@ -39,12 +41,15 @@ const call = async (path: string) => {
 const userId = new RegExp(`${user}=(\\S+)`).exec(
   execFileSync(tokenSh, ['ensure-users']).toString()
 )![1]
-const key = await unwrapWithRecoveryKey(
-  await call('/keys'),
-  parseRecoveryKey(
-    readFileSync(`${repo}.verify/state/recovery-${user}.txt`, 'utf8').trim()
-  )
-)
+const bundle = await call('/keys')
+const key = process.env.UNWRAP_PASSWORD
+  ? await unwrapWithPassword(bundle, process.env.UNWRAP_PASSWORD)
+  : await unwrapWithRecoveryKey(
+      bundle,
+      parseRecoveryKey(
+        readFileSync(`${repo}.verify/state/recovery-${user}.txt`, 'utf8').trim()
+      )
+    )
 
 type Wire = { id: number; enc_version: 1 | 2 }
 const open = async (
