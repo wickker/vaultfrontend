@@ -49,6 +49,10 @@ modal_open() { wait_js "document.body.innerText.includes(\"$1\") && !!document.q
 save() { sleep 0.8; ab find role button click --name Save --exact >/dev/null; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
 chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role button click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
+pick_category() {
+  [[ "$(js "document.querySelector('form button').innerText.trim()")" == "$1" ]] && return 0
+  ab click 'form button' >/dev/null; sleep 0.8; ab find role button click --name "$1" --exact >/dev/null
+}
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 sealed() { # sealed <table> <col> <needle-sql-literal>: no row holds the plaintext
   [[ "$(db "select count(*) from $1 where $2 = $3")" == 0 ]]
@@ -101,8 +105,7 @@ log "== A creates an item in that category"
 go_dashboard
 ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
 ab fill 'form input' "$ITEM" >/dev/null
-ab click 'form button' >/dev/null; sleep 0.8
-ab find role button click --name "$CAT" --exact >/dev/null
+pick_category "$CAT"
 wait_js "[...document.querySelectorAll('button')].some(b => b.innerText.trim() === $(jq -Rn --arg t "$CAT" '$t'))" 10 || die "category was not selected"
 shot a-04-add-item >/dev/null
 save; waitfor_text "$ITEM"; settle
@@ -196,7 +199,7 @@ log "== a create whose second step fails shows Couldn't decrypt and can be saved
 ab network route '**/protected/items/*' --abort >/dev/null
 ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
 ab fill 'form input' "$ITEMF" >/dev/null
-ab click 'form button' >/dev/null; sleep 0.8; ab find role button click --name "$CAT2" --exact >/dev/null
+pick_category "$CAT2"
 save; waitfor_text "Couldn't decrypt" 20; settle
 ab network unroute >/dev/null
 check "the toast tells the user to save it again" 'body_text | grep -qF "Not fully saved"'
