@@ -32,12 +32,12 @@ Preconditions:
 
 - Create and edit send `enc_version: 2` with `name` (the record type) and `value` sealed by the browser. A create is `POST /protected/records` sealed for row `pending`, then `PUT /protected/records/<id>` sealed for the real id. The UI reports success only after the PUT.
 - A record that fails to decrypt (a failed second step, or a wrong key) shows "Couldn't decrypt" with no value, no show or copy buttons, and a hint to open it and enter it again. The tile is styled as an error: a red-50 background with a red-200 ring, a warning icon, and the label and hint in red. Saving it re-seals it.
-- A version 1 record shows its stored value and becomes version 2 on edit. The Update Record modal opens filled with the old value.
+- A version 1 record is upgraded to version 2 by the migration after unlock (see `migration.md`), so by the time its tile shows it is version 2. The Update Record modal opens filled with its old value.
 - `journeys/records.sh` drives add, edit, reload and unlock, and the version 1 path.
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock, version 1 edit. Delete and the other-user view for records are mapped from source and unproven here (`journeys/cross-user.sh` covers items).
+- Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock, migration of the seeded version 1 rows. Delete and the other-user view for records are mapped from source and unproven here (`journeys/cross-user.sh` covers items).
 - The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1.
 - The API rejects B with 500 (not 404) today, according to vault's known baseline. The frontend then shows a global error toast. That is expected until vault's ownership PR lands.
 - Clipboard copy needs page focus in headless mode. Use `ab clipboard read` to check the copied text.

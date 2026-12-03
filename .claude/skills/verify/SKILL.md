@@ -95,6 +95,8 @@ The records journey (`journeys/records.sh`, see `features/items.md`, `records.md
 
 The Default category runs with `journeys/default-category.sh` (see `features/categories.md`). It needs a fresh API database. A and B each finish setup, save an item to their own real "Default", and the journey checks the DB rows, a reload and unlock, and that every item request carries a category the sender owns. A journey that clicks `+` waits for `$JS_DASHBOARD_READY`, which includes the button being enabled, because a new user's "Default" is created just after the dashboard first renders.
 
+The migration runs with `journeys/migration.sh [clean|resume]` (see `features/migration.md`). It needs a fresh API database. It seeds version 1 rows for A (`clean`) or B (`resume`) through `api.sh` before setup, finishes setup with `setup.sh <user> --no-wait`, and watches `/migrate`. `resume` reloads partway, forces one record's local compare to fail, then retries it at the next unlock. `scripts/migration/check-rows.ts` (`vite-node`) opens every row with the vault key from the saved recovery key and compares it with the seed. A user with version 1 rows reaches the dashboard only after `/migrate`, so `setup.sh` and `unlock.sh` wait longer for it.
+
 The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
 To call the API directly as a test user, or read the DB, use vault's helpers:

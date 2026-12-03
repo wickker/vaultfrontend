@@ -36,4 +36,5 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Categories](./categories.md): list, add, edit and delete categories from Profile. Every user owns a real "Default", created at setup. Proven by `journeys/default-category.sh`.
 - [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Proven by `journeys/keys-setup.sh`.
 - [Key unlock](./keys-unlock.md): after sign-in the master password unlocks the vault, and the key lives in memory only. Reload, sign-out and idle time lock it again. Proven by `journeys/keys-unlock.sh` and `journeys/keys-autolock.sh`.
+- [Migration](./migration.md): after unlock the browser re-encrypts the user's version 1 rows as version 2, one row at a time, and can resume. Proven by `journeys/migration.sh`.
 - [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
