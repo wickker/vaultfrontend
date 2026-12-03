@@ -33,4 +33,5 @@ Preconditions:
 - The code field is split into boxes. Click its label, then use `keyboard type 424242`. `fill` does not work on it.
 - Clerk rate-limits sign-in attempts on dev instances. Signing in dozens of times in a minute can start failing with a Clerk error on the form.
 - The app keeps one `QueryClient` for its whole life (it used to build a new one on every render). Locking the vault or signing out removes every cached query except the key-bundle one and clears the mutation cache, so decrypted names and values are not kept in memory after a lock. `journeys/records.sh` reloads and unlocks to prove reads come from the API, not the cache.
+- `App` no longer registers the service worker. `src/main.tsx` does, once at module level, so a render never registers it again. See `pwa-update.md`.
 - `auth-google` is not covered. Don't report it as verified.
