@@ -83,6 +83,7 @@ const useCategory = () => {
     useMutation({
       mutationFn: () =>
         ensureDefaultCategory(
+          requireScope().userId,
           async () => (await vaultApi.getCategories(initConfig())()).length,
           () => createCategory(DEFAULT_CATEGORY)
         ),

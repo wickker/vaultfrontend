@@ -5,18 +5,20 @@ export const DEFAULT_CATEGORY = {
   color: CategoryColor.YELLOW,
 }
 
-let inFlight: Promise<boolean> | null = null
+const inFlight = new Map<string, Promise<boolean>>()
 
 export const ensureDefaultCategory = (
+  userId: string,
   countCategories: () => Promise<number>,
   createDefault: () => Promise<unknown>
 ): Promise<boolean> => {
-  inFlight ??= (async () => {
+  const running = inFlight.get(userId)
+  if (running) return running
+  const next = (async () => {
     if ((await countCategories()) > 0) return false
     await createDefault()
     return true
-  })().finally(() => {
-    inFlight = null
-  })
-  return inFlight
+  })().finally(() => inFlight.delete(userId))
+  inFlight.set(userId, next)
+  return next
 }

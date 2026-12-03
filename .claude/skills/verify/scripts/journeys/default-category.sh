@@ -22,7 +22,7 @@ reload_unlock() {
   "$S/unlock.sh" "$1" >/dev/null || die "$1 could not unlock after a reload"
   wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load after unlock"
 }
-add_item() { # add_item <name>: the + button, the typed name, and the category the modal preselects
+add_item() {
   ab click 'button.rounded-full' >/dev/null
   wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
   ab fill 'form input' "$1" >/dev/null; sleep 0.8
@@ -31,7 +31,6 @@ add_item() { # add_item <name>: the + button, the typed name, and the category t
   ab find role button click --name Save --exact >/dev/null
   waitfor_text "$1"; settle
 }
-# item_bodies <har>: every category_id sent in a POST or PUT of an item
 sent_category_ids() {
   jq -r '[.log.entries[] | select((.request.method == "POST" or .request.method == "PUT") and (.request.url | test("/protected/items"))) | .request.postData.text | fromjson | .category_id] | unique | join(",")' "$1"
 }
@@ -61,7 +60,7 @@ reload_unlock a
 reload_unlock a
 check "the item shows" '[[ "$(tile_names)" == "$ITEM_A" ]]'
 chip All Default x x
-wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1" 10 || log "  note: filter did not settle"
+wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1" 10 || die "category filter did not narrow"
 check "the category filter lists Default and keeps the item" '[[ "$(tile_names)" == "$ITEM_A" ]]'
 shot a-03-after-reload-filter-default >/dev/null
 check "DB: A still has exactly one live category after two reloads" '[[ "$(db "select count(*) from categories where clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]]'

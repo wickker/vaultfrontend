@@ -68,7 +68,6 @@ ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids
 log "== A signs in, a version 1 category, item and record are seeded through the API, then A finishes key setup"
 "$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
-# A has no key bundle yet, so the API still takes version 1 writes. After setup it answers 409.
 r="$(vault api.sh a good POST /categories "$(jq -nc --arg n "$V1CAT" '{name:$n,color:"#BF5268"}')")"; log "[api] v1 category: $r"
 V1CATID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
 r="$(vault api.sh a good POST /items "$(jq -nc --arg n "$V1ITEM" --argjson c "$V1CATID" '{name:$n,category_id:$c}')")"; log "[api] v1 item: $r"
