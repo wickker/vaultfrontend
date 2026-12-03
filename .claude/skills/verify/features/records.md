@@ -31,7 +31,7 @@ Preconditions:
 ## Encryption
 
 - Create and edit send `enc_version: 2` with `name` (the record type) and `value` sealed by the browser. A create is `POST /protected/records` sealed for row `pending`, then `PUT /protected/records/<id>` sealed for the real id. The UI reports success only after the PUT.
-- A record that fails to decrypt (a failed second step, or a wrong key) shows "Couldn't decrypt" with no value, no show or copy buttons, and a hint to open it and enter it again. Saving it re-seals it.
+- A record that fails to decrypt (a failed second step, or a wrong key) shows "Couldn't decrypt" with no value, no show or copy buttons, and a hint to open it and enter it again. The tile is styled as an error: a red-50 background with a red-200 ring, a warning icon, and the label and hint in red. Saving it re-seals it.
 - A version 1 record shows its stored value and becomes version 2 on edit. The Update Record modal opens filled with the old value.
 - `journeys/records.sh` drives add, edit, reload and unlock, and the version 1 path.
 

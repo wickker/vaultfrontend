@@ -24,7 +24,7 @@ type Field = FieldContext['field']
 export class BindError extends Error {
   constructor() {
     super(
-      "Saved, but it couldn't be finished. Open it in the list and save it again."
+      "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again."
     )
     this.name = 'BindError'
   }

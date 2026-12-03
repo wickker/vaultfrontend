@@ -1,12 +1,13 @@
 import { MouseEvent } from 'react'
 import { BsCopy } from 'react-icons/bs'
-import { IoEyeOutline } from 'react-icons/io5'
+import { IoEyeOutline, IoWarningOutline } from 'react-icons/io5'
 import { useLocation, useNavigate } from 'react-router'
 import { AppLocation } from '@/@types/commons'
 import { Record } from '@/@types/records'
 import { RecordModalProps } from '@/components/Item/RecordModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType, RelativeRoute } from '@/utils/constants/enums'
+import { mc } from '@/utils/functions/commons'
 
 type RecordTileProps = {
   itemId: number
@@ -61,13 +62,21 @@ const RecordTile = ({
 
   return (
     <div
-      className='flex flex-col gap-y-3 rounded-md bg-white p-4 hover:cursor-pointer'
+      className={mc(
+        'flex flex-col gap-y-3 rounded-md bg-white p-4 hover:cursor-pointer',
+        record.unreadable && 'bg-red-50 ring-1 ring-red-200'
+      )}
       onClick={handleClickTile}
     >
       <div className='grid grid-cols-[1fr_auto]'>
-        <p className='font-semibold'>
-          {record.unreadable ? UNREADABLE_LABEL : record.name}
-        </p>
+        {record.unreadable ? (
+          <p className='flex items-center gap-x-2 font-semibold text-red-700'>
+            <IoWarningOutline className='text-app-danger h-5.5 w-5.5' />
+            {UNREADABLE_LABEL}
+          </p>
+        ) : (
+          <p className='font-semibold'>{record.name}</p>
+        )}
 
         <div className='flex items-center gap-x-3'>
           {showVisibilityToggle && (
@@ -89,7 +98,12 @@ const RecordTile = ({
         </div>
       </div>
 
-      <div className='text-app-default focus-visible-app bg-app-background block w-full rounded-md p-2.5 text-sm'>
+      <div
+        className={mc(
+          'text-app-default focus-visible-app bg-app-background block w-full rounded-md p-2.5 text-sm',
+          record.unreadable && 'bg-red-100 text-red-800'
+        )}
+      >
         {record.unreadable
           ? 'This record could not be decrypted. Open it to enter it again.'
           : renderValue()}
