@@ -7,7 +7,7 @@ A signed-out visitor to `/` sees Clerk's "Sign in to Vault" form. After signing 
 - `auth-signin-email-code` signs in with email plus a verification code.
 - `auth-signout` signs out from Profile → Logout.
 - `auth-guard` redirects `/profile`, `/categories` and `/items/:id` to `/` when signed out.
-- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`), and one whose vault is locked to `/unlock` (see `keys-unlock.md`). After unlock, a user with version 1 rows goes to `/migrate` first (see `migration.md`).
+- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`), and one whose vault is locked to `/unlock` (see `keys-unlock.md`, and `keys-recover.md` for `/recover`, which is reachable signed in and locked, and sends a signed-out visitor to `/`). After unlock, a user with version 1 rows goes to `/migrate` first (see `migration.md`).
 - `auth-google` signs in with Google (not drivable: needs a real Google account).
 
 ## How to get to it (user POV)
