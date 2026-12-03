@@ -23,6 +23,7 @@ import { AuthRequired, Toast } from './components/commons'
 import Fallback from './components/Fallback'
 import Item from './components/Item'
 import RecordModal from './components/Item/RecordModal'
+import Migration from './components/Keys/Migration'
 import Setup from './components/Keys/Setup'
 import Unlock from './components/Keys/Unlock'
 import Main from './components/Main'
@@ -36,8 +37,16 @@ import { Route as AppRoute, RelativeRoute } from './utils/constants/enums'
 const AppRoutes = () => {
   const location: Location<AppLocation> = useLocation()
   const previousLocation = location.state?.previousLocation
-  const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, CAMERA, SETUP, UNLOCK } =
-    AppRoute
+  const {
+    DASHBOARD,
+    ITEMS,
+    PROFILE,
+    CATEGORIES,
+    CAMERA,
+    MIGRATE,
+    SETUP,
+    UNLOCK,
+  } = AppRoute
 
   return (
     <>
@@ -52,6 +61,7 @@ const AppRoutes = () => {
           <Route path={`${ITEMS}/:id`} element={<Item />} />
           <Route path={PROFILE} element={<Profile />} />
           <Route path={CATEGORIES} element={<Categories />} />
+          <Route path={MIGRATE} element={<Migration />} />
         </Route>
       </Routes>
 

@@ -1,6 +1,6 @@
 import { Route } from '@/utils/constants/enums'
 
-const KEY_ROUTES: Array<string> = [Route.SETUP, Route.UNLOCK]
+const KEY_ROUTES: Array<string> = [Route.SETUP, Route.UNLOCK, Route.MIGRATE]
 
 export const safeNext = (raw: string | null): string => {
   if (!raw || !raw.startsWith('/') || raw.startsWith('//'))
@@ -12,7 +12,11 @@ export const safeNext = (raw: string | null): string => {
   return KEY_ROUTES.includes(path) ? Route.DASHBOARD : raw
 }
 
+const pathWithNext = (route: Route, next: string): string =>
+  next === Route.DASHBOARD ? route : `${route}?next=${encodeURIComponent(next)}`
+
 export const unlockPath = (next: string): string =>
-  next === Route.DASHBOARD
-    ? Route.UNLOCK
-    : `${Route.UNLOCK}?next=${encodeURIComponent(next)}`
+  pathWithNext(Route.UNLOCK, next)
+
+export const migratePath = (next: string): string =>
+  pathWithNext(Route.MIGRATE, next)
