@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react'
 import { useAuth, useClerk, useUser } from '@clerk/clerk-react'
-import { RiLoader4Line } from 'react-icons/ri'
+import { RiLoader4Line, RiLogoutBoxRLine } from 'react-icons/ri'
 import {
   Location,
   Navigate,
@@ -140,6 +140,7 @@ const Unlock = () => {
         <Button
           type='button'
           variant={ButtonVariant.LINK}
+          className='self-center'
           onClick={() => navigate(recoverPath(next))}
         >
           Forgot master password?
@@ -148,8 +149,9 @@ const Unlock = () => {
         <Button
           type='button'
           variant={ButtonVariant.LINK}
-          className='text-slate-500'
+          className='self-center text-slate-500'
           onClick={() => signOut()}
+          icon={<RiLogoutBoxRLine className='h-5 w-5' />}
         >
           Sign out
         </Button>

@@ -161,8 +161,7 @@ const Migration = () => {
               You can close this tab. It picks up where it stopped the next time
               you unlock.
             </p>
-            <div className='grow' />
-            <Button type='button' className='w-full' disabled isLoading>
+            <Button type='button' className='mt-4 w-full' disabled isLoading>
               Working…
             </Button>
           </>
@@ -238,8 +237,7 @@ const Migration = () => {
                 Vault tries again the next time you unlock.
               </p>
             )}
-            <div className='grow' />
-            <Button type='button' className='w-full' onClick={goToVault}>
+            <Button type='button' className='mt-4 w-full' onClick={goToVault}>
               Go to my vault
             </Button>
           </>
