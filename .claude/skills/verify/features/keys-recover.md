@@ -56,5 +56,5 @@ Steps the journey runs:
 - `ab open <url>` is a full reload, so it locks the vault. `signout.sh` can't find the footer icon on an item page, so the journey clicks back to the dashboard first.
 - The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
 - `PUT /keys/password` has no proof check until plan PR 19, so any signed-in session can replace the password copy. This screen is the only caller.
-- Not driven live: recovery for a user who still has version 1 rows. `Recover` returns to `next`, and `KeysRequired` runs `MigrationGate` there as it does after unlock, but a user with keys and version 1 rows only exists mid-migration.
+- Recovery for a user who still has version 1 rows is driven by `journeys/keys-recover-v1.sh`. That user only exists mid-migration, so the journey seeds version 1 rows through the API, finishes setup, and reloads the tab partway through `/migrate`. `Recover` returns to `next`, `MigrationGate` sends A back to `/migrate`, and the run finishes on the dashboard with no version 1 row left. A clean run goes straight to the dashboard, not to the "Upgrade finished" screen.
 - A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` and keeps the typed key in memory only.
