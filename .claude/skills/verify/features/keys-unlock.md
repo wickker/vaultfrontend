@@ -36,7 +36,7 @@ It exits 0 when every check passes, and writes `keys-unlock.txt`, `a-storage-loc
 | Banner (`role=status`) | idle: `Locked after N minutes without activity. You're still signed in.` (`N seconds` when the limit isn't a whole minute); 409: `This account already has a vault, probably set up in another tab. ...` |
 | Input                  | `find label "Master password" fill --exact`                                                                                                                                                              |
 | Buttons                | `Unlock`, `Forgot master password?`, `Sign out`, with `find role button click --name <n> --exact`                                                                                                        |
-| Error (`role=alert`)   | `Wrong master password.`. Any other failure is a toast in `#modal-toasts`: `Couldn't unlock your vault. Reload the page and try again.` |
+| Error (`role=alert`)   | `Wrong master password.`. Any other failure is a toast in `#modal-toasts`: `Couldn't unlock your vault. Reload the page and try again.`                                                                  |
 | Ready                  | `$JS_DASHBOARD_READY` in `lib.sh`, for a `next` of `/`                                                                                                                                                   |
 | Helper                 | `scripts/unlock.sh <a\|b> [password]` types the throwaway master password through these handles. `signin.sh` runs it                                                                                     |
 
