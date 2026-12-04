@@ -3,18 +3,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
 import { FiEdit } from 'react-icons/fi'
 import { useNavigate } from 'react-router'
-import { GetItemsRequest, Item } from '@/@types/items'
+import { Item } from '@/@types/items'
 import { ModalConfirmDelete, SwipeX } from '@/components/commons'
 import { SwipeXRef } from '@/components/commons/SwipeX'
 import useItem from '@/hooks/queries/useItem'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { CategoryColor, Route } from '@/utils/constants/enums'
+import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 
 type ItemTileProps = {
   item: Item
   categoryInitials: string
   categoryColor: string
   onEdit: () => void
-  queryKey: readonly ['items', GetItemsRequest]
 }
 
 const ItemTile = ({
@@ -22,7 +23,6 @@ const ItemTile = ({
   categoryColor = CategoryColor.YELLOW,
   categoryInitials,
   onEdit,
-  queryKey,
 }: ItemTileProps) => {
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
@@ -34,7 +34,7 @@ const ItemTile = ({
 
   function deleteItemSuccessCb() {
     swipeRef.current?.reset()
-    queryClient.setQueryData(queryKey, (items: Array<Item>) =>
+    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
       items.filter((i) => i.id !== item?.id)
     )
     setIsDeleteConfirmationVisible(false)
@@ -75,7 +75,7 @@ const ItemTile = ({
 
           <div className='flex w-0 min-w-full flex-col gap-y-0.5'>
             <p className='text-app-default truncate font-semibold'>
-              {item.name}
+              {item.unreadable ? UNREADABLE_LABEL : item.name}
             </p>
             <p className='truncate text-sm text-slate-500'>
               {DateTime.fromJSDate(new Date(item.created_at)).toFormat(

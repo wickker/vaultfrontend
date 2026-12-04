@@ -10,6 +10,7 @@ import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import useRecord from '@/hooks/queries/useRecord'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType, RelativeRoute, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
 
@@ -102,7 +103,9 @@ const Item = () => {
             onClick={handleGoBack}
           />
           <h1 className='truncate text-3xl font-semibold'>
-            {getRecords.data?.name || ''}
+            {getRecords.data?.unreadable
+              ? UNREADABLE_LABEL
+              : getRecords.data?.name || ''}
           </h1>
         </div>
       }

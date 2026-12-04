@@ -4,15 +4,16 @@ The React PWA for Vault, a password and secrets manager. Users sign in with Cler
 
 This README covers setup and the everyday commands. The facts themselves live in the code, so this file points there instead of copying them:
 
-| For | Read |
-| --- | --- |
-| Routes | `src/utils/constants/enums.ts` and `src/App.tsx` |
-| Every API call and its shapes | `src/services/index.ts` and `src/@types/` |
-| Environment variables | `.env.local` (dev) and `.env.production` |
-| Scripts and dependencies | `package.json` |
-| PWA manifest and caching | `vite.config.ts` |
-| Code layout and coding rules | `CLAUDE.md` |
-| How to verify a change end to end | `.claude/skills/verify/SKILL.md` |
+| For                               | Read                                             |
+| --------------------------------- | ------------------------------------------------ |
+| Routes                            | `src/utils/constants/enums.ts` and `src/App.tsx` |
+| Every API call and its shapes     | `src/services/index.ts` and `src/@types/`        |
+| Environment variables             | `.env.local` (dev) and `.env.production`         |
+| Scripts and dependencies          | `package.json`                                   |
+| PWA manifest and caching          | `vite.config.ts`                                 |
+| How the PWA updates itself        | `src/utils/functions/pwaUpdate.ts`               |
+| Code layout and coding rules      | `CLAUDE.md`                                      |
+| How to verify a change end to end | `.claude/skills/verify/SKILL.md`                 |
 
 ## Prerequisites
 
@@ -39,6 +40,7 @@ The app runs on `http://localhost:5173`. Keep that port: the API only accepts Cl
 ## Change the code
 
 - `yarn lint` fixes lint and formatting.
+- `yarn vitest run` runs the unit tests (config in `vitest.config.ts`).
 - `yarn build` type-checks and builds. Run it before you call a change done.
 
 ## Verify a change

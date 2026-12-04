@@ -3,7 +3,11 @@ export const Route = {
   CATEGORIES: '/categories',
   DASHBOARD: '/',
   ITEMS: '/items',
+  MIGRATE: '/migrate',
   PROFILE: '/profile',
+  RECOVER: '/recover',
+  SETUP: '/setup',
+  UNLOCK: '/unlock',
 } as const
 
 export type Route = (typeof Route)[keyof typeof Route]

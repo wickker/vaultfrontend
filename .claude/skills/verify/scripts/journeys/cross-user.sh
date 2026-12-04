@@ -21,23 +21,29 @@ log "== user A signs in and adds an item through the Add Item modal"
 wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not load"
 log "[A] signed-in email: $(ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress')"
 shot a-01-dashboard-before >/dev/null
+ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 ab network requests --clear >/dev/null
 ab click 'button.rounded-full' >/dev/null                      # floating + button
 wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
 ab fill 'form input' "$NAME" >/dev/null
+wait_js 'document.body.innerText.includes("Default")' 10 || die "the modal did not preselect Default"
 shot a-02-add-item-modal >/dev/null
 ab find role button click --name Save --exact >/dev/null
 wait_js "location.pathname === \"/\" && document.body.innerText.includes(\"$NAME\")" 20 || die "item did not appear on A's dashboard after Save"
 log "[A] network after Save:"; ab network requests --filter /protected/items | sed 's/^/     /' | tee -a "$OUT"
 shot a-03-dashboard-with-item >/dev/null
 
-log "== side effect: the row exists and belongs to A"
-row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk_user_id, deleted_at is null from items where name='$NAME'")"
-log "[db] items where name=$NAME (id|clerk_user_id|not_deleted): $row"
-[[ "$row" == *"|$UA|t" ]] && log "  ok: owned by A" || { log "  FAIL: row missing or not A's"; fail=1; }
+log "== side effect: the row exists, belongs to A and holds ciphertext"
+row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk_user_id, deleted_at is null, enc_version from items where clerk_user_id='$UA'")"
+log "[db] A's items (id|clerk_user_id|not_deleted|enc_version): $row"
+[[ "$row" == *"|$UA|t|2" && "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select count(*) from items where name='$NAME'")" == 0 ]] && log "  ok: owned by A, version 2, no plaintext name" || { log "  FAIL: row missing, not A's, not version 2, or plaintext"; fail=1; }
 
-log "== A reloads: the item comes back from the API, not from memory"
-ab reload >/dev/null; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
+crow="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select c.clerk_user_id, c.enc_version, c.name <> 'Default' from items i join categories c on c.id = i.category_id where i.clerk_user_id='$UA'")"
+log "[db] the item's category (owner|enc_version|name_is_ciphertext): $crow"
+[[ "$crow" == "$UA|2|t" ]] && log "  ok: the item is in A's own version 2 Default, name sealed" || { log "  FAIL: the item's category is not A's sealed version 2 Default"; fail=1; }
+
+log "== A reloads and unlocks: the item comes back from the API, not from memory"
+ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 if body_text | grep -qF "$NAME"; then log "  ok: A still sees $NAME"; else log "  FAIL: A lost $NAME after reload"; fail=1; fi
 
 log "== A signs out (Profile -> Logout), B signs in in the same tab"
@@ -65,8 +71,8 @@ log "[B] network:"; ab network requests --filter /protected/items | sed 's/^/   
 log "== API cross-check with each user's own token"
 ra="$(vault api.sh a good GET '/items?order_by=name_asc')"; rb="$(vault api.sh b good GET '/items?order_by=name_asc')"
 log "[api] A: ${ra:0:300}"; log "[api] B: ${rb:0:300}"
-grep -qF "\"$NAME\"" <<<"$ra" && log "  ok: A's listing has it" || { log "  FAIL: A's listing lacks it"; fail=1; }
-grep -qF "\"$NAME\"" <<<"$rb" && { log "  FAIL: B's listing has it"; fail=1; } || log "  ok: B's listing lacks it"
+[[ "$(jq 'length' <<<"${ra#* }")" == 1 ]] && ! grep -qF "$NAME" <<<"$ra" && log "  ok: A's listing has one ciphertext row and no plaintext" || { log "  FAIL: A's listing is not one ciphertext row"; fail=1; }
+[[ "${rb#* }" == "[]" ]] && log "  ok: B's listing is empty" || { log "  FAIL: B's listing is not empty"; fail=1; }
 
 "$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"

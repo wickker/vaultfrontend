@@ -1,0 +1,30 @@
+# Vault key module
+
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and the migration use it. `changePassword` has no caller outside tests yet. This file's proof is a run against the API and a timing in the browser.
+
+## Sub-features
+
+- `crypto-bundle`: create a bundle, unwrap it with the master password or the recovery key, and change or reset the password copy.
+- `crypto-field`: encrypt and decrypt a field, bound to the user, table, row, field and version (`serializeFieldContext` documents the bytes).
+
+## How to get to it (user POV)
+
+- Setup uses `createKeyBundle` (see `keys-setup.md`). Unlock uses `unwrapWithPassword`. Recovery (plan PR 16) uses `unwrapWithRecoveryKey` and `resetPasswordWithRecoveryKey`. Field encryption (plan PR 12) is `sealField` and `unsealField`.
+
+## Driving it with agent-browser
+
+Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`, before any journey that signs in as A).
+
+```bash
+.claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]
+```
+
+- Generates a bundle with the module and POSTs it as A. Passes when the POST returns 201, the GET returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
+- Times `unwrapWithPassword` (Argon2id plus AES-GCM) in the page with CDP `Emulation.setCPUThrottlingRate` at 1 and 4, seven runs each. Pass when the 4x median is under 3000 ms.
+- `yarn vitest run` covers the rest: round trips, wrong password, swapped additional data, the RFC 9106 vector and the bundle shape rules.
+
+## Gotchas
+
+- The perf import loads `/src/crypto/index.ts` through vite. The first load can trigger a vite dependency reload of the page. Run the script again.
+- A second run needs a fresh API database, because `POST /keys` gets 409 once A has a bundle.
+- `hash-wasm` takes no associated data, so the RFC 9106 vector runs through `@noble/hashes` and `hash-wasm` is compared against it.

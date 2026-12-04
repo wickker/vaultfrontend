@@ -57,24 +57,28 @@ Sign in and out, as a user does:
 
 ```bash
 S=.claude/skills/verify/scripts
-$S/signin.sh a      # or b
+$S/signin.sh a      # or b; add --no-setup to stop at /setup or /unlock
+$S/unlock.sh a      # only when you stopped there, or after a reload or idle lock
 $S/signout.sh
 ```
 
-`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
+`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. A user with a bundle lands on `/unlock`, and `signin.sh` runs `unlock.sh`, which types the same throwaway master password into the real screen. `signout.sh` clicks that screen's `Sign out` when it is on `/setup` or `/unlock`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
 
 Handles that work today (the app has no ARIA labels or test ids on icon buttons):
 
-| Target | Handle |
-| --- | --- |
-| Sign-in email field | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
-| Verification code | `find label "Enter verification code" click`, then `keyboard type 424242` |
-| Dashboard ready | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`) |
-| Add item (+) on dashboard | `button.rounded-full` (only one on the dashboard) |
-| Item modal name field / save | `form input`, `find role button click --name Save --exact` |
-| Footer profile icon | `div.grid > div:last-child > button:last-child` |
-| Logout | `find role button click --name Logout` |
-| Item tile | the item's name as text; clicking it goes to `/items/<base64 id>` |
+| Target                       | Handle                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
+| Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
+| Setup screens                | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
+| Unlock screen                | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
+| Recover screens              | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
+| Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
+| Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
+| Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
+| Footer profile icon          | `div.grid > div:last-child > button:last-child`                                                                                        |
+| Logout                       | `find role button click --name Logout`                                                                                                 |
+| Item tile                    | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
 
 Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
 
@@ -83,6 +87,24 @@ The journey runs the full cross-user proof and exits 0 when every check passes:
 ```bash
 .claude/skills/verify/scripts/journeys/cross-user.sh
 ```
+
+The setup screens run with `journeys/keys-setup.sh` (see `features/keys-setup.md`). It needs a fresh API database, as does `journeys/crypto.sh`, so run each after `down.sh` and `up.sh`.
+
+The unlock screen runs with `journeys/keys-unlock.sh`, and idle lock with `journeys/keys-autolock.sh` (see `features/keys-unlock.md`). The first needs a fresh API database. The second needs `VITE_AUTO_LOCK_SECONDS=5` in `.env.local` and a vite restart, and an A who has a bundle.
+
+The records journey (`journeys/records.sh`, see `features/items.md`, `records.md` and `categories.md`) needs a fresh API database too. It creates, edits and searches as A, seeds version 1 rows through `api.sh` before A's setup (the API answers 409 to version 1 writes after it), forces a failed second step of a create, and checks the HAR, console and storage for plaintext. Perf: `scripts/perf/dashboard.sh <label> <tiles>` times dashboard open to first tile at 4x CPU throttle, `scripts/perf/decrypt.mjs <cdp-port>` times opening 200 items alone, and `scripts/records/seed-v2.ts` (`npx vite-node`) moves a user's items to version 2.
+
+The Default category runs with `journeys/default-category.sh` (see `features/categories.md`). It needs a fresh API database. A and B each finish setup, save an item to their own real "Default", and the journey checks the DB rows, a reload and unlock, and that every item request carries a category the sender owns. A journey that clicks `+` waits for `$JS_DASHBOARD_READY`, which includes the button being enabled, because a new user's "Default" is created just after the dashboard first renders.
+
+Recovery for a user who still has version 1 rows runs with `journeys/keys-recover-v1.sh` (see `features/keys-recover.md`). It needs a fresh API database. It seeds 13 version 1 rows for A through `api.sh`, reloads partway through `/migrate`, recovers from `/unlock`, and checks the run finishes.
+
+The recover screen runs with `journeys/keys-recover.sh` (see `features/keys-recover.md`). It needs a fresh API database. A finishes setup and saves an item and a record, then recovers with the saved recovery key from the unlock screen. The journey checks the refusals, the one `PUT`, the DB's new salt and unchanged recovery copy and rows, decryption with the new password and the old recovery key, the old password failing, and the HAR, console and storage for secrets.
+
+The migration runs with `journeys/migration.sh [clean|resume|lock]` (see `features/migration.md`). It needs a fresh API database. It seeds version 1 rows for A (`clean`) or B (`resume`) through `api.sh` before setup, finishes setup with `setup.sh <user> --no-wait`, and watches `/migrate`. `resume` reloads partway, forces one record's local compare to fail, then retries it at the next unlock. `lock` needs `VITE_AUTO_LOCK_SECONDS=5` in `.env.local` and a vite restart, runs on A alone, and checks that the idle lock stops the writes. `scripts/migration/check-rows.ts` (`vite-node`) opens every row with the vault key from the saved recovery key and compares it with the seed. A user with version 1 rows reaches the dashboard only after `/migrate`, so `setup.sh` and `unlock.sh` wait longer for it.
+
+The PWA update runs with `journeys/pwa-update.sh` (see `features/pwa-update.md`). It needs no API and no sign-in, and uses its own browser session `vaultfe-pwa` and a free port, so it runs beside or without `up.sh`. It builds main's `c0eff9f` (from `git archive`) and then v1, v2 and v3 of this branch, each with a marker, into one scratch dir and serves it with `vite preview` through `scripts/pwa/preview.config.mjs`, which logs requests to the evidence folder.
+
+The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
 To call the API directly as a test user, or read the DB, use vault's helpers:
 
@@ -122,6 +144,18 @@ Closes the `vaultfe-verify` browser session and stops the vite pid that `up.sh` 
 
 ## Known baseline
 
-Keep this section true. These results are from `origin/main` at dc16fd1 plus this skill, with vault on `verify-skill` at 50f9f3d, on 2026-12-02:
+Keep this section true. These results are from `sec/pr18-verify-sync` (on `sec/pr17-pwa-update`, the top of the frontend stack), with vault on `sec/pr18-verify-sync` (on `sec/pr14-default-category`), on 2026-12-04. Each journey ran on a fresh API database unless noted:
 
-- `journeys/cross-user.sh` passes. A's item shows on A's dashboard and survives a reload, and the row's `clerk_user_id` is A's. After Logout and B's sign-in in the same tab, none of the 13–14 frames sampled during sign-in and load showed it, B's dashboard reads "No items yet!", and B's API listing is `[]`.
+- `journeys/keys-setup.sh` passes. `/`, `/profile` and `/categories` land on `/setup` before setup. `password1` and a mismatched confirmation are refused, a wrong recovery key retype is refused with no `POST`, and the lowercase dashless retype opens the dashboard with no unlock prompt. A reload and `/setup` both end on `/unlock`, and `unlock.sh` opens the dashboard. `user_keys` holds A's row (version 1, 16-byte salt, two 60-byte copies). The HAR holds one `POST /protected/keys`, and no password or recovery key in any of five forms, including through the unlock.
+- `journeys/keys-unlock.sh` passes. A wrong password shows "Wrong master password." with no request to `/protected`. The right one opens the dashboard. `localStorage` (only Clerk's `__clerk_environment`), `sessionStorage` (empty), IndexedDB (no databases) and cookies (Clerk's only) hold no vault key, derived key, password or recovery key, locked or unlocked. `/profile` returns to `/profile` after unlock. Sign-out then sign-in ends on `/unlock`. B's 409 from a second tab ends on `/unlock` with the note and no toast.
+- `journeys/keys-autolock.sh` passes with `VITE_AUTO_LOCK_SECONDS=5` in `.env.local`, run on that database after `keys-unlock.sh`. A key press at 3 s keeps the vault open at 6 s, and 6 s idle shows "Vault locked" with "Locked after 5 seconds without activity. You're still signed in." Unlocking returns to `/profile`.
+- `journeys/cross-user.sh` passes. A and B finish setup or unlock through the real screens, and A unlocks after each reload. A saves an item to the preselected "Default", and its category row is A's own, `enc_version` 2, name sealed. A's item shows on A's dashboard and survives a reload. A's one row is A's, `enc_version` 2, with no plaintext name in the DB or in A's API listing. After Logout and B's sign-in in the same tab, none of the 20 frames sampled showed it, B's dashboard reads "No items yet!", and B's API listing is `[]`.
+- Clerk's sign-in sometimes stalls at "You need to send a verification code before attempting to verify." after a vite restart in the same browser session. Reload the page (`ab open $APP/`) and rerun.
+- `journeys/records.sh` passes on a fresh database (head of `sec/pr12-records`). Every browser POST and PUT of a category, item or record has `enc_version` 2 and no plaintext, and the rows hold ciphertext. A create is a POST then a PUT. Reload plus unlock shows the plaintext, and search, sort and the category filter send no `/protected/items` request. Version 1 rows seeded through the API are version 2 after setup (migrated), display, and open in the modals with their stored values. With `PUT /protected/items/*` aborted, a create shows the "Not fully saved" toast and a "Couldn't decrypt" tile, and saving it again fixes it. The HAR, console and storage hold none of the 11 needles.
+- `journeys/default-category.sh` passes. After setup A has one live category, version 2, `#F4C578`, name ciphertext, and an item saved to it is A's with `enc_version` 2. Two reloads and unlocks leave one category, the filter and the Categories page list "Default" once, and A's item requests carry only A's category id (1). B on the same tab gets its own (id 2), B's item requests carry only 2, and A's rows are unchanged.
+- `journeys/migration.sh` passes (`clean` on A, `resume` on B, one fresh database). A's 15 version 1 rows (including a version 1 "Default" that `v5.sql` made) all end `enc_version` 2 with no row added or removed, the status total falls to 0, the dashboard and item pages show the seeded names and values, and `check-rows.ts` opens every row with the vault key to the seeded name and value. The HAR holds one `PUT` per row, no `POST`, and no seeded token in any write body, console, storage or URL. B reloads partway (4 rows version 2, 28 left), the next unlock finishes the rest, a record whose local compare is forced to fail is listed in `skipped-rows` and left version 1 and unchanged with no `PUT` sent, and the unlock after that upgrades it. No row was written twice. `lock` (A, 26 rows, `VITE_AUTO_LOCK_SECONDS=5`, separate fresh database): the idle lock came with 9 rows version 2, the count rose by one in-flight write (9 to 10) and then held for 24 s with the screen on "Vault locked", and after unlocking the run finished at status 0 with every value byte-identical and 26 distinct `PUT`s.
+- `journeys/keys-recover.sh` passes. A finishes setup, saves an item and a Username record, and signs in again. `/profile` lands on `/unlock?next=%2Fprofile`, and `Forgot master password?` opens `/recover`. `K7QF-2M9X` and `0000-0000-0000-0000-0000-00` show "That recovery key doesn't open this vault." with no `/protected` request. The right key opens step 2 ("Recovery key accepted."), `password1` and a mistyped confirmation are refused, and a strong matching password sends one `PUT /protected/keys/password` (200) and lands on `/profile`. `kdf_salt` and `wrapped_key_password` change, `wrapped_key_recovery` and the row digest don't, and `check-rows.ts` opens every row with the new password and with the old recovery key. After a reload the old password shows "Wrong master password." and the new one unlocks. The HAR, console and storage hold none of the 7 needles. The `keys-recover-v1.sh` journey below covers a user with version 1 rows left.
+- `journeys/keys-recover-v1.sh` passes. A has 13 version 1 rows (1 category, 3 items, 9 records) and no bundle. After setup the tab reloads on `/migrate` with 2 rows version 2 and 11 left, and A lands on `/unlock`. `Forgot master password?`, the saved recovery key and a strong new password send one `PUT /protected/keys/password` (200). `kdf_salt` and `wrapped_key_password` change and `wrapped_key_recovery` doesn't. A goes back to `/migrate`, and the run ends on the dashboard with 0 version 1 rows and 13 version 2 rows, and `/migration/status` reads total 0. `check-rows.ts` opens every row with the new password and with the old recovery key. The old password shows "Wrong master password.", and the HAR, console and storage hold none of the 5 needles.
+- `journeys/crypto.sh` ran and its medians were 18 ms unthrottled and 73 ms at 4x CPU, under the 3000 ms limit.
+- `journeys/pwa-update.sh` passes. (a) A client built from main (`c0eff9f`) reaches this branch's build on one plain reload. (b) With text in the email field and a 5 s check, 16 s of timer ticks and a hide and show send no `GET /sw.js`, the page, its sentinel and its text stay, and v2 is not found. With the field empty a hide and show finds v2 and reloads into it. (c) A tab B that loads v3 reloads tab A and its typed text is lost. Main does the same, so it is recorded, not blocked. Hide and show are simulated through `visibilityState` and `visibilitychange`.
+- Items, records and categories delete, and the other-user view of records, have not been re-driven.

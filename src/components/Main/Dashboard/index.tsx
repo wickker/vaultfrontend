@@ -12,13 +12,11 @@ import { Button, NoItemsYet, Page, SearchHeader } from '@/components/commons'
 import useCategory from '@/hooks/queries/useCategory'
 import useItem from '@/hooks/queries/useItem'
 import useScrollToBottom from '@/hooks/useScrollToBottom'
-import {
-  CategoryColor,
-  GetItemsOrderBy,
-  RelativeRoute,
-} from '@/utils/constants/enums'
-import { QUERY_KEYS } from '@/utils/constants/queryKeys'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
+import { GetItemsOrderBy, RelativeRoute } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
+import { DEFAULT_CATEGORY } from '@/utils/functions/defaultCategory'
+import { viewItems } from '@/utils/functions/items'
 
 const Dashboard = () => {
   // state
@@ -34,28 +32,27 @@ const Dashboard = () => {
   const { isBottom, handleScrollToBottom } = useScrollToBottom()
 
   // query
-  const request = {
-    search_phrase: searchPhrase,
-    order_by: orderBy,
-    category_id: categoryId || undefined,
-  }
-  const queryKey = QUERY_KEYS.GET_ITEMS(request)
   const { useGetItemsQuery } = useItem()
-  const getItems = useGetItemsQuery(request)
+  const getItems = useGetItemsQuery()
   const { useGetCategoriesQuery } = useCategory()
   const getCategories = useGetCategoriesQuery()
   const isLoading = getItems.isFetching || getCategories.isFetching
+  const items = useMemo(
+    () =>
+      viewItems(getItems.data ?? [], {
+        searchPhrase,
+        orderBy,
+        categoryId: categoryId || undefined,
+      }),
+    [getItems.data, searchPhrase, orderBy, categoryId]
+  )
   const hasItems =
-    getItems.isSuccess && getCategories.isSuccess && getItems.data.length > 0
+    getItems.isSuccess && getCategories.isSuccess && items.length > 0
   const categories: Array<Category> = useMemo(
-    () => [
-      {
-        id: 1,
-        name: 'Default',
-        color: CategoryColor.YELLOW,
-      },
-      ...(getCategories.data || []),
-    ],
+    () =>
+      (getCategories.data ?? []).map((c) =>
+        c.unreadable ? { ...c, name: UNREADABLE_LABEL } : c
+      ),
     [getCategories.data]
   )
   const categoryInitialsMap = useMemo(
@@ -63,7 +60,7 @@ const Dashboard = () => {
       categories.reduce<Record<number, Category>>((res, c) => {
         res[c.id] = {
           ...c,
-          name: getInitials(c.name),
+          name: c.unreadable ? '?' : getInitials(c.name),
         }
         return res
       }, {}),
@@ -88,22 +85,23 @@ const Dashboard = () => {
     setSearchPhrase(trimmed)
   }
 
-  const handleAddItem = () =>
+  const handleAddItem = () => {
+    const fallback = categories.find((c) => c.name === DEFAULT_CATEGORY.name)
     navigate(RelativeRoute.MODAL, {
       state: {
         props: {
-          queryKey,
-          dashboardCategoryId: categoryId === 0 ? 1 : categoryId,
+          dashboardCategoryId: categoryId || (fallback ?? categories[0]).id,
           categories,
         },
         previousLocation: location,
       } satisfies AppLocation<ItemModalProps>,
     })
+  }
 
   const handleEditItem = (item: Item) =>
     navigate(RelativeRoute.MODAL, {
       state: {
-        props: { item, queryKey, dashboardCategoryId: 0, categories },
+        props: { item, dashboardCategoryId: 0, categories },
         previousLocation: location,
       } satisfies AppLocation<ItemModalProps>,
     })
@@ -136,14 +134,13 @@ const Dashboard = () => {
         className='bg-app-background scrollbar relative flex h-full w-full flex-col gap-y-3 overflow-y-auto px-6 pb-22'
         onScroll={handleScrollToBottom}
       >
-        {(getItems.data || []).map((item) => (
+        {items.map((item) => (
           <ItemTile
             key={item.id}
             item={item}
             onEdit={() => handleEditItem(item)}
-            categoryInitials={categoryInitialsMap[item.category_id].name}
-            categoryColor={categoryInitialsMap[item.category_id].color}
-            queryKey={queryKey}
+            categoryInitials={categoryInitialsMap[item.category_id]?.name}
+            categoryColor={categoryInitialsMap[item.category_id]?.color}
           />
         ))}
       </div>
@@ -182,7 +179,7 @@ const Dashboard = () => {
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddItem}
-          disabled={isLoading}
+          disabled={isLoading || categories.length === 0}
         />
       </div>
     </Page>

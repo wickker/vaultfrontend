@@ -11,6 +11,7 @@ The dashboard lists the signed-in user's items (for example a site or an account
 - `items-search` filters by name through the header search icon.
 - `items-sort` and `items-filter` sort with the `Sort` chip and filter with the category chip (`All`).
 - `items-open` opens an item: clicking a tile goes to `/items/<base64 id>`.
+- `items-encrypted` seals the name in the browser (see "Encryption" below).
 
 ## How to get to it (user POV)
 
@@ -20,17 +21,26 @@ The dashboard lists the signed-in user's items (for example a site or an account
 
 Preconditions:
 
-- Signed in as A (`scripts/signin.sh a`), with the dashboard ready (`wait_js "$JS_DASHBOARD_READY"`).
+- Signed in as A (`scripts/signin.sh a`, which also finishes key setup), with the dashboard ready (`wait_js "$JS_DASHBOARD_READY"`).
 
 - **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
-- **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload`.
-- **Delete.** In Update Item, click the trash icon, then confirm in the dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload, and the DB row has `deleted_at` set.
+- **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload` and `scripts/unlock.sh a`.
+- **Delete.** In Update Item, click the trash icon, then confirm in the dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload and unlock, and the DB row has `deleted_at` set.
 - **Search.** Click the header search icon (first button in the header), type part of a name, and wait for the debounce. Only matching tiles remain. A miss shows `No search results found for <phrase>`.
 - **Proof.** Screenshot before and after each step, plus a DB read: `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,category_id,deleted_at from items where name like 'fe-verify-%'"`.
 
+## Encryption
+
+- Every create and edit sends `enc_version: 2` and a `name` sealed with the in-memory vault key (`src/utils/functions/rows.ts`). The DB column holds ciphertext, never the typed name.
+- A create is two requests. `POST /protected/items` carries the name sealed for row `pending`, then `PUT /protected/items/<id>` carries it sealed for the real id. The UI reports success only after the PUT. If the PUT fails, an error toast says "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again." and the tile reads "Couldn't decrypt". Opening that tile shows an empty name, and saving it again fixes it.
+- Reads decrypt version 2 rows in the browser. Version 1 rows show as stored and become version 2 on their next edit. They only reach the list when the migration skipped them or the user left `/migrate` early, because the migration upgrades every version 1 row after unlock.
+- Search, sort and the category filter run on the decrypted list in the browser. They send no request, so a check for them is "no `/protected/items` line after the action".
+- `journeys/records.sh` drives all of this, including the failed second step (`ab network route '**/protected/items/*' --abort`).
+
 ## Gotchas
 
-- Only `items-add` has been driven (inside `journeys/cross-user.sh`). Edit, delete, search, sort and filter are mapped from source and unproven. Prove each one before you rely on it, and fix this file if it's wrong.
-- The dashboard always prepends a client-side "Default" category with id 1. A new item defaults to `category_id: 1` even when no category row with id 1 exists in the DB.
+- Driven by `journeys/records.sh`: add, edit, search, sort, filter, version 1 display, the failed second step. Delete is still mapped from source and unproven.
+- The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
+- A new item defaults to the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
 - The edit and search icons have no accessible names.

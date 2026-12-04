@@ -14,6 +14,7 @@ AB_SESSION="vaultfe-verify"
 
 # Clerk test emails (+clerk_test) skip real email; the dev instance accepts this fixed code.
 CLERK_TEST_CODE=424242
+VERIFY_THROWAWAY_MASTER_PASSWORD='lantern-orbit-velvet-quartz-7'
 email_for() { echo "vault-verify-$1+clerk_test@example.com"; }
 
 ab() { agent-browser --session "$AB_SESSION" "$@"; }
@@ -37,8 +38,7 @@ wait_js() {
   echo "timed out after ${t}s waiting for: $expr" >&2; return 1
 }
 
-# The dashboard has rendered its list: the "Vault" header is up and no loading spinner is showing.
-JS_DASHBOARD_READY='document.querySelector("h1")?.innerText === "Vault" && !document.querySelector(".animate-spin") && location.pathname === "/"'
+JS_DASHBOARD_READY='document.querySelector("h1")?.innerText === "Vault" && !document.querySelector(".animate-spin") && location.pathname === "/" && document.querySelector("button.rounded-full") && !document.querySelector("button.rounded-full").disabled'
 JS_SIGNIN_FORM='!!document.querySelector("input[name=identifier]")'
 js_signed_in_as() { echo "window.Clerk?.user?.primaryEmailAddress?.emailAddress === \"$(email_for "$1")\""; }
 

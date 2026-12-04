@@ -12,6 +12,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 
 - `yarn dev`: runs on `http://localhost:5173`, with the PWA on in dev
 - `yarn build`: `tsc -b`, then `vite build`
+- `yarn vitest run`: unit tests, configured in `vitest.config.ts`, not `vite.config.ts`
 - `yarn lint`: `eslint --fix` and `prettier --write`
 - The husky pre-commit hook runs `yarn tsc` and lint-staged.
 
@@ -23,6 +24,13 @@ Run `yarn build` before you call a change done.
 - `src/services/index.ts`: every API call. Each one is curried: `(config) => async (request) => data`.
 - `src/hooks/queries/`: one hook per resource (`useItem`, `useRecord`, `useCategory`) that wraps the services in `useQuery` and `useMutation`.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
+- `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
+- `src/components/Keys/Setup/`: the `/setup` screens (master password, recovery key, confirm). `commons/KeysRequired` sends a signed-in user with no key bundle there. See `.claude/skills/verify/features/keys-setup.md`.
+- `src/components/Keys/Unlock/`: the `/unlock` screen. `src/contexts/useVaultKeyContext/` holds the vault key in React state and locks it on idle and sign-out. `commons/KeysRequired` redirects a signed-in user with no key in memory there. See `.claude/skills/verify/features/keys-unlock.md`.
+- `src/utils/functions/rows.ts`: seals names and values with the vault key on write and opens them on read, for categories, items and records. Hooks in `src/hooks/queries/` call it, so components only see plaintext. Writes are `enc_version` 2. A create is a POST sealed for row `pending`, then a PUT sealed for the real id. See `.claude/skills/verify/features/records.md`.
+- `src/components/Keys/Recover/`: the `/recover` screens, reached from the unlock screen's "Forgot master password?". The recovery key unwraps the vault key, and `PUT /keys/password` replaces the password copy with a new salt. The recovery copy and every record stay as they are. See `.claude/skills/verify/features/keys-recover.md`.
+- `src/components/Keys/Migration/` and `src/utils/functions/migration.ts`: after unlock, `commons/KeysRequired` sends a user whose `GET /migration/status` total is above 0 to `/migrate`. The screen runs the engine, which re-encrypts each version 1 row as version 2, one row at a time. See `.claude/skills/verify/features/migration.md`.
+- `src/main.tsx` and `src/utils/functions/pwaUpdate.ts`: the service worker registers once at module level with `registerType: 'autoUpdate'`, as on main: a new worker takes over and the page reloads, which drops the vault key. The app only adds checks, hourly and on each resume, and skips a check while an input or textarea holds text. It does not stop another tab that loads a release from reloading this one. See `.claude/skills/verify/features/pwa-update.md`.
 - `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
 - `src/utils/constants/enums.ts`: routes and other enums.
 
@@ -43,7 +51,7 @@ Run `yarn build` before you call a change done.
 
 ## Env
 
-`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them.
+`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are read from the same env but aren't in either file. The verify skill sets the first to 5 in `.env.local` for one run and restores the file after. `journeys/pwa-update.sh` passes the second as process env to `vite build`, so no file changes.
 
 ## Verify
 
