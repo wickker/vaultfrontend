@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RiDownload2Line, RiFileCopyLine } from 'react-icons/ri'
 import SetupLayout from './SetupLayout'
 import { Button } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
@@ -45,11 +46,12 @@ const RecoveryKeyStep = ({ recoveryKey, onContinue }: RecoveryKeyStepProps) => {
         {recoveryKey}
       </p>
 
-      <div className='flex gap-x-3'>
+      <div className='flex justify-between gap-x-3'>
         <Button
           type='button'
           variant={ButtonVariant.SECONDARY}
           onClick={handleCopy}
+          icon={<RiFileCopyLine className='h-5 w-5' />}
         >
           Copy
         </Button>
@@ -57,6 +59,7 @@ const RecoveryKeyStep = ({ recoveryKey, onContinue }: RecoveryKeyStepProps) => {
           type='button'
           variant={ButtonVariant.SECONDARY}
           onClick={handleDownload}
+          icon={<RiDownload2Line className='h-5 w-5' />}
         >
           Download .txt
         </Button>

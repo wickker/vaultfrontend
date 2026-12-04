@@ -1,5 +1,6 @@
 import { PropsWithChildren } from 'react'
 import { useClerk } from '@clerk/clerk-react'
+import { RiLogoutBoxRLine } from 'react-icons/ri'
 import { Button } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 
@@ -19,6 +20,7 @@ const SetupLayout = ({ step, title, children }: SetupLayoutProps) => {
             type='button'
             variant={ButtonVariant.LINK}
             onClick={() => signOut()}
+            icon={<RiLogoutBoxRLine className='h-5 w-5' />}
           >
             Sign out
           </Button>

@@ -67,7 +67,12 @@ const ConfirmStep = ({
           </p>
         )}
 
-        <Button type='button' variant={ButtonVariant.LINK} onClick={onBack}>
+        <Button
+          type='button'
+          variant={ButtonVariant.LINK}
+          className='self-center'
+          onClick={onBack}
+        >
           Back to the key
         </Button>
 
