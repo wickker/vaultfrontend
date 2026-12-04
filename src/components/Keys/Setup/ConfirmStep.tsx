@@ -2,7 +2,6 @@ import { FormEvent, useState } from 'react'
 import { matchesRecoveryKey } from './confirm'
 import SetupLayout from './SetupLayout'
 import { Button, FormItem, Input } from '@/components/commons'
-import { ButtonVariant } from '@/components/commons/Button/types'
 import { RecoveryKey } from '@/crypto'
 
 type ConfirmStepProps = {
@@ -31,7 +30,7 @@ const ConfirmStep = ({
   }
 
   return (
-    <SetupLayout step={3} title='Confirm your recovery key'>
+    <SetupLayout step={3} title='Confirm your recovery key' onBack={onBack}>
       <p className='text-app-default'>
         Type the key you just saved. Dashes, spaces and case don&apos;t matter.
       </p>
@@ -69,15 +68,6 @@ const ConfirmStep = ({
           Finish setup
         </Button>
       </form>
-
-      <Button
-        type='button'
-        variant={ButtonVariant.LINK}
-        className='self-center'
-        onClick={onBack}
-      >
-        Back to the key
-      </Button>
     </SetupLayout>
   )
 }
