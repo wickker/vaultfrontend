@@ -13,12 +13,9 @@ import useCategory from '@/hooks/queries/useCategory'
 import useItem from '@/hooks/queries/useItem'
 import useScrollToBottom from '@/hooks/useScrollToBottom'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import {
-  CategoryColor,
-  GetItemsOrderBy,
-  RelativeRoute,
-} from '@/utils/constants/enums'
+import { GetItemsOrderBy, RelativeRoute } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
+import { DEFAULT_CATEGORY } from '@/utils/functions/defaultCategory'
 import { viewItems } from '@/utils/functions/items'
 
 const Dashboard = () => {
@@ -52,17 +49,10 @@ const Dashboard = () => {
   const hasItems =
     getItems.isSuccess && getCategories.isSuccess && items.length > 0
   const categories: Array<Category> = useMemo(
-    () => [
-      {
-        id: 1,
-        name: 'Default',
-        color: CategoryColor.YELLOW,
-        unreadable: false,
-      },
-      ...(getCategories.data || []).map((c) =>
+    () =>
+      (getCategories.data ?? []).map((c) =>
         c.unreadable ? { ...c, name: UNREADABLE_LABEL } : c
       ),
-    ],
     [getCategories.data]
   )
   const categoryInitialsMap = useMemo(
@@ -95,16 +85,18 @@ const Dashboard = () => {
     setSearchPhrase(trimmed)
   }
 
-  const handleAddItem = () =>
+  const handleAddItem = () => {
+    const fallback = categories.find((c) => c.name === DEFAULT_CATEGORY.name)
     navigate(RelativeRoute.MODAL, {
       state: {
         props: {
-          dashboardCategoryId: categoryId === 0 ? 1 : categoryId,
+          dashboardCategoryId: categoryId || (fallback ?? categories[0]).id,
           categories,
         },
         previousLocation: location,
       } satisfies AppLocation<ItemModalProps>,
     })
+  }
 
   const handleEditItem = (item: Item) =>
     navigate(RelativeRoute.MODAL, {
@@ -187,7 +179,7 @@ const Dashboard = () => {
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddItem}
-          disabled={isLoading}
+          disabled={isLoading || categories.length === 0}
         />
       </div>
     </Page>

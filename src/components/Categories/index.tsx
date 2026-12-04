@@ -10,22 +10,14 @@ import { Button, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import useCategory from '@/hooks/queries/useCategory'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { CategoryColor, RelativeRoute, Route } from '@/utils/constants/enums'
+import { RelativeRoute, Route } from '@/utils/constants/enums'
 
 const Categories = () => {
   const navigate = useNavigate()
   const location = useLocation()
   const { useGetCategoriesQuery } = useCategory()
   const getCategories = useGetCategoriesQuery()
-  const categories = [
-    {
-      id: 1,
-      name: 'Default',
-      color: CategoryColor.YELLOW,
-      unreadable: false,
-    },
-    ...(getCategories.data || []),
-  ]
+  const categories = getCategories.data ?? []
 
   const handleGoBack = () => navigate(Route.PROFILE)
 
@@ -71,14 +63,12 @@ const Categories = () => {
               {c.unreadable ? UNREADABLE_LABEL : c.name}
             </p>
 
-            {c.id !== 1 && (
-              <button
-                onClick={() => handleEditCategory(c)}
-                className='hover:cursor-pointer'
-              >
-                <FiEdit className='h-6 w-6 text-slate-500' />
-              </button>
-            )}
+            <button
+              onClick={() => handleEditCategory(c)}
+              className='hover:cursor-pointer'
+            >
+              <FiEdit className='h-6 w-6 text-slate-500' />
+            </button>
           </div>
         ))}
       </div>

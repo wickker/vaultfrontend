@@ -21,19 +21,12 @@ log "== user A signs in and adds an item through the Add Item modal"
 wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not load"
 log "[A] signed-in email: $(ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress')"
 shot a-01-dashboard-before >/dev/null
-CAT="fe-cat-$(date +%s)"
-cat_body="$(printf '{"name":"%s","color":"#584566"}' "$CAT")"
-log "[api] A's category: $(vault api.sh a good POST /categories "$cat_body")"
 ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 ab network requests --clear >/dev/null
 ab click 'button.rounded-full' >/dev/null                      # floating + button
 wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
 ab fill 'form input' "$NAME" >/dev/null
-cat_buttons() { ab eval "[...document.querySelectorAll('button')].filter(b => b.innerText.trim() === \"$CAT\").length" | jq -r .; }
-before="$(cat_buttons)"                                        
-ab find role button click --name Default >/dev/null
-ab find role button click --name "$CAT" --exact >/dev/null
-wait_js "[...document.querySelectorAll('button')].filter(b => b.innerText.trim() === \"$CAT\").length === $((before + 1))" 10 || die "category $CAT was not selected"
+wait_js 'document.body.innerText.includes("Default")' 10 || die "the modal did not preselect Default"
 shot a-02-add-item-modal >/dev/null
 ab find role button click --name Save --exact >/dev/null
 wait_js "location.pathname === \"/\" && document.body.innerText.includes(\"$NAME\")" 20 || die "item did not appear on A's dashboard after Save"
@@ -44,6 +37,10 @@ log "== side effect: the row exists, belongs to A and holds ciphertext"
 row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk_user_id, deleted_at is null, enc_version from items where clerk_user_id='$UA'")"
 log "[db] A's items (id|clerk_user_id|not_deleted|enc_version): $row"
 [[ "$row" == *"|$UA|t|2" && "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select count(*) from items where name='$NAME'")" == 0 ]] && log "  ok: owned by A, version 2, no plaintext name" || { log "  FAIL: row missing, not A's, not version 2, or plaintext"; fail=1; }
+
+crow="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select c.clerk_user_id, c.enc_version, c.name <> 'Default' from items i join categories c on c.id = i.category_id where i.clerk_user_id='$UA'")"
+log "[db] the item's category (owner|enc_version|name_is_ciphertext): $crow"
+[[ "$crow" == "$UA|2|t" ]] && log "  ok: the item is in A's own version 2 Default, name sealed" || { log "  FAIL: the item's category is not A's sealed version 2 Default"; fail=1; }
 
 log "== A reloads and unlocks: the item comes back from the API, not from memory"
 ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"

@@ -10,6 +10,10 @@ import useScope from '@/hooks/useScope'
 import vaultApi from '@/services'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import {
+  DEFAULT_CATEGORY,
+  ensureDefaultCategory,
+} from '@/utils/functions/defaultCategory'
+import {
   BindError,
   createThenBind,
   openCategory,
@@ -32,41 +36,62 @@ const useCategory = () => {
       retry: false,
     })
 
+  const createCategory = async (request: CreateCategoryRequest) => {
+    const s = requireScope()
+    const bound = await createThenBind(
+      async () =>
+        vaultApi.createCategory(initConfig())({
+          name: await sealField(
+            s,
+            'categories',
+            'pending',
+            'name',
+            request.name
+          ),
+          color: request.color,
+          enc_version: CLIENT_ENC_VERSION,
+        }),
+      async (id) =>
+        vaultApi.updateCategory(initConfig())({
+          id,
+          name: await sealField(s, 'categories', id, 'name', request.name),
+          color: request.color,
+          enc_version: CLIENT_ENC_VERSION,
+        })
+    )
+    return openCategory(s, bound)
+  }
+
+  const invalidateCategories = () =>
+    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_CATEGORIES })
+
   const useCreateCategoryMutation = (
     onSuccess: () => void,
     onBindError: () => void
   ) =>
     useMutation({
-      mutationFn: async (request: CreateCategoryRequest) => {
-        const s = requireScope()
-        const bound = await createThenBind(
-          async () =>
-            vaultApi.createCategory(initConfig())({
-              name: await sealField(
-                s,
-                'categories',
-                'pending',
-                'name',
-                request.name
-              ),
-              color: request.color,
-              enc_version: CLIENT_ENC_VERSION,
-            }),
-          async (id) =>
-            vaultApi.updateCategory(initConfig())({
-              id,
-              name: await sealField(s, 'categories', id, 'name', request.name),
-              color: request.color,
-              enc_version: CLIENT_ENC_VERSION,
-            })
-        )
-        return openCategory(s, bound)
-      },
+      mutationFn: createCategory,
       onSuccess,
       onError: (err) => {
         if (!(err instanceof BindError)) return
-        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_CATEGORIES })
+        invalidateCategories()
         onBindError()
+      },
+    })
+
+  const useEnsureDefaultCategoryMutation = () =>
+    useMutation({
+      mutationFn: () =>
+        ensureDefaultCategory(
+          requireScope().userId,
+          async () => (await vaultApi.getCategories(initConfig())()).length,
+          () => createCategory(DEFAULT_CATEGORY)
+        ),
+      onSuccess: (created) => {
+        if (created) invalidateCategories()
+      },
+      onError: (err) => {
+        if (err instanceof BindError) invalidateCategories()
       },
     })
 
@@ -100,6 +125,7 @@ const useCategory = () => {
   return {
     useCreateCategoryMutation,
     useDeleteCategoryMutation,
+    useEnsureDefaultCategoryMutation,
     useGetCategoriesQuery,
     useUpdateCategoryMutation,
   }

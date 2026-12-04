@@ -5,7 +5,8 @@
 # sort and the category filter must run without a request. A version 1 category, item and
 # record seeded through the API must display and become version 2 on edit. A create whose
 # second step fails must show "Couldn't decrypt" and be fixable by saving it again.
-# Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows.
+# Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. A's version 1
+# category exists before setup, so no Default is created for A here (default-category.sh covers that).
 source "$(dirname "$0")/../lib.sh"
 S="$(dirname "$0")/.."
 EV="$(evidence_dir)"; OUT="$EV/records.txt"; HAR="$EV/records.har"; : > "$OUT"
@@ -48,6 +49,10 @@ modal_open() { wait_js "document.body.innerText.includes(\"$1\") && !!document.q
 save() { sleep 0.8; ab find role button click --name Save --exact >/dev/null; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
 chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role button click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
+pick_category() {
+  [[ "$(js "document.querySelector('form button').innerText.trim()")" == "$1" ]] && return 0
+  ab click 'form button' >/dev/null; sleep 0.8; ab find role button click --name "$1" --exact >/dev/null
+}
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 sealed() { # sealed <table> <col> <needle-sql-literal>: no row holds the plaintext
   [[ "$(db "select count(*) from $1 where $2 = $3")" == 0 ]]
@@ -64,18 +69,17 @@ NEEDLES=("$CAT" "$ITEM" "$REC" "$CAT2" "$ITEM2" "$REC2" "$ITEMF" "$ITEMF2" "$V1C
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
 [[ "$(db "select count(*) from items where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has items or categories; run down.sh and up.sh for a fresh database"
 
-log "== A signs in and finishes key setup; a version 1 category, item and record are seeded through the API"
+log "== A signs in, a version 1 category, item and record are seeded through the API, then A finishes key setup"
 "$S/signout.sh" | tee -a "$OUT"
-"$S/signin.sh" a | tee -a "$OUT" || die "sign-in as A"
-wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
-# The dashboard's built-in "Default" has id 1. Burn id 1 on a deleted category so no real one shares it.
-r="$(vault api.sh a good POST /categories '{"name":"fe-burn-id-1","color":"#BF5268"}')"; vault api.sh a good DELETE "/categories/$(sed 's/^[0-9]* //' <<<"$r" | jq .id)" >/dev/null
+"$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
 r="$(vault api.sh a good POST /categories "$(jq -nc --arg n "$V1CAT" '{name:$n,color:"#BF5268"}')")"; log "[api] v1 category: $r"
 V1CATID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
 r="$(vault api.sh a good POST /items "$(jq -nc --arg n "$V1ITEM" --argjson c "$V1CATID" '{name:$n,category_id:$c}')")"; log "[api] v1 item: $r"
 V1ITEMID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
 r="$(vault api.sh a good POST /records "$(jq -nc --arg n Username --arg v "$V1REC" --argjson i "$V1ITEMID" '{name:$n,value:$v,item_id:$i}')")"; log "[api] v1 record: $r"
 V1RECID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
+"$S/setup.sh" a | tee -a "$OUT" || die "key setup for A"
+wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
 ab network har start --content text >/dev/null
 reload_unlock
 
@@ -101,8 +105,7 @@ log "== A creates an item in that category"
 go_dashboard
 ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
 ab fill 'form input' "$ITEM" >/dev/null
-ab find role button click --name Default >/dev/null; sleep 0.8
-ab find role button click --name "$CAT" --exact >/dev/null
+pick_category "$CAT"
 wait_js "[...document.querySelectorAll('button')].some(b => b.innerText.trim() === $(jq -Rn --arg t "$CAT" '$t'))" 10 || die "category was not selected"
 shot a-04-add-item >/dev/null
 save; waitfor_text "$ITEM"; settle
@@ -196,7 +199,7 @@ log "== a create whose second step fails shows Couldn't decrypt and can be saved
 ab network route '**/protected/items/*' --abort >/dev/null
 ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
 ab fill 'form input' "$ITEMF" >/dev/null
-ab find role button click --name Default >/dev/null; sleep 0.8; ab find role button click --name "$CAT2" --exact >/dev/null
+pick_category "$CAT2"
 save; waitfor_text "Couldn't decrypt" 20; settle
 ab network unroute >/dev/null
 check "the toast tells the user to save it again" 'body_text | grep -qF "Not fully saved"'
