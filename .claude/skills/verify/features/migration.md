@@ -1,6 +1,6 @@
 # Migration
 
-After a user unlocks, the browser re-encrypts every version 1 category, item and record (the server encrypted them) as version 2 (the browser does), one row at a time. The user sees `/migrate` with a progress bar. Closing the tab loses nothing, and the next unlock picks up the rows that are still version 1. The spec for every handle below is the "Migration, PR 15" part of the "New screens" section of `docs/plans/security-redesign.html` in the vault repo, and the `f-migrate` stepper next to it.
+After a user unlocks, the browser re-encrypts every version 1 category, item and record (the server encrypted them) as version 2 (the browser does), one row at a time. The user sees `/migrate` with a progress bar. Closing the tab loses nothing, and the next unlock picks up the rows that are still version 1. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root), frame M-a.
 
 ## Sub-features
 

@@ -1,6 +1,6 @@
 # Key setup
 
-A signed-in user with no key bundle can't reach the dashboard. Every signed-in route sends them to `/setup`, where they pick a master password, save a recovery key, type the key back, and only then reach the dashboard. The browser builds the bundle and sends it with one `POST /protected/keys`. The spec for every handle below is the "New screens" section of `docs/plans/security-redesign.html` in the vault repo.
+A signed-in user with no key bundle can't reach the dashboard. Every signed-in route sends them to `/setup`, where they pick a master password, save a recovery key, type the key back, and only then reach the dashboard. The browser builds the bundle and sends it with one `POST /protected/keys`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
 
 ## Sub-features
 
@@ -36,7 +36,7 @@ It exits 0 when every check passes, and writes `keys-setup.txt`, `keys-setup.har
 | Recovery key            | `[data-testid=recovery-key]`, 26 characters in groups of 4 joined by `-`                                                                                        |
 | Checkbox                | `find label "I've saved my recovery key" check --exact`                                                                                                         |
 | Buttons                 | `Continue`, `Copy`, `Download .txt`, `Back to the key`, `Finish setup`, `Sign out`, with `find role button click --name <n> --exact`                            |
-| Alerts (`[role=alert]`) | `Too weak. Add more words or characters.`, `Passwords don't match.`, `That doesn't match. Go back to see the key again.`, `Couldn't save your keys. Try again.` |
+| Alerts (`[role=alert]`) | `Too weak. Add more words or characters.`, `Passwords don't match.`, `That doesn't match. Go back to see the key again.`. A failed save is a toast in `#modal-toasts`: `Couldn't save your keys. Try again.` |
 
 Steps the journey runs:
 
