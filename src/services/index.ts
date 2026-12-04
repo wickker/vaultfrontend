@@ -2,6 +2,7 @@ import axios, { AxiosRequestConfig } from 'axios'
 import { WireCategory, WireCategoryRequest } from '@/@types/categories'
 import { WireItem, WireItemRequest } from '@/@types/items'
 import { CreateKeysRequest, KeyBundleSchema } from '@/@types/keys'
+import { MigrationStatus, MigrationStatusSchema } from '@/@types/migration'
 import {
   WireCreateRecordRequest,
   WireRecord,
@@ -39,6 +40,12 @@ const getKeys =
       throw err
     }
   }
+
+const getMigrationStatus =
+  (config: Promise<AxiosRequestConfig>) => async (): Promise<MigrationStatus> =>
+    vaultApi
+      .get('/migration/status', await config)
+      .then((res) => MigrationStatusSchema.parse(res.data))
 
 const getRecordsByItem =
   (config: Promise<AxiosRequestConfig>) =>
@@ -143,6 +150,7 @@ export default {
   getCategories,
   getItems,
   getKeys,
+  getMigrationStatus,
   getRecordsByItem,
   updateCategory,
   updateItem,

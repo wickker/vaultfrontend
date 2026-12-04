@@ -3,9 +3,10 @@
 # recovery key, type the key back. A no-op when the browser is already on the dashboard or
 # on /unlock (the user has a key bundle). Setup puts the new vault key in memory, so the
 # user ends on the dashboard without unlocking. Saves the recovery key to
-# $STATE/recovery-<user>.txt for later journeys.
+# $STATE/recovery-<user>.txt for later journeys. A user with version 1 rows then passes through
+# /migrate, and the script waits for the dashboard after it, unless given --no-wait.
 #
-#   setup.sh <a|b>
+#   setup.sh <a|b> [--no-wait]
 source "$(dirname "$0")/lib.sh"
 u="${1:-}"; [[ "$u" == a || "$u" == b ]] || { sed -n '2,8p' "$0"; exit 1; }
 
@@ -25,5 +26,6 @@ ab find role button click --name Continue --exact >/dev/null
 wait_js 'document.querySelector("h1")?.innerText === "Confirm your recovery key"' 10
 ab find label "Recovery key" fill "$key" --exact >/dev/null
 ab find role button click --name "Finish setup" --exact >/dev/null
-wait_js "$JS_DASHBOARD_READY" 30 || { echo "dashboard did not open after setup" >&2; exit 1; }
+[[ "${2:-}" == --no-wait ]] && { echo "setup submitted for $(email_for "$u")"; exit 0; }
+wait_js "$JS_DASHBOARD_READY" 60 || { echo "dashboard did not open after setup" >&2; exit 1; }
 echo "setup done for $(email_for "$u")"

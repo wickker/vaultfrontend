@@ -3,6 +3,7 @@ import { RiLoader4Line } from 'react-icons/ri'
 import { Location, Navigate, useLocation } from 'react-router'
 import EnsureDefaultCategory from './EnsureDefaultCategory'
 import { AppLocation } from '@/@types/commons'
+import MigrationGate from '@/components/Keys/Migration/MigrationGate'
 import { unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import useKeys from '@/hooks/queries/useKeys'
@@ -35,7 +36,7 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
   return (
     <>
       <EnsureDefaultCategory />
-      {children}
+      <MigrationGate>{children}</MigrationGate>
     </>
   )
 }

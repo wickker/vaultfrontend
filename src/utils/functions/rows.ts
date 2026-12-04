@@ -30,6 +30,19 @@ export class BindError extends Error {
   }
 }
 
+const fieldContext = (
+  scope: Scope,
+  table: Table,
+  rowId: RowId,
+  field: Field
+): FieldContext => ({
+  userId: scope.userId,
+  table,
+  rowId,
+  field,
+  encVersion: CLIENT_ENC_VERSION,
+})
+
 export const sealField = (
   scope: Scope,
   table: Table,
@@ -37,13 +50,15 @@ export const sealField = (
   field: Field,
   plaintext: string
 ) =>
-  encryptField(scope.key, plaintext, {
-    userId: scope.userId,
-    table,
-    rowId,
-    field,
-    encVersion: CLIENT_ENC_VERSION,
-  })
+  encryptField(scope.key, plaintext, fieldContext(scope, table, rowId, field))
+
+export const unsealField = (
+  scope: Scope,
+  table: Table,
+  rowId: RowId,
+  field: Field,
+  sealed: string
+) => decryptField(scope.key, sealed, fieldContext(scope, table, rowId, field))
 
 const openField = async (
   scope: Scope,
@@ -54,13 +69,7 @@ const openField = async (
 ): Promise<string | null> => {
   if (row.enc_version === 1) return stored
   try {
-    return await decryptField(scope.key, stored, {
-      userId: scope.userId,
-      table,
-      rowId: row.id,
-      field,
-      encVersion: CLIENT_ENC_VERSION,
-    })
+    return await unsealField(scope, table, row.id, field, stored)
   } catch (err) {
     if (err instanceof VaultCryptoError) return null
     throw err
