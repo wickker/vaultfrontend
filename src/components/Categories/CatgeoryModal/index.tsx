@@ -57,7 +57,10 @@ const CategoryModal = () => {
     useDeleteCategoryMutation,
     useUpdateCategoryMutation,
   } = useCategory()
-  const createCategory = useCreateCategoryMutation(createCategorySuccessCb)
+  const createCategory = useCreateCategoryMutation(
+    createCategorySuccessCb,
+    () => handleCancel()
+  )
   const updateCategory = useUpdateCategoryMutation(updateCategorySuccessCb)
   const deleteCategory = useDeleteCategoryMutation(deleteCategorySuccessCb)
 
@@ -69,16 +72,7 @@ const CategoryModal = () => {
   function updateCategorySuccessCb(res: Category) {
     queryClient.setQueryData(
       QUERY_KEYS.GET_CATEGORIES,
-      (data: Array<Category>) =>
-        data.map((c) =>
-          c.id === res.id
-            ? {
-                id: c.id,
-                name: res.name,
-                color: res.color,
-              }
-            : c
-        )
+      (data: Array<Category>) => data.map((c) => (c.id === res.id ? res : c))
     )
     handleCancel()
   }

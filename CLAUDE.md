@@ -27,6 +27,7 @@ Run `yarn build` before you call a change done.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
 - `src/components/Keys/Setup/`: the `/setup` screens (master password, recovery key, confirm). `commons/KeysRequired` sends a signed-in user with no key bundle there. See `.claude/skills/verify/features/keys-setup.md`.
 - `src/components/Keys/Unlock/`: the `/unlock` screen. `src/contexts/useVaultKeyContext/` holds the vault key in React state and locks it on idle and sign-out. `commons/KeysRequired` redirects a signed-in user with no key in memory there. See `.claude/skills/verify/features/keys-unlock.md`.
+- `src/utils/functions/rows.ts`: seals names and values with the vault key on write and opens them on read, for categories, items and records. Hooks in `src/hooks/queries/` call it, so components only see plaintext. Writes are `enc_version` 2. A create is a POST sealed for row `pending`, then a PUT sealed for the real id. See `.claude/skills/verify/features/records.md`.
 - `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
 - `src/utils/constants/enums.ts`: routes and other enums.
 

@@ -1,16 +1,12 @@
 import axios, { AxiosRequestConfig } from 'axios'
-import {
-  Category,
-  CreateCategoryRequest,
-  UpdateCategoryRequest,
-} from '@/@types/categories'
-import { CreateItemRequest, Item, UpdateItemRequest } from '@/@types/items'
+import { WireCategory, WireCategoryRequest } from '@/@types/categories'
+import { WireItem, WireItemRequest } from '@/@types/items'
 import { CreateKeysRequest, KeyBundleSchema } from '@/@types/keys'
 import {
-  CreateRecordRequest,
-  GetRecordsByItemResponse,
-  Record,
-  UpdateRecordRequest,
+  WireCreateRecordRequest,
+  WireRecord,
+  WireRecordRequest,
+  WireRecordsByItem,
 } from '@/@types/records'
 import Config from '@/configs'
 import type { KeyBundle } from '@/crypto'
@@ -24,11 +20,12 @@ const vaultApi = axios.create({
 
 // GET
 const getCategories =
-  (config: Promise<AxiosRequestConfig>) => async (): Promise<Array<Category>> =>
+  (config: Promise<AxiosRequestConfig>) =>
+  async (): Promise<Array<WireCategory>> =>
     vaultApi.get('/categories', await config).then((res) => res.data)
 
 const getItems =
-  (config: Promise<AxiosRequestConfig>) => async (): Promise<Array<Item>> =>
+  (config: Promise<AxiosRequestConfig>) => async (): Promise<Array<WireItem>> =>
     vaultApi.get('/items', await config).then((res) => res.data)
 
 const getKeys =
@@ -45,18 +42,18 @@ const getKeys =
 
 const getRecordsByItem =
   (config: Promise<AxiosRequestConfig>) =>
-  async (): Promise<GetRecordsByItemResponse> =>
+  async (): Promise<WireRecordsByItem> =>
     vaultApi.get('/records', await config).then((res) => res.data)
 
 // POST
 const createCategory =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: CreateCategoryRequest): Promise<Category> =>
+  async (request: WireCategoryRequest): Promise<WireCategory> =>
     vaultApi.post('/categories', request, await config).then((res) => res.data)
 
 const createItem =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: CreateItemRequest): Promise<Item> =>
+  async (request: WireItemRequest): Promise<WireItem> =>
     vaultApi.post('/items', request, await config).then((res) => res.data)
 
 const createKeys =
@@ -68,39 +65,53 @@ const createKeys =
 
 const createRecord =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: CreateRecordRequest): Promise<Record> =>
+  async (request: WireCreateRecordRequest): Promise<WireRecord> =>
     vaultApi.post('/records', request, await config).then((res) => res.data)
 
 // PUT
 const updateCategory =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: UpdateCategoryRequest): Promise<Category> =>
+  async (
+    request: WireCategoryRequest & { id: number }
+  ): Promise<WireCategory> =>
     vaultApi
       .put(
         `/categories/${request.id}`,
-        { name: request.name, color: request.color },
+        {
+          name: request.name,
+          color: request.color,
+          enc_version: request.enc_version,
+        },
         await config
       )
       .then((res) => res.data)
 
 const updateItem =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: UpdateItemRequest): Promise<Item> =>
+  async (request: WireItemRequest & { id: number }): Promise<WireItem> =>
     vaultApi
       .put(
         `/items/${request.id}`,
-        { name: request.name, category_id: request.category_id },
+        {
+          name: request.name,
+          category_id: request.category_id,
+          enc_version: request.enc_version,
+        },
         await config
       )
       .then((res) => res.data)
 
 const updateRecord =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: UpdateRecordRequest): Promise<Record> =>
+  async (request: WireRecordRequest & { id: number }): Promise<WireRecord> =>
     vaultApi
       .put(
         `/records/${request.id}`,
-        { name: request.name, value: request.value },
+        {
+          name: request.name,
+          value: request.value,
+          enc_version: request.enc_version,
+        },
         await config
       )
       .then((res) => res.data)

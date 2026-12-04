@@ -27,6 +27,7 @@ Preconditions:
 ## Gotchas
 
 - Signing B in with a fresh `ab open` would reload the page and empty the query cache, hiding exactly the leak this journey exists to catch. Keep `signin.sh`'s no-reload behavior.
+- Items and categories use one query key each (`['items']`, `['categories']`). The browser filters, sorts and searches the full decrypted list, so the key no longer carries a search phrase. Records are keyed by item id. Locking or signing out clears these queries (`src/contexts/useVaultKeyContext/`), so B never sees A's decrypted rows in the cache. Because every browser row is ciphertext until the vault key opens it, an A row on B's screen would also need A's key.
 - The Add Item modal's built-in "Default" category (id 1) only works if A owns a category with id 1, so the journey creates one and selects it. The key-bundle query is keyed by Clerk user id, so B never inherits A's "has keys" answer from the cache.
 - Frame sampling is best effort: a flash shorter than about 0.2s can slip between samples. The settled-dashboard and API checks are the hard assertions.
 - If the vault API is reused and B already has items, the "No items yet!" screenshot won't appear. The name-based checks still hold.

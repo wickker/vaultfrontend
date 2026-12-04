@@ -6,15 +6,18 @@ import {
   useState,
 } from 'react'
 import { useAuth } from '@clerk/clerk-react'
+import { useQueryClient } from '@tanstack/react-query'
 import { AUTO_LOCK_SECONDS } from './config'
 import { VaultKeyContext } from './context'
 import { watchIdle } from './idle'
 import { VaultKey } from '@/crypto'
+import { KEYS_QUERY_ROOT } from '@/utils/constants/queryKeys'
 
 type Held = { userId: string; key: VaultKey | null; lockedByIdle: boolean }
 
 const VaultKeyProvider = ({ children }: PropsWithChildren) => {
   const { isLoaded, userId } = useAuth()
+  const queryClient = useQueryClient()
   const [held, setHeld] = useState<Held>()
 
   const mine = held && held.userId === userId ? held : undefined
@@ -23,6 +26,16 @@ const VaultKeyProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (isLoaded && held && held.userId !== userId) setHeld(undefined)
   }, [isLoaded, held, userId])
+
+  useEffect(() => {
+    if (!vaultKey) return
+    return () => {
+      queryClient.removeQueries({
+        predicate: (q) => q.queryKey[0] !== KEYS_QUERY_ROOT,
+      })
+      queryClient.getMutationCache().clear()
+    }
+  }, [vaultKey, queryClient])
 
   useEffect(() => {
     if (!vaultKey) return

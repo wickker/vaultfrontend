@@ -9,6 +9,7 @@ import { AppLocation } from '@/@types/commons'
 import { Button, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import useCategory from '@/hooks/queries/useCategory'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { CategoryColor, RelativeRoute, Route } from '@/utils/constants/enums'
 
 const Categories = () => {
@@ -17,7 +18,12 @@ const Categories = () => {
   const { useGetCategoriesQuery } = useCategory()
   const getCategories = useGetCategoriesQuery()
   const categories = [
-    { id: 1, name: 'Default', color: CategoryColor.YELLOW },
+    {
+      id: 1,
+      name: 'Default',
+      color: CategoryColor.YELLOW,
+      unreadable: false,
+    },
     ...(getCategories.data || []),
   ]
 
@@ -62,7 +68,7 @@ const Categories = () => {
             />
 
             <p className='text-app-default truncate text-base font-semibold'>
-              {c.name}
+              {c.unreadable ? UNREADABLE_LABEL : c.name}
             </p>
 
             {c.id !== 1 && (

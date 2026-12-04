@@ -40,10 +40,10 @@ wait_js "location.pathname === \"/\" && document.body.innerText.includes(\"$NAME
 log "[A] network after Save:"; ab network requests --filter /protected/items | sed 's/^/     /' | tee -a "$OUT"
 shot a-03-dashboard-with-item >/dev/null
 
-log "== side effect: the row exists and belongs to A"
-row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk_user_id, deleted_at is null from items where name='$NAME'")"
-log "[db] items where name=$NAME (id|clerk_user_id|not_deleted): $row"
-[[ "$row" == *"|$UA|t" ]] && log "  ok: owned by A" || { log "  FAIL: row missing or not A's"; fail=1; }
+log "== side effect: the row exists, belongs to A and holds ciphertext"
+row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select id, clerk_user_id, deleted_at is null, enc_version from items where clerk_user_id='$UA'")"
+log "[db] A's items (id|clerk_user_id|not_deleted|enc_version): $row"
+[[ "$row" == *"|$UA|t|2" && "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select count(*) from items where name='$NAME'")" == 0 ]] && log "  ok: owned by A, version 2, no plaintext name" || { log "  FAIL: row missing, not A's, not version 2, or plaintext"; fail=1; }
 
 log "== A reloads and unlocks: the item comes back from the API, not from memory"
 ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
@@ -74,8 +74,8 @@ log "[B] network:"; ab network requests --filter /protected/items | sed 's/^/   
 log "== API cross-check with each user's own token"
 ra="$(vault api.sh a good GET '/items?order_by=name_asc')"; rb="$(vault api.sh b good GET '/items?order_by=name_asc')"
 log "[api] A: ${ra:0:300}"; log "[api] B: ${rb:0:300}"
-grep -qF "\"$NAME\"" <<<"$ra" && log "  ok: A's listing has it" || { log "  FAIL: A's listing lacks it"; fail=1; }
-grep -qF "\"$NAME\"" <<<"$rb" && { log "  FAIL: B's listing has it"; fail=1; } || log "  ok: B's listing lacks it"
+[[ "$(jq 'length' <<<"${ra#* }")" == 1 ]] && ! grep -qF "$NAME" <<<"$ra" && log "  ok: A's listing has one ciphertext row and no plaintext" || { log "  FAIL: A's listing is not one ciphertext row"; fail=1; }
+[[ "${rb#* }" == "[]" ]] && log "  ok: B's listing is empty" || { log "  FAIL: B's listing is not empty"; fail=1; }
 
 "$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"
