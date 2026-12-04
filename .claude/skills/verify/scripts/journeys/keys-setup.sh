@@ -94,9 +94,9 @@ check "no POST /protected/keys yet (count $posts)" '[[ "$posts" == 0 ]]'
 check "no user_keys row yet" '[[ "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select count(*) from user_keys where clerk_user_id='"'$UA'"'")" == 0 ]]'
 shot a-07-wrong-recovery-key >/dev/null
 
-log "== Back to the key shows the same key; a lowercase, dashless retype finishes setup"
-ab find role button click --name "Back to the key" --exact >/dev/null
-wait_js 'document.querySelector("[data-testid=recovery-key]")' 10 || die "Back to the key did not return to step 2"
+log "== Back shows the same key; a lowercase, dashless retype finishes setup"
+ab find role button click --name Back --exact >/dev/null
+wait_js 'document.querySelector("[data-testid=recovery-key]")' 10 || die "Back did not return to step 2"
 check "same key as before" '[[ "$(js "document.querySelector(\"[data-testid=recovery-key]\").innerText")" == "$KEY" ]]'
 ab find label "I've saved my recovery key" check --exact >/dev/null
 ab find role button click --name Continue --exact >/dev/null

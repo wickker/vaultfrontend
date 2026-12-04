@@ -12,7 +12,7 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 ## How to get to it (user POV)
 
 - Sign in as a user who has finished setup, and press `Forgot master password?` on `/unlock`. A `next` on the unlock URL carries over to `/recover` and back.
-- `Back` on step 1 returns to `/unlock`. `Back` on step 2 returns to step 1 and drops the typed key.
+- `Back` (the round chevron at the top left) on step 1 returns to `/unlock`. `Back` on step 2 returns to step 1 and drops the typed key.
 
 ## Driving it with agent-browser
 
@@ -26,18 +26,18 @@ Preconditions:
 
 It exits 0 when every check passes, and writes `keys-recover.txt`, `keys-recover.har`, `a-storage-recovered.json` and `a-NN-*.png` to the evidence folder. Handles it drives:
 
-| Handle                 | Value                                                                                                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Route                  | `/recover`, with `?next=<path>` when the unlock URL had one                                                                                                      |
-| Heading (`h1`)         | `Use your recovery key`, `Set a new master password`                                                                                                             |
-| Step text              | `Step N of 2`                                                                                                                                                    |
-| Inputs                 | `find label "Recovery key" fill`, `"New master password"`, `"Confirm new master password"`, all with `--exact`                                                   |
-| Strength               | `[role=meter][aria-label="Password strength"]`, `aria-valuenow` 0 to 4, as at setup                                                                              |
-| Status (`role=status`) | `Strong password.` under the new password once it is accepted. Nothing on step 2 before that                                                                      |
-| Buttons                | `Back`, `Continue`, `Save and unlock`, with `find role button click --name <n> --exact`                                                                          |
+| Handle                 | Value                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Route                  | `/recover`, with `?next=<path>` when the unlock URL had one                                                                                                                                                                                                                                            |
+| Heading (`h1`)         | `Use your recovery key`, `Set a new master password`                                                                                                                                                                                                                                                   |
+| Step text              | `Step N of 2`                                                                                                                                                                                                                                                                                          |
+| Inputs                 | `find label "Recovery key" fill`, `"New master password"`, `"Confirm new master password"`, all with `--exact`                                                                                                                                                                                         |
+| Strength               | `[role=meter][aria-label="Password strength"]`, `aria-valuenow` 0 to 4, as at setup                                                                                                                                                                                                                    |
+| Status (`role=status`) | `Strong password.` under the new password once it is accepted. Nothing on step 2 before that                                                                                                                                                                                                           |
+| Buttons                | `Back` (the round chevron, named by its aria-label), `Continue`, `Save and unlock`, with `find role button click --name <n> --exact`                                                                                                                                                                   |
 | Alerts (`role=alert`)  | `That recovery key doesn't open this vault.`, `Too weak. Add more words or characters.`, `Passwords don't match.`. Failures that aren't about a field are toasts in `#modal-toasts`: `Couldn't check your recovery key. Reload the page and try again.`, `Couldn't save your new password. Try again.` |
-| Network                | exactly one `PUT /protected/keys/password` (plus its `OPTIONS` preflight), no `POST`                                                                             |
-| After                  | `next` (here `/profile`), unlocked                                                                                                                               |
+| Network                | exactly one `PUT /protected/keys/password` (plus its `OPTIONS` preflight), no `POST`                                                                                                                                                                                                                   |
+| After                  | `next` (here `/profile`), unlocked                                                                                                                                                                                                                                                                     |
 
 Steps the journey runs:
 

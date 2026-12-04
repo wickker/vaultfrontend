@@ -1,5 +1,6 @@
 import { PropsWithChildren } from 'react'
 import { useClerk } from '@clerk/clerk-react'
+import { IoChevronBack } from 'react-icons/io5'
 import { RiLogoutBoxRLine } from 'react-icons/ri'
 import { Button } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
@@ -7,19 +8,30 @@ import { ButtonVariant } from '@/components/commons/Button/types'
 type SetupLayoutProps = {
   step: 1 | 2 | 3
   title: string
+  onBack?: () => void
 } & PropsWithChildren
 
-const SetupLayout = ({ step, title, children }: SetupLayoutProps) => {
+const SetupLayout = ({ step, title, onBack, children }: SetupLayoutProps) => {
   const { signOut } = useClerk()
 
   return (
     <div className='bg-app-background flex min-h-[100dvh] w-full justify-center'>
       <div className='flex w-full max-w-md flex-col gap-y-4 px-6 py-4'>
-        <div className='flex justify-end'>
+        <div className='flex h-10 items-center'>
+          {onBack && (
+            <Button
+              type='button'
+              aria-label='Back'
+              icon={<IoChevronBack className='h-5 w-5' />}
+              className='rounded-full p-2'
+              variant={ButtonVariant.SECONDARY}
+              onClick={onBack}
+            />
+          )}
           <Button
             type='button'
             variant={ButtonVariant.LINK}
-            className='-mr-4'
+            className='-mr-4 ml-auto'
             onClick={() => signOut()}
             icon={<RiLogoutBoxRLine className='h-5 w-5' />}
           >

@@ -66,21 +66,22 @@ $S/signout.sh
 
 `signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. A user with a bundle lands on `/unlock`, and `signin.sh` runs `unlock.sh`, which types the same throwaway master password into the real screen. `signout.sh` clicks that screen's `Sign out` when it is on `/setup` or `/unlock`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
 
-Handles that work today (the app has no ARIA labels or test ids on icon buttons):
+Handles that work today (icon buttons have no test ids, and only the key screens' Back button has an ARIA label):
 
-| Target                       | Handle                                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
-| Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
-| Setup screens                | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
-| Unlock screen                | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
-| Recover screens              | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
-| Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
-| Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
-| Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
-| Footer profile icon          | `div.grid > div:last-child > button:last-child`                                                                                        |
-| Logout                       | `find role button click --name Logout`                                                                                                 |
-| Item tile                    | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
+| Target                        | Handle                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in email field           | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
+| Verification code             | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
+| Setup screens                 | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
+| Unlock screen                 | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
+| Recover screens               | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
+| Dashboard ready               | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
+| Add item (+) on dashboard     | `button.rounded-full` (only one on the dashboard)                                                                                      |
+| Item modal name field / save  | `form input`, `find role button click --name Save --exact`                                                                             |
+| Footer profile icon           | `div.grid > div:last-child > button:last-child`                                                                                        |
+| Logout                        | `find role button click --name Logout`                                                                                                 |
+| Back (round chevron, no text) | `find role button click --name Back --exact`. Its name comes from `aria-label`, so `innerText` is empty                                |
+| Item tile                     | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
 
 Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
 

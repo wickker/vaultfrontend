@@ -21,7 +21,7 @@ js() { ab eval "$1" | jq -r .; }
 h1() { js 'document.querySelector("h1")?.innerText'; }
 alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerText).join("|")'; }
 status_text() { js '[...document.querySelectorAll("[role=status]")].map(e => e.innerText).join("|")'; }
-buttons() { js '[...document.querySelectorAll("button")].map(b => b.innerText + (b.disabled ? "!" : "")).join("|")'; }
+buttons() { js '[...document.querySelectorAll("button")].map(b => (b.innerText || b.getAttribute("aria-label")) + (b.disabled ? "!" : "")).join("|")'; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 nprotected() { ab network requests --filter /protected | grep -c 'protected' || true; }
