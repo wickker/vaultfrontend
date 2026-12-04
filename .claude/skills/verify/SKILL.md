@@ -66,7 +66,7 @@ $S/signout.sh
 
 `signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. A user with a bundle lands on `/unlock`, and `signin.sh` runs `unlock.sh`, which types the same throwaway master password into the real screen. `signout.sh` clicks that screen's `Sign out` when it is on `/setup` or `/unlock`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
 
-Handles that work today (the app has no ARIA labels or test ids on icon buttons):
+Handles that work today (icon buttons have no test ids, and only the key screens' Back button has an ARIA label):
 
 | Target                        | Handle                                                                                                                                 |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
