@@ -11,6 +11,7 @@ This README covers setup and the everyday commands. The facts themselves live in
 | Environment variables             | `.env.local` (dev) and `.env.production`         |
 | Scripts and dependencies          | `package.json`                                   |
 | PWA manifest and caching          | `vite.config.ts`                                 |
+| How the PWA updates itself        | `src/utils/functions/pwaUpdate.ts`               |
 | Code layout and coding rules      | `CLAUDE.md`                                      |
 | How to verify a change end to end | `.claude/skills/verify/SKILL.md`                 |
 

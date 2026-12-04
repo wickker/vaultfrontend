@@ -14,7 +14,6 @@ import {
   useLocation,
   Location,
 } from 'react-router'
-import { registerSW } from 'virtual:pwa-register'
 import { AppError, AppLocation } from './@types/commons'
 import Camera from './components/Camera'
 import Categories from './components/Categories'
@@ -91,7 +90,6 @@ const AppRoutes = () => {
 }
 
 const App = () => {
-  registerSW({ immediate: true })
   const { toast } = useToastContext()
   const toastRef = useRef(toast)
   useEffect(() => {
