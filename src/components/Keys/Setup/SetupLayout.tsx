@@ -19,6 +19,7 @@ const SetupLayout = ({ step, title, children }: SetupLayoutProps) => {
           <Button
             type='button'
             variant={ButtonVariant.LINK}
+            className='-mr-4'
             onClick={() => signOut()}
             icon={<RiLogoutBoxRLine className='h-5 w-5' />}
           >

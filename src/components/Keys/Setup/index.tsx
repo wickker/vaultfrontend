@@ -6,6 +6,7 @@ import { Navigate } from 'react-router'
 import ConfirmStep from './ConfirmStep'
 import PasswordStep from './PasswordStep'
 import RecoveryKeyStep from './RecoveryKeyStep'
+import { useToastContext } from '@/contexts/useToastContext/context'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import {
   KeyBundle,
@@ -31,6 +32,7 @@ const Setup = () => {
   const keys = useGetKeysQuery()
   const createKeys = useCreateKeysMutation()
   const { unlock } = useVaultKeyContext()
+  const { toast } = useToastContext()
   const [step, setStep] = useState<Step>('password')
   const [created, setCreated] = useState<Created>()
 
@@ -77,11 +79,14 @@ const Setup = () => {
     <ConfirmStep
       recoveryKey={created.recoveryKey}
       isSaving={createKeys.isPending}
-      hasSaveError={createKeys.isError}
       onBack={() => setStep('show')}
       onFinish={() =>
         createKeys.mutate(created.bundle, {
           onSuccess: () => unlock(created.vaultKey),
+          onError: (err) => {
+            if (axios.isAxiosError(err) && err.response?.status === 409) return
+            toast.error("Couldn't save your keys. Try again.")
+          },
         })
       }
     />

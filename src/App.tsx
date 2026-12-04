@@ -6,7 +6,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
-import axios, { AxiosError } from 'axios'
+import { AxiosError } from 'axios'
 import {
   BrowserRouter,
   Routes,
@@ -118,10 +118,7 @@ const App = () => {
       }),
       mutationCache: new MutationCache({
         onError: (err, _variables, _context, mutation) => {
-          const status = axios.isAxiosError(err)
-            ? err.response?.status
-            : undefined
-          if (status && mutation.meta?.silentStatuses?.includes(status)) return
+          if (mutation.meta?.silent) return
           handleError(err)
         },
       }),

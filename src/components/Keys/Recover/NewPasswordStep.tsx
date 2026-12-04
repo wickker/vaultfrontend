@@ -1,9 +1,10 @@
 import { FormEvent, useState } from 'react'
 import RecoverLayout from './RecoverLayout'
-import { Button, Input } from '@/components/commons'
+import { Button, FormItem, Input } from '@/components/commons'
 import { isAccepted } from '@/components/Keys/Setup/strength'
 import StrengthMeter from '@/components/Keys/Setup/StrengthMeter'
 import { useScore } from '@/components/Keys/Setup/useScore'
+import { useToastContext } from '@/contexts/useToastContext/context'
 
 type NewPasswordStepProps = {
   onSubmit: (password: string) => Promise<void>
@@ -14,7 +15,7 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [isBusy, setIsBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const { toast } = useToastContext()
 
   const score = useScore(password)
   const accepted = isAccepted(score)
@@ -25,11 +26,10 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
     e.preventDefault()
     if (!canSave) return
     setIsBusy(true)
-    setFailed(false)
     try {
       await onSubmit(password)
     } catch {
-      setFailed(true)
+      toast.error("Couldn't save your new password. Try again.")
     } finally {
       setIsBusy(false)
     }
@@ -37,58 +37,51 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
 
   return (
     <RecoverLayout step={2} title='Set a new master password' onBack={onBack}>
-      <p role='status' className='text-sm text-green-700'>
-        Recovery key accepted.
+      <p className='text-sm text-slate-500'>
+        Your recovery key stays the same. Your items aren&apos;t touched.
       </p>
 
-      <form onSubmit={handleSubmit} className='flex flex-col gap-y-3'>
-        <label htmlFor='recover-new-password' className='text-app-default'>
-          New master password
-        </label>
-        <Input
-          id='recover-new-password'
-          type='password'
-          autoComplete='new-password'
-          autoFocus
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <StrengthMeter score={score} />
-        {password && !accepted && (
-          <p role='alert' className='text-app-danger text-sm'>
-            Too weak. Add more words or characters.
-          </p>
-        )}
+      <form onSubmit={handleSubmit} className='flex flex-col'>
+        <FormItem
+          label='New master password'
+          htmlFor='recover-new-password'
+          error={
+            password && !accepted
+              ? 'Too weak. Add more words or characters.'
+              : ''
+          }
+          status={accepted ? 'Strong password.' : ''}
+        >
+          <Input
+            id='recover-new-password'
+            type='password'
+            autoComplete='new-password'
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <StrengthMeter score={score} hasPassword={!!password} />
+        </FormItem>
 
-        <label htmlFor='recover-confirm-password' className='text-app-default'>
-          Confirm new master password
-        </label>
-        <Input
-          id='recover-confirm-password'
-          type='password'
-          autoComplete='new-password'
-          placeholder='Type it again'
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-        {accepted && confirm && !matches && (
-          <p role='alert' className='text-app-danger text-sm'>
-            Passwords don&apos;t match.
-          </p>
-        )}
-        {failed && !(password && !accepted) && (
-          <p role='alert' className='text-app-danger text-sm'>
-            Couldn&apos;t save your new password. Try again.
-          </p>
-        )}
-
-        <p className='text-sm text-slate-500'>
-          Your recovery key stays the same. Your items aren&apos;t touched.
-        </p>
+        <FormItem
+          label='Confirm new master password'
+          htmlFor='recover-confirm-password'
+          error={
+            accepted && confirm && !matches ? "Passwords don't match." : ''
+          }
+        >
+          <Input
+            id='recover-confirm-password'
+            type='password'
+            autoComplete='new-password'
+            placeholder='Type it again'
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </FormItem>
 
         <Button
           type='submit'
-          className='mt-2 w-full'
+          className='mt-4 w-full'
           disabled={!canSave}
           isLoading={isBusy}
         >

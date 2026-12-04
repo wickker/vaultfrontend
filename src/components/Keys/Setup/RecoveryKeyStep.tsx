@@ -35,7 +35,10 @@ const RecoveryKeyStep = ({ recoveryKey, onContinue }: RecoveryKeyStepProps) => {
   return (
     <SetupLayout step={2} title='Save your recovery key'>
       <p className='text-app-default'>
-        If you forget your master password, this key is the only way back in.
+        If you forget your master password,{' '}
+        <strong className='font-semibold'>
+          this key is the only way back in.
+        </strong>{' '}
         Vault can&apos;t reset it for you.
       </p>
 
@@ -85,7 +88,7 @@ const RecoveryKeyStep = ({ recoveryKey, onContinue }: RecoveryKeyStepProps) => {
 
       <Button
         type='button'
-        className='mt-4 w-full'
+        className='w-full'
         disabled={!saved}
         onClick={onContinue}
       >
