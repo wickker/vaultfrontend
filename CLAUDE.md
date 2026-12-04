@@ -47,7 +47,7 @@ Run `yarn build` before you call a change done.
 - Prettier: no semicolons, single quotes, JSX single quotes.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
 - Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`).
-- Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts.
+- Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts. The exception is a key-screen failure the hifis give their own copy (create keys, unlock, recovery-key check, new password). Its mutation sets `meta: { silent: true }` and the screen toasts that copy, so only one toast shows.
 
 ## Env
 
