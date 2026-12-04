@@ -1,0 +1,60 @@
+# Key recovery
+
+A user who forgot the master password opens `/recover` from the unlock screen's "Forgot master password?", types the recovery key they saved at setup, and picks a new master password. The browser unwraps the vault key with the recovery key, wraps it again under the new password with a new random salt, and sends one `PUT /protected/keys/password`. No record is re-encrypted, the recovery copy and the recovery key don't change, and the user ends unlocked where the unlock screen would have taken them. The spec for every handle below is the "New screens" section of `docs/plans/security-redesign.html` in the vault repo.
+
+## Sub-features
+
+- `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2.
+- `keys-recover-password`: step 2 of 2. The strength rule is setup's. Save and unlock needs a score of 3 or more and two matching fields.
+- `keys-recover-save`: one `PUT /protected/keys/password` with `kdf_params`, `kdf_salt` and `wrapped_key_password` only. The vault key goes to memory and the app opens `next`, or `/`.
+- `keys-recover-unchanged`: the recovery copy, the recovery key and every row stay as they were. The old password stops working.
+
+## How to get to it (user POV)
+
+- Sign in as a user who has finished setup, and press `Forgot master password?` on `/unlock`. A `next` on the unlock URL carries over to `/recover` and back.
+- `Back` on step 1 returns to `/unlock`. `Back` on step 2 returns to step 1 and drops the typed key.
+
+## Driving it with agent-browser
+
+Preconditions:
+
+- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+
+```bash
+.claude/skills/verify/scripts/journeys/keys-recover.sh
+```
+
+It exits 0 when every check passes, and writes `keys-recover.txt`, `keys-recover.har`, `a-storage-recovered.json` and `a-NN-*.png` to the evidence folder. Handles it drives:
+
+| Handle                 | Value                                                                                                                                                            |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route                  | `/recover`, with `?next=<path>` when the unlock URL had one                                                                                                      |
+| Heading (`h1`)         | `Use your recovery key`, `Set a new master password`                                                                                                             |
+| Step text              | `Step N of 2`                                                                                                                                                    |
+| Inputs                 | `find label "Recovery key" fill`, `"New master password"`, `"Confirm new master password"`, all with `--exact`                                                   |
+| Strength               | `[role=meter][aria-label="Password strength"]`, `aria-valuenow` 0 to 4, as at setup                                                                              |
+| Status (`role=status`) | `Recovery key accepted.` on step 2                                                                                                                               |
+| Buttons                | `Back`, `Continue`, `Save and unlock`, with `find role button click --name <n> --exact`                                                                          |
+| Alerts (`role=alert`)  | `That recovery key doesn't open this vault.`, `Too weak. Add more words or characters.`, `Passwords don't match.`, `Couldn't save your new password. Try again.` |
+| Network                | exactly one `PUT /protected/keys/password` (plus its `OPTIONS` preflight), no `POST`                                                                             |
+| After                  | `next` (here `/profile`), unlocked                                                                                                                               |
+
+Steps the journey runs:
+
+- **Setup and data.** A finishes setup (`setup.sh` saves the recovery key), saves an item and a Username record, and `check-rows.ts` opens every row. The DB gives the hex of `kdf_salt`, `wrapped_key_password` and `wrapped_key_recovery`, and an md5 over every item and record row.
+- **Entry.** Sign out and in, `ab open /profile` lands on `/unlock?next=%2Fprofile`, and `Forgot master password?` opens `/recover` on step 1 with the warning "Lost this key too?".
+- **Refusals.** `K7QF-2M9X` and `0000-0000-0000-0000-0000-00` each show the alert on step 1, and `ab network requests --filter /protected` lists nothing after both clicks.
+- **Step 2.** The right key shows the status and the line "Your recovery key stays the same. Your items aren't touched.". `password1` shows the weak alert, and a strong password with a typo in the confirmation shows the mismatch alert. Save and unlock stays disabled for both. `Back` returns to step 1 with an empty key field.
+- **Save.** A strong matching password sends one `PUT` that answers 200, and the app lands on `/profile`.
+- **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, and the row digest is unchanged.
+- **Decrypt.** `check-rows.ts` opens every row with the vault key from the new password (`UNWRAP_PASSWORD`) and again from the old recovery key.
+- **Reload.** The old password shows `Wrong master password.` with no `/protected` request. The new one unlocks, and the record's value is on the item page.
+- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt` and `wrapped_key_password`.
+
+## Gotchas
+
+- `ab open <url>` is a full reload, so it locks the vault. `signout.sh` can't find the footer icon on an item page, so the journey clicks back to the dashboard first.
+- The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
+- `PUT /keys/password` has no proof check until plan PR 19, so any signed-in session can replace the password copy. This screen is the only caller.
+- Not driven live: recovery for a user who still has version 1 rows. `Recover` returns to `next`, and `KeysRequired` runs `MigrationGate` there as it does after unlock, but a user with keys and version 1 rows only exists mid-migration.
+- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` and keeps the typed key in memory only.

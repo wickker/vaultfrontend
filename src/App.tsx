@@ -24,6 +24,7 @@ import Fallback from './components/Fallback'
 import Item from './components/Item'
 import RecordModal from './components/Item/RecordModal'
 import Migration from './components/Keys/Migration'
+import Recover from './components/Keys/Recover'
 import Setup from './components/Keys/Setup'
 import Unlock from './components/Keys/Unlock'
 import Main from './components/Main'
@@ -44,6 +45,7 @@ const AppRoutes = () => {
     CATEGORIES,
     CAMERA,
     MIGRATE,
+    RECOVER,
     SETUP,
     UNLOCK,
   } = AppRoute
@@ -55,6 +57,7 @@ const AppRoutes = () => {
         <Route path={CAMERA} element={<Camera />} />
         <Route path={SETUP} element={<Setup />} />
         <Route path={UNLOCK} element={<Unlock />} />
+        <Route path={RECOVER} element={<Recover />} />
         <Route path='*' element={<Fallback />} />
 
         <Route element={<AuthRequired />}>
