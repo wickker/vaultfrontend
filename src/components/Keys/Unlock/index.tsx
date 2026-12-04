@@ -21,7 +21,7 @@ import useKeys from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const Spinner = () => (
-  <div className='flex h-[100dvh] w-full items-center justify-center'>
+  <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>
     <RiLoader4Line className='text-app-default h-8 w-8 animate-spin' />
   </div>
 )
