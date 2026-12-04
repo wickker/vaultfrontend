@@ -5,6 +5,7 @@ import {
   UpdateCategoryRequest,
 } from '@/@types/categories'
 import { CreateItemRequest, Item, UpdateItemRequest } from '@/@types/items'
+import { CreateKeysRequest, KeyBundleSchema } from '@/@types/keys'
 import {
   CreateRecordRequest,
   GetRecordsByItemResponse,
@@ -12,6 +13,7 @@ import {
   UpdateRecordRequest,
 } from '@/@types/records'
 import Config from '@/configs'
+import type { KeyBundle } from '@/crypto'
 
 const vaultApi = axios.create({
   baseURL: `${Config.VITE_BE_BASE_URL}/protected`,
@@ -29,6 +31,18 @@ const getItems =
   (config: Promise<AxiosRequestConfig>) => async (): Promise<Array<Item>> =>
     vaultApi.get('/items', await config).then((res) => res.data)
 
+const getKeys =
+  (config: Promise<AxiosRequestConfig>) =>
+  async (): Promise<KeyBundle | null> => {
+    try {
+      const res = await vaultApi.get('/keys', await config)
+      return KeyBundleSchema.parse(res.data)
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null
+      throw err
+    }
+  }
+
 const getRecordsByItem =
   (config: Promise<AxiosRequestConfig>) =>
   async (): Promise<GetRecordsByItemResponse> =>
@@ -44,6 +58,13 @@ const createItem =
   (config: Promise<AxiosRequestConfig>) =>
   async (request: CreateItemRequest): Promise<Item> =>
     vaultApi.post('/items', request, await config).then((res) => res.data)
+
+const createKeys =
+  (config: Promise<AxiosRequestConfig>) =>
+  async (request: CreateKeysRequest): Promise<KeyBundle> =>
+    vaultApi
+      .post('/keys', request, await config)
+      .then((res) => KeyBundleSchema.parse(res.data))
 
 const createRecord =
   (config: Promise<AxiosRequestConfig>) =>
@@ -103,12 +124,14 @@ const deleteRecord =
 export default {
   createCategory,
   createItem,
+  createKeys,
   createRecord,
   deleteCategory,
   deleteItem,
   deleteRecord,
   getCategories,
   getItems,
+  getKeys,
   getRecordsByItem,
   updateCategory,
   updateItem,

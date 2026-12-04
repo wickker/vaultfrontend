@@ -1,6 +1,6 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. No screen uses it yet, so the proof is a run against the API and a timing in the browser.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`) is the only screen that uses it so far. This file's proof is a run against the API and a timing in the browser.
 
 ## Sub-features
 
@@ -9,11 +9,11 @@
 
 ## How to get to it (user POV)
 
-- No screen yet. Plan PR 10 adds setup, PR 11 unlock, PR 15 recovery, and PR 12 field encryption.
+- Setup uses `createKeyBundle` (see `keys-setup.md`). Plan PR 11 adds unlock, PR 15 recovery, and PR 12 field encryption.
 
 ## Driving it with agent-browser
 
-Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`).
+Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`, before any journey that signs in as A).
 
 ```bash
 .claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]

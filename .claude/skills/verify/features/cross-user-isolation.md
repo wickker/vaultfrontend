@@ -21,11 +21,12 @@ Preconditions:
 - `doctor.sh` exits 0 and the browser is on `/`.
 
 - **Run the journey.** Run `scripts/journeys/cross-user.sh`. Exit 0 and a last line of `== result: PASS` mean every check passed.
-- **What it does.** A signs in → clicks `+` → types `fe-verify-<epoch>` → Save. Network shows `POST /protected/items 201`, and the tile appears. The DB row's `clerk_user_id` is A's id. After a reload A still sees the item. Logout, then B signs in in the same tab while the script samples the page text every 0.2s. The name must never appear, the settled dashboard must not show it, and `api.sh b good GET /items` must not list it while `api.sh a ...` does.
+- **What it does.** A signs in and finishes key setup (`signin.sh` runs `setup.sh`), A gets a category through the API, then A clicks `+` → types `fe-verify-<epoch>` → picks that category → Save. Network shows `POST /protected/items 201`, and the tile appears. The DB row's `clerk_user_id` is A's id. After a reload A still sees the item. Logout, then B signs in in the same tab (and finishes its own setup) while the script samples the page text every 0.2s. The name must never appear, the settled dashboard must not show it, and `api.sh b good GET /items` must not list it while `api.sh a ...` does.
 - **Proof.** `<evidence>/cross-user.txt` and `a-01..03`, `b-01..02` screenshots. `b-02-dashboard.png` shows "No items yet!" when B has no items.
 
 ## Gotchas
 
 - Signing B in with a fresh `ab open` would reload the page and empty the query cache, hiding exactly the leak this journey exists to catch. Keep `signin.sh`'s no-reload behavior.
+- The Add Item modal's built-in "Default" category (id 1) only works if A owns a category with id 1, so the journey creates one and selects it. The key-bundle query is keyed by Clerk user id, so B never inherits A's "has keys" answer from the cache.
 - Frame sampling is best effort: a flash shorter than about 0.2s can slip between samples. The settled-dashboard and API checks are the hard assertions.
 - If the vault API is reused and B already has items, the "No items yet!" screenshot won't appear. The name-based checks still hold.

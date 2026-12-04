@@ -1,5 +1,6 @@
 import { useAuth } from '@clerk/clerk-react'
 import { Navigate, Outlet } from 'react-router'
+import KeysRequired from '../KeysRequired'
 import { Route } from '@/utils/constants/enums'
 
 const AuthRequired = () => {
@@ -9,7 +10,11 @@ const AuthRequired = () => {
     return <Navigate to={Route.DASHBOARD} replace />
   }
 
-  return <Outlet />
+  return (
+    <KeysRequired>
+      <Outlet />
+    </KeysRequired>
+  )
 }
 
 export default AuthRequired

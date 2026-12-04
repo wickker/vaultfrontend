@@ -8,6 +8,7 @@ This directory is the maintained source for verifying what a user of the Vault P
 - The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. A reused API may already hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
 - Test users: A is `vault-verify-a+clerk_test@example.com`, B is `vault-verify-b+clerk_test@example.com`. The verification code is always `424242`.
 - The browser starts signed out on `/`.
+- A user with no key bundle lands on `/setup` after sign-in. `scripts/signin.sh` finishes setup through the real screens, unless it gets `--no-setup`.
 
 ## Driving conventions
 
@@ -33,4 +34,5 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter.
 - [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password.
 - [Categories](./categories.md): list, add, edit and delete categories from Profile.
+- [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Proven by `journeys/keys-setup.sh`.
 - [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
