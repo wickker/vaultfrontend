@@ -33,3 +33,4 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter.
 - [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password.
 - [Categories](./categories.md): list, add, edit and delete categories from Profile.
+- [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
