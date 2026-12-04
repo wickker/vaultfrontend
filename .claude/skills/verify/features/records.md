@@ -23,7 +23,7 @@ Preconditions:
 
 - **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`). Expect `POST /protected/records 201`, and the record tile shows.
 - **Stored encrypted.** Run `docker exec vault-verify-pg psql -U vault -d vault -tAc "select value from records order by id desc limit 1"`. The value must not equal the plaintext you typed.
-- **Read-back.** Run `ab reload`. The record still shows its value.
+- **Read-back.** Run `ab reload`, then `scripts/unlock.sh <a|b>`. The record still shows its value.
 - **Other user.** Sign out, sign in as B, and open the same `/items/<base64 id>` URL. B must see no records and no secret value. Check `ab network requests --filter /protected/records` for a non-2xx response.
 - **Proof.** Screenshots of the modal, the item page after save, and B's view, plus the DB line.
 

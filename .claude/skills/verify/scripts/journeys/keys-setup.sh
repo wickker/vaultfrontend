@@ -114,10 +114,13 @@ log "[net] requests to /protected/keys:"; ab network requests --filter /protecte
 row="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select clerk_user_id, version, length(kdf_salt), length(wrapped_key_password), length(wrapped_key_recovery) from user_keys")"
 log "[db] user_keys (clerk_user_id|version|salt bytes|pw copy bytes|recovery copy bytes): $row"
 check "one row, A's, version 1, 16/60/60 bytes" '[[ "$row" == "$UA|1|16|60|60" ]]'
+check "setup went straight to the dashboard, with no unlock prompt" '! body_text | grep -qF "Unlock your vault"'
 ab reload >/dev/null
-wait_js "$JS_DASHBOARD_READY" 30 && log "  ok: a reload still opens the dashboard" || { log "  FAIL: dashboard missing after reload"; fail=1; }
+wait_js 'location.pathname === "/unlock" && document.querySelector("h1")?.innerText === "Unlock your vault"' 30 \
+  && log "  ok: a reload asks for the master password, because the vault key was only in memory" || { log "  FAIL: no unlock screen after reload (at $(ab get url))"; fail=1; }
 ab open "$APP/setup" >/dev/null
-wait_js 'location.pathname === "/" && document.querySelector("h1")?.innerText === "Vault"' 20 && log "  ok: /setup sends A with keys back to the dashboard" || { log "  FAIL: /setup stayed reachable after setup"; fail=1; }
+wait_js 'location.pathname === "/unlock"' 20 && log "  ok: /setup does not stay reachable for A with keys" || { log "  FAIL: /setup stayed reachable after setup (at $(ab get url))"; fail=1; }
+"$S/unlock.sh" a | tee -a "$OUT" || { log "  FAIL: unlocking after setup"; fail=1; }
 
 log "== no request carries the master password or the recovery key"
 ab network har stop "$HAR" >/dev/null

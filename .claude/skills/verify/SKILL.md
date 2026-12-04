@@ -57,11 +57,12 @@ Sign in and out, as a user does:
 
 ```bash
 S=.claude/skills/verify/scripts
-$S/signin.sh a      # or b; add --no-setup to stop at /setup
+$S/signin.sh a      # or b; add --no-setup to stop at /setup or /unlock
+$S/unlock.sh a      # only when you stopped there, or after a reload or idle lock
 $S/signout.sh
 ```
 
-`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. `signout.sh` clicks the setup screen's `Sign out` when it is on `/setup`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
+`signin.sh` types `vault-verify-<a|b>+clerk_test@example.com` into the Clerk form, presses `Continue`, and types the fixed test code `424242`. It returns when `window.Clerk.user` has that email. A user with no key bundle then lands on `/setup`, and `signin.sh` runs `setup.sh`, which finishes the setup screens with a throwaway master password and saves the recovery key to `.verify/state/recovery-<user>.txt`, so the user ends on the dashboard. A user with a bundle lands on `/unlock`, and `signin.sh` runs `unlock.sh`, which types the same throwaway master password into the real screen. `signout.sh` clicks that screen's `Sign out` when it is on `/setup` or `/unlock`. Clerk sends no real email for `+clerk_test` addresses. It only reloads the page if the browser isn't on the app, so switching users after `signout.sh` happens inside one SPA lifetime, the same way a user switches accounts. `signout.sh` clicks the footer profile icon, then `Logout`, and waits for the sign-in form.
 
 Handles that work today (the app has no ARIA labels or test ids on icon buttons):
 
@@ -70,6 +71,7 @@ Handles that work today (the app has no ARIA labels or test ids on icon buttons)
 | Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
 | Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
 | Setup screens                | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
+| Unlock screen                | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
 | Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
 | Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
 | Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
@@ -86,6 +88,8 @@ The journey runs the full cross-user proof and exits 0 when every check passes:
 ```
 
 The setup screens run with `journeys/keys-setup.sh` (see `features/keys-setup.md`). It needs a fresh API database, as does `journeys/crypto.sh`, so run each after `down.sh` and `up.sh`.
+
+The unlock screen runs with `journeys/keys-unlock.sh`, and idle lock with `journeys/keys-autolock.sh` (see `features/keys-unlock.md`). The first needs a fresh API database. The second needs `VITE_AUTO_LOCK_SECONDS=5` in `.env.local` and a vite restart, and an A who has a bundle.
 
 The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
@@ -127,8 +131,11 @@ Closes the `vaultfe-verify` browser session and stops the vite pid that `up.sh` 
 
 ## Known baseline
 
-Keep this section true. These results are from `sec/pr10-setup` (on `sec/pr9-crypto` at cab0a07), with vault on `release/security-redesign` at 6ba4661, on 2026-12-03. Each journey ran on a fresh API database:
+Keep this section true. These results are from `sec/pr11-unlock` (on `sec/pr10-setup` at 8bda6df), with vault on `release/security-redesign` at 6ba4661, on 2026-12-03. Each journey ran on a fresh API database unless noted:
 
-- `journeys/keys-setup.sh` passes. `/`, `/profile` and `/categories` land on `/setup` before setup. `password1` and a mismatched confirmation are refused, a wrong recovery key retype is refused with no `POST`, and the lowercase dashless retype opens the dashboard. `user_keys` holds A's row (version 1, 16-byte salt, two 60-byte copies). The HAR holds one `POST /protected/keys` and no password or recovery key in any of five forms.
-- `journeys/cross-user.sh` passes, with two changes to the journey. A and B finish setup through the real screens, and A picks a category it created, because the API now answers 404 for the modal's built-in "Default" (id 1) on a fresh database. On `sec/pr9-crypto` the old journey fails at the Save step for that reason, before this PR. A's item shows on A's dashboard and survives a reload, and the row's `clerk_user_id` is A's. After Logout and B's sign-in and setup in the same tab, none of the 21–25 frames sampled showed it, B's dashboard reads "No items yet!", and B's API listing is `[]`.
-- The items, records and categories feature files have not been re-driven. They now start with `signin.sh`, which finishes setup, and the "Default" category gotcha in `items.md` applies to them.
+- `journeys/keys-setup.sh` passes. `/`, `/profile` and `/categories` land on `/setup` before setup. `password1` and a mismatched confirmation are refused, a wrong recovery key retype is refused with no `POST`, and the lowercase dashless retype opens the dashboard with no unlock prompt. A reload and `/setup` both end on `/unlock`, and `unlock.sh` opens the dashboard. `user_keys` holds A's row (version 1, 16-byte salt, two 60-byte copies). The HAR holds one `POST /protected/keys`, and no password or recovery key in any of five forms, including through the unlock.
+- `journeys/keys-unlock.sh` passes. A wrong password shows "Wrong master password." with no request to `/protected`. The right one opens the dashboard. `localStorage` (only Clerk's `__clerk_environment`), `sessionStorage` (empty), IndexedDB (no databases) and cookies (Clerk's only) hold no vault key, derived key, password or recovery key, locked or unlocked. `/profile` returns to `/profile` after unlock. Sign-out then sign-in ends on `/unlock`. B's 409 from a second tab ends on `/unlock` with the note and no toast.
+- `journeys/keys-autolock.sh` passes with `VITE_AUTO_LOCK_SECONDS=5` in `.env.local`, run on that database after `keys-unlock.sh`. A key press at 3 s keeps the vault open at 6 s, and 6 s idle shows "Vault locked" with "Locked after 5 seconds without activity. You're still signed in." Unlocking returns to `/profile`.
+- `journeys/cross-user.sh` passes, with three changes to the journey. A and B finish setup or unlock through the real screens, A unlocks after each reload, and A picks a category it created, because the API answers 404 for the modal's built-in "Default" (id 1) on a fresh database. A's item shows on A's dashboard and survives a reload, and the row's `clerk_user_id` is A's. After Logout and B's sign-in in the same tab, none of the 20 frames sampled showed it, B's dashboard reads "No items yet!", and B's API listing is `[]`.
+- Clerk's sign-in sometimes stalls at "You need to send a verification code before attempting to verify." after a vite restart in the same browser session. Reload the page (`ab open $APP/`) and rerun.
+- The items, records and categories feature files have not been re-driven. They now start with `signin.sh`, which finishes setup or unlocks, and the "Default" category gotcha in `items.md` applies to them.

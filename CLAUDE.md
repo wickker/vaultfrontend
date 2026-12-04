@@ -26,6 +26,7 @@ Run `yarn build` before you call a change done.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
 - `src/components/Keys/Setup/`: the `/setup` screens (master password, recovery key, confirm). `commons/KeysRequired` sends a signed-in user with no key bundle there. See `.claude/skills/verify/features/keys-setup.md`.
+- `src/components/Keys/Unlock/`: the `/unlock` screen. `src/contexts/useVaultKeyContext/` holds the vault key in React state and locks it on idle and sign-out. `commons/KeysRequired` redirects a signed-in user with no key in memory there. See `.claude/skills/verify/features/keys-unlock.md`.
 - `src/components/commons/`: shared UI, exported from `index.ts`. Use these before writing a new button, modal or input.
 - `src/utils/constants/enums.ts`: routes and other enums.
 
@@ -46,7 +47,7 @@ Run `yarn build` before you call a change done.
 
 ## Env
 
-`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them.
+`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) is read from the same env but isn't in either file. The verify skill sets it to 5 in `.env.local` for one run and restores the file after.
 
 ## Verify
 

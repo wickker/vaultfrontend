@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Finish key setup for the signed-in user through the real /setup screens: master password,
-# recovery key, type the key back. A no-op when the browser is already on the dashboard
-# (the user has a key bundle). Saves the recovery key to $STATE/recovery-<user>.txt for
-# later journeys. 
+# recovery key, type the key back. A no-op when the browser is already on the dashboard or
+# on /unlock (the user has a key bundle). Setup puts the new vault key in memory, so the
+# user ends on the dashboard without unlocking. Saves the recovery key to
+# $STATE/recovery-<user>.txt for later journeys.
 #
 #   setup.sh <a|b>
 source "$(dirname "$0")/lib.sh"
 u="${1:-}"; [[ "$u" == a || "$u" == b ]] || { sed -n '2,8p' "$0"; exit 1; }
 
-wait_js "$JS_DASHBOARD_READY || location.pathname === \"/setup\"" 30 || { echo "neither the dashboard nor /setup showed" >&2; exit 1; }
+wait_js "$JS_DASHBOARD_READY || location.pathname === \"/setup\" || location.pathname === \"/unlock\"" 30 || { echo "neither the dashboard nor /setup showed" >&2; exit 1; }
 if [[ "$(ab eval 'location.pathname' | jq -r .)" != /setup ]]; then echo "setup not needed for $(email_for "$u")"; exit 0; fi
 
 mkdir -p "$STATE"

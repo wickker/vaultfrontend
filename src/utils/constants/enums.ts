@@ -4,7 +4,9 @@ export const Route = {
   DASHBOARD: '/',
   ITEMS: '/items',
   PROFILE: '/profile',
+  RECOVER: '/recover',
   SETUP: '/setup',
+  UNLOCK: '/unlock',
 } as const
 
 export type Route = (typeof Route)[keyof typeof Route]

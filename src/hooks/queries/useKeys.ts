@@ -24,6 +24,7 @@ const useKeys = () => {
   const useCreateKeysMutation = () =>
     useMutation({
       mutationFn: vaultApi.createKeys(initConfig()),
+      meta: { silentStatuses: [409] },
       onSuccess: (bundle: KeyBundle) => {
         queryClient.setQueryData(queryKey, bundle)
       },
