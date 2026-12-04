@@ -46,7 +46,7 @@ The app runs on `http://localhost:5173`. Keep that port: the API only accepts Cl
 ## Verify a change
 
 ```bash
-.claude/skills/verify/scripts/up.sh
+.claude/skills/verify/scripts/up.sh cross-user
 .claude/skills/verify/scripts/journeys/cross-user.sh
 .claude/skills/verify/scripts/down.sh
 ```
