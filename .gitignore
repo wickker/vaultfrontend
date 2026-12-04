@@ -23,4 +23,6 @@ dev-dist
 
 .verify/
 
-docs/
+docs/**
+!docs/**/
+!docs/**/*.md

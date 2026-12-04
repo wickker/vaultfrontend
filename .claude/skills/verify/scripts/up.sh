@@ -19,6 +19,9 @@ if lsof -nP -iTCP:"$APP_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   echo "the API only accepts tokens from $APP, so verification needs this port. Ask the owner to stop it." >&2; exit 1
 fi
 
+export VERIFY_LABEL="${1:-}"
+[[ -n "$VERIFY_LABEL" ]] || { echo "usage: up.sh <feature>, such as keys-unlock or hifi-screens; it names the evidence folder" >&2; exit 2; }
+
 mkdir -p "$STATE"
 EV="$(evidence_dir)"
 

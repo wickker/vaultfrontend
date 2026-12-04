@@ -26,8 +26,10 @@ One instance at a time. Port 5173 is fixed by the API's allowed origin, and port
 ## Launch
 
 ```bash
-.claude/skills/verify/scripts/up.sh
+.claude/skills/verify/scripts/up.sh <feature>
 ```
+
+`<feature>` names what you are verifying, such as `keys-unlock`. `up.sh` refuses to start without it.
 
 Steps, in order:
 
@@ -115,7 +117,7 @@ docker exec vault-verify-pg psql -U vault -d vault -c 'select id, name, clerk_us
 
 ## Evidence
 
-Each run writes to `.verify/evidence/<timestamp>/` in this repo (gitignored; `down.sh` keeps it):
+Each run writes to `.verify/evidence/<YYYY-MM-DD_HHMM>_<branch>_<feature>/` in this repo (gitignored; `down.sh` keeps it). The branch names the PR, and `<feature>` is the argument to `up.sh`. A journey run without `up.sh` uses its own name as `<feature>`:
 
 - `vite.log` is the dev server's output.
 - `<journey>.txt` holds every step, the browser's network lines for `/protected/items`, the DB row, and the API cross-check.

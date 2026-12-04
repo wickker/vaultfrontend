@@ -22,7 +22,11 @@ ab() { agent-browser --session "$AB_SESSION" "$@"; }
 evidence_dir() {
   if [[ ! -f "$STATE/evidence_dir" ]]; then
     mkdir -p "$STATE"
-    local d="$EVIDENCE_ROOT/$(date +%Y-%m-%dT%H-%M-%S)"
+    # <date>_<time>_<branch>_<label>, so a folder says which PR and feature it verified.
+    local branch label
+    branch="$(git -C "$REPO" branch --show-current 2>/dev/null | tr '/' '-')"
+    label="${VERIFY_LABEL:-$(basename "$0" .sh)}"
+    local d="$EVIDENCE_ROOT/$(date +%Y-%m-%d_%H%M)_${branch:-detached}_${label// /-}"
     mkdir -p "$d"; echo "$d" > "$STATE/evidence_dir"
   fi
   cat "$STATE/evidence_dir"
