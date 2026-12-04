@@ -68,19 +68,20 @@ $S/signout.sh
 
 Handles that work today (the app has no ARIA labels or test ids on icon buttons):
 
-| Target                       | Handle                                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in email field          | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
-| Verification code            | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
-| Setup screens                | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
-| Unlock screen                | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
-| Recover screens              | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
-| Dashboard ready              | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
-| Add item (+) on dashboard    | `button.rounded-full` (only one on the dashboard)                                                                                      |
-| Item modal name field / save | `form input`, `find role button click --name Save --exact`                                                                             |
-| Footer profile icon          | `div.grid > div:last-child > button:last-child`                                                                                        |
-| Logout                       | `find role button click --name Logout`                                                                                                 |
-| Item tile                    | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
+| Target                        | Handle                                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in email field           | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
+| Verification code             | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
+| Setup screens                 | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
+| Unlock screen                 | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
+| Recover screens               | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
+| Dashboard ready               | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
+| Add item (+) on dashboard     | `button.rounded-full` (only one on the dashboard)                                                                                      |
+| Item modal name field / save  | `form input`, `find role button click --name Save --exact`                                                                             |
+| Footer profile icon           | `div.grid > div:last-child > button:last-child`                                                                                        |
+| Logout                        | `find role button click --name Logout`                                                                                                 |
+| Back (round chevron, no text) | `find role button click --name Back --exact`. Its name comes from `aria-label`, so `innerText` is empty                                |
+| Item tile                     | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
 
 Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
 
