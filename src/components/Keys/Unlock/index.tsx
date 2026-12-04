@@ -10,8 +10,9 @@ import {
 } from 'react-router'
 import { recoverPath, safeNext } from './next'
 import { AppLocation } from '@/@types/commons'
-import { Button, Input } from '@/components/commons'
+import { Button, FormItem, Input } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
+import { useToastContext } from '@/contexts/useToastContext/context'
 import { AUTO_LOCK_SECONDS } from '@/contexts/useVaultKeyContext/config'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { describeIdle } from '@/contexts/useVaultKeyContext/idle'
@@ -20,7 +21,7 @@ import useKeys from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const Spinner = () => (
-  <div className='flex h-[100dvh] w-full items-center justify-center'>
+  <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>
     <RiLoader4Line className='text-app-default h-8 w-8 animate-spin' />
   </div>
 )
@@ -29,6 +30,7 @@ const Unlock = () => {
   const { isLoaded, isSignedIn } = useAuth()
   const { user } = useUser()
   const { signOut } = useClerk()
+  const { toast } = useToastContext()
   const { vaultKey, lockedByIdle, unlock } = useVaultKeyContext()
   const { useGetKeysQuery } = useKeys()
   const keys = useGetKeysQuery()
@@ -56,11 +58,13 @@ const Unlock = () => {
     try {
       unlock(await unwrapWithPassword(bundle, password))
     } catch (err) {
-      setError(
-        err instanceof VaultCryptoError && err.code === 'wrong-key'
-          ? 'Wrong master password.'
-          : "Couldn't unlock your vault. Reload the page and try again."
-      )
+      if (err instanceof VaultCryptoError && err.code === 'wrong-key') {
+        setError('Wrong master password.')
+      } else {
+        toast.error(
+          "Couldn't unlock your vault. Reload the page and try again."
+        )
+      }
       setIsBusy(false)
     }
   }
@@ -106,30 +110,27 @@ const Unlock = () => {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className='flex flex-col gap-y-3'>
-          <label htmlFor='unlock-master-password' className='text-app-default'>
-            Master password
-          </label>
-          <Input
-            id='unlock-master-password'
-            type='password'
-            autoComplete='current-password'
-            autoFocus
-            placeholder='Enter your master password'
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value)
-              setError(undefined)
-            }}
-          />
-          {error && (
-            <p role='alert' className='text-app-danger text-sm'>
-              {error}
-            </p>
-          )}
+        <form onSubmit={handleSubmit} className='flex flex-col'>
+          <FormItem
+            label='Master password'
+            htmlFor='unlock-master-password'
+            error={error}
+          >
+            <Input
+              id='unlock-master-password'
+              type='password'
+              autoComplete='current-password'
+              placeholder='Enter your master password'
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setError(undefined)
+              }}
+            />
+          </FormItem>
           <Button
             type='submit'
-            className='mt-2 w-full'
+            className='mt-4 w-full'
             disabled={!password || isBusy}
             isLoading={isBusy}
           >

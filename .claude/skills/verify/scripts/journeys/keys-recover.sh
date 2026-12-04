@@ -118,7 +118,7 @@ log "== the right key opens step 2"
 ab find label "Recovery key" fill "$KEY" --exact >/dev/null
 ab find role button click --name Continue --exact >/dev/null
 wait_js 'document.querySelector("h1")?.innerText === "Set a new master password"' 30 || die "step 2 did not open (alert: $(alerts))"
-check "'Recovery key accepted.' in role=status, no alert yet" '[[ "$(status_text)" == "Recovery key accepted." && -z "$(alerts)" ]]'
+check "no status and no alert yet (the green 'Recovery key accepted.' is gone)" '[[ -z "$(status_text)" && -z "$(alerts)" ]]'
 check "buttons Back and Save and unlock, Save disabled" '[[ "$(buttons)" == "Back|Save and unlock!" ]]'
 check "page says the recovery key stays the same" 'body_text | grep -qF "Your recovery key stays the same. Your items aren'"'"'t touched."'
 shot a-04-recover-step2 >/dev/null

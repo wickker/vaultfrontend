@@ -26,7 +26,7 @@ const Recover = () => {
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
   if (!keys.isSuccess) {
     return (
-      <div className='flex h-[100dvh] w-full items-center justify-center'>
+      <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>
         <RiLoader4Line className='text-app-default h-8 w-8 animate-spin' />
       </div>
     )

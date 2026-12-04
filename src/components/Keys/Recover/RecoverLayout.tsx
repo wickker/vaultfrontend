@@ -17,7 +17,12 @@ const RecoverLayout = ({
   <div className='bg-app-background flex min-h-[100dvh] w-full justify-center'>
     <div className='flex w-full max-w-md flex-col gap-y-4 px-6 py-4'>
       <div className='flex justify-start'>
-        <Button type='button' variant={ButtonVariant.LINK} onClick={onBack}>
+        <Button
+          type='button'
+          variant={ButtonVariant.LINK}
+          className='-ml-4'
+          onClick={onBack}
+        >
           Back
         </Button>
       </div>

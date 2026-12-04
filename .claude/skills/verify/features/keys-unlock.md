@@ -1,6 +1,6 @@
 # Key unlock
 
-After Clerk sign-in, a user with a key bundle must type the master password before any signed-in route opens. The browser unwraps the vault key and keeps it in React state only. A reload, a sign-out and `VITE_AUTO_LOCK_SECONDS` seconds without input all drop it, and the app returns to `/unlock`. The spec for every handle below is the "New screens" section of `docs/plans/security-redesign.html` in the vault repo.
+After Clerk sign-in, a user with a key bundle must type the master password before any signed-in route opens. The browser unwraps the vault key and keeps it in React state only. A reload, a sign-out and `VITE_AUTO_LOCK_SECONDS` seconds without input all drop it, and the app returns to `/unlock`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
 
 ## Sub-features
 
@@ -36,7 +36,7 @@ It exits 0 when every check passes, and writes `keys-unlock.txt`, `a-storage-loc
 | Banner (`role=status`) | idle: `Locked after N minutes without activity. You're still signed in.` (`N seconds` when the limit isn't a whole minute); 409: `This account already has a vault, probably set up in another tab. ...` |
 | Input                  | `find label "Master password" fill --exact`                                                                                                                                                              |
 | Buttons                | `Unlock`, `Forgot master password?`, `Sign out`, with `find role button click --name <n> --exact`                                                                                                        |
-| Error (`role=alert`)   | `Wrong master password.`                                                                                                                                                                                 |
+| Error (`role=alert`)   | `Wrong master password.`. Any other failure is a toast in `#modal-toasts`: `Couldn't unlock your vault. Reload the page and try again.` |
 | Ready                  | `$JS_DASHBOARD_READY` in `lib.sh`, for a `next` of `/`                                                                                                                                                   |
 | Helper                 | `scripts/unlock.sh <a\|b> [password]` types the throwaway master password through these handles. `signin.sh` runs it                                                                                     |
 

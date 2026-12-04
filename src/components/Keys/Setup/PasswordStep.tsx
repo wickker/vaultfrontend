@@ -3,7 +3,7 @@ import SetupLayout from './SetupLayout'
 import { isAccepted } from './strength'
 import StrengthMeter from './StrengthMeter'
 import { useScore } from './useScore'
-import { Button, Input } from '@/components/commons'
+import { Button, FormItem, Input } from '@/components/commons'
 
 type PasswordStepProps = {
   onContinue: (password: string) => Promise<void>
@@ -37,45 +37,43 @@ const PasswordStep = ({ onContinue }: PasswordStepProps) => {
         and Vault never sees it.
       </p>
 
-      <form onSubmit={handleSubmit} className='flex flex-col gap-y-3'>
-        <label htmlFor='master-password' className='text-app-default'>
-          Master password
-        </label>
-        <Input
-          id='master-password'
-          type='password'
-          autoComplete='new-password'
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-        <StrengthMeter score={score} />
-        {password && !accepted && (
-          <p role='alert' className='text-app-danger text-sm'>
-            Too weak. Add more words or characters.
-          </p>
-        )}
-        {accepted && (
-          <p role='status' className='text-sm text-green-700'>
-            Strong password.
-          </p>
-        )}
+      <form onSubmit={handleSubmit} className='flex flex-col'>
+        <FormItem
+          label='Master password'
+          htmlFor='master-password'
+          error={
+            password && !accepted
+              ? 'Too weak. Add more words or characters.'
+              : ''
+          }
+          status={accepted ? 'Strong password.' : ''}
+        >
+          <Input
+            id='master-password'
+            type='password'
+            autoComplete='new-password'
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <StrengthMeter score={score} hasPassword={!!password} />
+        </FormItem>
 
-        <label htmlFor='confirm-master-password' className='text-app-default'>
-          Confirm master password
-        </label>
-        <Input
-          id='confirm-master-password'
-          type='password'
-          autoComplete='new-password'
-          placeholder='Type it again'
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-        {accepted && confirm && !matches && (
-          <p role='alert' className='text-app-danger text-sm'>
-            Passwords don&apos;t match.
-          </p>
-        )}
+        <FormItem
+          label='Confirm master password'
+          htmlFor='confirm-master-password'
+          error={
+            accepted && confirm && !matches ? "Passwords don't match." : ''
+          }
+        >
+          <Input
+            id='confirm-master-password'
+            type='password'
+            autoComplete='new-password'
+            placeholder='Type it again'
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </FormItem>
 
         <Button
           type='submit'

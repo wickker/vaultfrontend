@@ -1,6 +1,6 @@
 # Key recovery
 
-A user who forgot the master password opens `/recover` from the unlock screen's "Forgot master password?", types the recovery key they saved at setup, and picks a new master password. The browser unwraps the vault key with the recovery key, wraps it again under the new password with a new random salt, and sends one `PUT /protected/keys/password`. No record is re-encrypted, the recovery copy and the recovery key don't change, and the user ends unlocked where the unlock screen would have taken them. The spec for every handle below is the "New screens" section of `docs/plans/security-redesign.html` in the vault repo.
+A user who forgot the master password opens `/recover` from the unlock screen's "Forgot master password?", types the recovery key they saved at setup, and picks a new master password. The browser unwraps the vault key with the recovery key, wraps it again under the new password with a new random salt, and sends one `PUT /protected/keys/password`. No record is re-encrypted, the recovery copy and the recovery key don't change, and the user ends unlocked where the unlock screen would have taken them. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
 
 ## Sub-features
 
@@ -33,9 +33,9 @@ It exits 0 when every check passes, and writes `keys-recover.txt`, `keys-recover
 | Step text              | `Step N of 2`                                                                                                                                                    |
 | Inputs                 | `find label "Recovery key" fill`, `"New master password"`, `"Confirm new master password"`, all with `--exact`                                                   |
 | Strength               | `[role=meter][aria-label="Password strength"]`, `aria-valuenow` 0 to 4, as at setup                                                                              |
-| Status (`role=status`) | `Recovery key accepted.` on step 2                                                                                                                               |
+| Status (`role=status`) | `Strong password.` under the new password once it is accepted. Nothing on step 2 before that                                                                      |
 | Buttons                | `Back`, `Continue`, `Save and unlock`, with `find role button click --name <n> --exact`                                                                          |
-| Alerts (`role=alert`)  | `That recovery key doesn't open this vault.`, `Too weak. Add more words or characters.`, `Passwords don't match.`, `Couldn't save your new password. Try again.` |
+| Alerts (`role=alert`)  | `That recovery key doesn't open this vault.`, `Too weak. Add more words or characters.`, `Passwords don't match.`. Failures that aren't about a field are toasts in `#modal-toasts`: `Couldn't check your recovery key. Reload the page and try again.`, `Couldn't save your new password. Try again.` |
 | Network                | exactly one `PUT /protected/keys/password` (plus its `OPTIONS` preflight), no `POST`                                                                             |
 | After                  | `next` (here `/profile`), unlocked                                                                                                                               |
 
@@ -44,7 +44,7 @@ Steps the journey runs:
 - **Setup and data.** A finishes setup (`setup.sh` saves the recovery key), saves an item and a Username record, and `check-rows.ts` opens every row. The DB gives the hex of `kdf_salt`, `wrapped_key_password` and `wrapped_key_recovery`, and an md5 over every item and record row.
 - **Entry.** Sign out and in, `ab open /profile` lands on `/unlock?next=%2Fprofile`, and `Forgot master password?` opens `/recover` on step 1 with the warning "Lost this key too?".
 - **Refusals.** `K7QF-2M9X` and `0000-0000-0000-0000-0000-00` each show the alert on step 1, and `ab network requests --filter /protected` lists nothing after both clicks.
-- **Step 2.** The right key shows the status and the line "Your recovery key stays the same. Your items aren't touched.". `password1` shows the weak alert, and a strong password with a typo in the confirmation shows the mismatch alert. Save and unlock stays disabled for both. `Back` returns to step 1 with an empty key field.
+- **Step 2.** The right key shows no status and no alert, and the line "Your recovery key stays the same. Your items aren't touched.". `password1` shows the weak alert, and a strong password with a typo in the confirmation shows the mismatch alert. Save and unlock stays disabled for both. `Back` returns to step 1 with an empty key field.
 - **Save.** A strong matching password sends one `PUT` that answers 200, and the app lands on `/profile`.
 - **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, and the row digest is unchanged.
 - **Decrypt.** `check-rows.ts` opens every row with the vault key from the new password (`UNWRAP_PASSWORD`) and again from the old recovery key.
@@ -57,4 +57,4 @@ Steps the journey runs:
 - The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
 - `PUT /keys/password` has no proof check until plan PR 19, so any signed-in session can replace the password copy. This screen is the only caller.
 - Recovery for a user who still has version 1 rows is driven by `journeys/keys-recover-v1.sh`. That user only exists mid-migration, so the journey seeds version 1 rows through the API, finishes setup, and reloads the tab partway through `/migrate`. `Recover` returns to `next`, `MigrationGate` sends A back to `/migrate`, and the run finishes on the dashboard with no version 1 row left. A clean run goes straight to the dashboard, not to the "Upgrade finished" screen.
-- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` and keeps the typed key in memory only.
+- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced) and keeps the typed key in memory only.

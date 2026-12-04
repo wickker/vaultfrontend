@@ -17,6 +17,6 @@ export type OptionItem<T = string> = {
 
 declare module '@tanstack/react-query' {
   interface Register {
-    mutationMeta: { silentStatuses?: Array<number> }
+    mutationMeta: { silent?: boolean }
   }
 }
