@@ -1,6 +1,6 @@
 import { argon2id as noble } from '@noble/hashes/argon2.js'
 import { argon2id } from 'hash-wasm'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   DEFAULT_KDF_PARAMS,
   FieldContext,
@@ -217,6 +217,21 @@ describe('key bundle', () => {
     const { verifier } = await createKeyBundle('pw', FAST)
     expect(verifier).toMatch(/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/)
     expect(b64Bytes(verifier)).toHaveLength(32)
+  })
+
+  it('derives the verifier the server expects from a known vault key', async () => {
+    const spy = vi
+      .spyOn(crypto, 'getRandomValues')
+      .mockImplementationOnce((array) => {
+        ;(array as Uint8Array).set(Uint8Array.from({ length: 32 }, (_, i) => i))
+        return array
+      })
+    try {
+      const { verifier } = await createKeyBundle('pw', FAST)
+      expect(verifier).toBe('yc0sO0kAIsGPHBZIryhU6Jwwk4ZjHBvShVF5y1BCwh0=')
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   it('uses a new salt and a new vault key every time', async () => {
