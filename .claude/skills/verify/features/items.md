@@ -25,8 +25,8 @@ Preconditions:
 
 - **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
 - **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload` and `scripts/unlock.sh a`.
-- **Delete.** In Update Item, click the trash icon, then confirm in the dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload and unlock, and the DB row has `deleted_at` set.
-- **Search.** Click the header search icon (first button in the header), type part of a name, and wait for the debounce. Only matching tiles remain. A miss shows `No search results found for <phrase>`.
+- **Delete.** In Update Item, click the trash icon, then click `Delete` (`find role button click --name Delete --exact`) in the `Are you sure?` dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload and unlock, and the DB row has `deleted_at` set.
+- **Search.** Click the header search icon (first button in the header), type part of a name, and wait more than 1 second (the debounce is 1000 ms). Only matching tiles remain. A miss shows `No search results found for <phrase>`.
 - **Proof.** Screenshot before and after each step, plus a DB read: `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,category_id,deleted_at from items where name like 'fe-verify-%'"`.
 
 ## Encryption
@@ -41,6 +41,6 @@ Preconditions:
 
 - Driven by `journeys/records.sh`: add, edit, search, sort, filter, version 1 display, the failed second step. Delete is still mapped from source and unproven.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
-- A new item defaults to the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
+- A new item takes the category the dashboard filter is on. With the filter on `All` it takes the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
 - The edit and search icons have no accessible names.

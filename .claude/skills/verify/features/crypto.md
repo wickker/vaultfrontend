@@ -9,7 +9,7 @@
 
 ## How to get to it (user POV)
 
-- Setup uses `createKeyBundle` (see `keys-setup.md`). Unlock uses `unwrapWithPassword`. Recovery (plan PR 16) uses `unwrapWithRecoveryKey` and `resetPasswordWithRecoveryKey`. Field encryption (plan PR 12) is `sealField` and `unsealField`.
+- Setup uses `createKeyBundle` (see `keys-setup.md`). Unlock uses `unwrapWithPassword`. Recovery (plan PR 16) uses `unwrapWithRecoveryKey` and `resetPasswordWithRecoveryKey`. Field encryption (plan PR 12) is `encryptField` and `decryptField`, which the app calls through `sealField` and `unsealField` in `src/utils/functions/rows.ts`.
 
 ## Driving it with agent-browser
 
@@ -19,7 +19,7 @@ Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bund
 .claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]
 ```
 
-- Generates a bundle with the module and POSTs it as A. Passes when the POST returns 201, the GET returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
+- Generates a bundle with the module and POSTs it as A. Passes when the POST returns 201, the `POST /keys` body carries the bundle and a `verifier`, the GET reports `has_verifier: true` and, with that key dropped, returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
 - Times `unwrapWithPassword` (Argon2id plus AES-GCM) in the page with CDP `Emulation.setCPUThrottlingRate` at 1 and 4, seven runs each. Pass when the 4x median is under 3000 ms.
 - `yarn vitest run` covers the rest: round trips, wrong password, swapped additional data, the RFC 9106 vector and the bundle shape rules.
 

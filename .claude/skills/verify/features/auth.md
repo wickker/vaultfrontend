@@ -6,8 +6,8 @@ A signed-out visitor to `/` sees Clerk's "Sign in to Vault" form. After signing 
 
 - `auth-signin-email-code` signs in with email plus a verification code.
 - `auth-signout` signs out from Profile → Logout.
-- `auth-guard` redirects `/profile`, `/categories` and `/items/:id` to `/` when signed out.
-- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`), and one whose vault is locked to `/unlock` (see `keys-unlock.md`, and `keys-recover.md` for `/recover`, which is reachable signed in and locked, and sends a signed-out visitor to `/`). After unlock, a user with version 1 rows goes to `/migrate` first (see `migration.md`).
+- `auth-guard` redirects `/profile`, `/categories`, `/items/:id` and `/migrate` to `/` when signed out.
+- `auth-keys-gate` sends a signed-in user with no key bundle to `/setup` (see `keys-setup.md`), and one whose vault is locked to `/unlock` (see `keys-unlock.md`, and `keys-recover.md` for `/recover`, which is reachable signed in and locked, and sends a signed-out visitor to `/`, as `/setup` and `/unlock` do). If `GET /keys` fails, the user sees `Couldn't load your keys` with Retry and Sign out instead (see `keys-unlock.md`). After unlock, a user with version 1 rows goes to `/migrate` first (see `migration.md`).
 - `auth-google` signs in with Google (not drivable: needs a real Google account).
 
 ## How to get to it (user POV)
@@ -34,4 +34,5 @@ Preconditions:
 - Clerk rate-limits sign-in attempts on dev instances. Signing in dozens of times in a minute can start failing with a Clerk error on the form.
 - The app keeps one `QueryClient` for its whole life (it used to build a new one on every render). Locking the vault or signing out removes every cached query except the key-bundle one and clears the mutation cache, so decrypted names and values are not kept in memory after a lock. `journeys/records.sh` reloads and unlocks to prove reads come from the API, not the cache.
 - `App` no longer registers the service worker. `src/main.tsx` does, once at module level, so a render never registers it again. See `pwa-update.md`.
+- `signout.sh` can't sign out from the failed-load screen on `/` or from `/recover` (no footer, and its Sign out shortcut is only for `/setup` and `/unlock`). Click `Sign out` with `find role button click --name 'Sign out' --exact`. `/recover` has no Sign out button, so press Back to `/unlock` first.
 - `auth-google` is not covered. Don't report it as verified.

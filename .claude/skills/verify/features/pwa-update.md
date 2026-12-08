@@ -1,6 +1,6 @@
 # PWA update
 
-An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API answers with 409 once a user has keys. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, the same as on main. `src/utils/functions/pwaUpdate.ts` holds the check timing.
+An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, as on main. The explicit `registerSW` call is new here: main relies on the plugin's injected register script. `src/utils/functions/pwaUpdate.ts` holds the check timing.
 
 ## Sub-features
 

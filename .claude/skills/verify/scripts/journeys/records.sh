@@ -3,7 +3,7 @@
 # each. Every request body must hold ciphertext with enc_version 2, the DB rows must hold
 # ciphertext with enc_version 2, a reload plus unlock must show the plaintext, and search,
 # sort and the category filter must run without a request. A version 1 category, item and
-# record seeded through the API are migrated at setup (migration.sh covers the run), must display,
+# record inserted with psql are migrated at setup (migration.sh covers the run), must display,
 # and can be edited. A create whose
 # second step fails must show "Couldn't decrypt" and be fixable by saving it again.
 # Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. A's version 1
@@ -70,15 +70,14 @@ NEEDLES=("$CAT" "$ITEM" "$REC" "$CAT2" "$ITEM2" "$REC2" "$ITEMF" "$ITEMF2" "$V1C
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
 [[ "$(db "select count(*) from items where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has items or categories; run down.sh and up.sh for a fresh database"
 
-log "== A signs in, a version 1 category, item and record are seeded through the API, then A finishes key setup"
+log "== A signs in, a version 1 category, item and record are inserted with psql (the API refuses version 1 writes), then A finishes key setup"
 "$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
-r="$(vault api.sh a good POST /categories "$(jq -nc --arg n "$V1CAT" '{name:$n,color:"#BF5268"}')")"; log "[api] v1 category: $r"
-V1CATID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
-r="$(vault api.sh a good POST /items "$(jq -nc --arg n "$V1ITEM" --argjson c "$V1CATID" '{name:$n,category_id:$c}')")"; log "[api] v1 item: $r"
-V1ITEMID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
-r="$(vault api.sh a good POST /records "$(jq -nc --arg n Username --arg v "$V1REC" --argjson i "$V1ITEMID" '{name:$n,value:$v,item_id:$i}')")"; log "[api] v1 record: $r"
-V1RECID="$(sed 's/^[0-9]* //' <<<"$r" | jq .id)"
+sql_seed() { db "insert into $1 ($2) values ($3) returning id" | head -1; }
+V1CATID="$(sql_seed categories 'name, color, clerk_user_id, enc_version' "'$V1CAT', '#BF5268', '$UA', 1")"; log "[sql] v1 category id: $V1CATID"
+V1ITEMID="$(sql_seed items 'name, clerk_user_id, category_id, enc_version' "'$V1ITEM', '$UA', $V1CATID, 1")"; log "[sql] v1 item id: $V1ITEMID"
+V1RECID="$(sql_seed records 'name, value, item_id, enc_version' "'Username', '$V1REC', $V1ITEMID, 1")"; log "[sql] v1 record id: $V1RECID"
+[[ "$V1CATID" =~ ^[0-9]+$ && "$V1ITEMID" =~ ^[0-9]+$ && "$V1RECID" =~ ^[0-9]+$ ]] || die "version 1 seed failed"
 "$S/setup.sh" a | tee -a "$OUT" || die "key setup for A"
 wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
 ab network har start --content text >/dev/null

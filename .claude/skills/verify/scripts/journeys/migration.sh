@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# PR 15 live check. A test user's version 1 categories, items and records are seeded through the
-# API before key setup (setup blocks version 1 writes). The user then finishes setup in the browser,
+# PR 15 live check. A test user's version 1 categories, items and records are inserted with psql
+# before key setup (the API refuses every version 1 write). The user then finishes setup in the browser,
 # lands on /migrate, and every row must end as version 2 with the same names and values.
 #
 #   migration.sh clean    A: one uninterrupted run. Progress rises while /migration/status falls,
@@ -39,7 +39,9 @@ v1_count() { db "select (select count(*) from categories where clerk_user_id='$1
 v2_count() { db "select (select count(*) from categories where clerk_user_id='$1' and enc_version=2 and deleted_at is null)+(select count(*) from items where clerk_user_id='$1' and enc_version=2 and deleted_at is null)+(select count(*) from records r join items i on i.id=r.item_id where i.clerk_user_id='$1' and r.enc_version=2 and r.deleted_at is null)"; }
 all_rows() { db "select (select count(*) from categories where clerk_user_id='$1')+(select count(*) from items where clerk_user_id='$1')+(select count(*) from records r join items i on i.id=r.item_id where i.clerk_user_id='$1')"; }
 progress() { js 'JSON.stringify((() => { const p = document.querySelector("[role=progressbar]"); return p && { label: p.getAttribute("aria-label"), now: +p.getAttribute("aria-valuenow"), max: +p.getAttribute("aria-valuemax") } })())'; }
-api_id() { sed 's/^[0-9]* //' <<<"$1" | jq .id; }
+# The API refuses every version 1 write, so seed version 1 rows with SQL, as vault's own migration.sh does.
+sq() { printf %s "${1//\'/\'\'}"; }
+sql_seed() { db "insert into $1 ($2) values ($3) returning id" | head -1; }
 
 # hooks <delay_ms> <value-to-open-wrong or empty> [anywhere]: only while the path is /migrate,
 # unless the third argument is "anywhere" (the lock scenario, where the path leaves /migrate).
@@ -52,25 +54,26 @@ BIG="$(printf 'long-%.0s' $(seq 1 60))"
 
 # seed <user> <manifest-file> <cats> <items-per-cat> <records-per-item> <force-record: 0|1>
 seed() {
-  local u="$1" mf="$2" ncat="$3" nitem="$4" nrec="$5" force="$6" c i r r2 cid iid
+  local u="$1" mf="$2" ncat="$3" nitem="$4" nrec="$5" force="$6" c i r r2 cid iid uid
+  [[ "$u" == a ]] && uid="$UA" || uid="$UB"
   local types=(Username Email Address Birthday Key Secret)
   local cats='[]' items='[]'
   for ((c = 1; c <= ncat; c++)); do
     local cname="fe-mig-cat$c-$E $SPECIAL" color="#BF5268"
-    r2="$(vault api.sh "$u" good POST /categories "$(jq -nc --arg n "$cname" --arg c "$color" '{name:$n,color:$c}')")"; log "[api] category $c: ${r2:0:60}"
-    cid="$(api_id "$r2")"; [[ "$cid" =~ ^[0-9]+$ ]] || die "category seed failed: $r2"
+    cid="$(sql_seed categories 'name, color, clerk_user_id, enc_version' "'$(sq "$cname")', '$color', '$uid', 1")"; log "[sql] category $c: id $cid"
+    [[ "$cid" =~ ^[0-9]+$ ]] || die "category seed failed"
     cats="$(jq -c --arg n "$cname" --arg c "$color" '. + [{name:$n,color:$c}]' <<<"$cats")"
     for ((i = 1; i <= nitem; i++)); do
       local iname="fe-mig-item$c.$i-$E $SPECIAL" recs='[]'
-      r2="$(vault api.sh "$u" good POST /items "$(jq -nc --arg n "$iname" --argjson c "$cid" '{name:$n,category_id:$c}')")"
-      iid="$(api_id "$r2")"; [[ "$iid" =~ ^[0-9]+$ ]] || die "item seed failed: $r2"
+      iid="$(sql_seed items 'name, clerk_user_id, category_id, enc_version' "'$(sq "$iname")', '$uid', $cid, 1")"
+      [[ "$iid" =~ ^[0-9]+$ ]] || die "item seed failed"
       for ((r = 1; r <= nrec; r++)); do
         local rt="${types[$(((r - 1) % 6))]}" rv="fe-mig-val$c.$i.$r-$E $SPECIAL"
         [[ $r == 1 ]] && rv="$rv $BIG"
         [[ $force == 1 && $c == 1 && $i == 1 && $r == 2 ]] && { rt=Secret; rv="$FORCE_VALUE"; }
-        r2="$(vault api.sh "$u" good POST /records "$(jq -nc --arg n "$rt" --arg v "$rv" --argjson i "$iid" '{name:$n,value:$v,item_id:$i}')")"
-        [[ "$r2" == 201* ]] || die "record seed failed: ${r2:0:80}"
-        [[ "$rv" == "$FORCE_VALUE" ]] && { FORCE_ID="$(api_id "$r2")"; FORCE_ITEM="$iid"; }
+        r2="$(sql_seed records 'name, value, item_id, enc_version' "'$rt', '$(sq "$rv")', $iid, 1")"
+        [[ "$r2" =~ ^[0-9]+$ ]] || die "record seed failed"
+        [[ "$rv" == "$FORCE_VALUE" ]] && { FORCE_ID="$r2"; FORCE_ITEM="$iid"; }
         recs="$(jq -c --arg n "$rt" --arg v "$rv" '. + [{name:$n,value:$v}]' <<<"$recs")"
       done
       items="$(jq -c --arg n "$iname" --arg c "$cname" --argjson r "$recs" '. + [{name:$n,category:$c,records:$r}]' <<<"$items")"
@@ -117,7 +120,7 @@ reset_browser_user() { "$S/signout.sh" | tee -a "$OUT"; }
 scenario_clean() {
   local u=a U="$UA" mf="$EV/migration-a-manifest.json" USERTAG=a
   [[ "$(db "select count(*) from user_keys where clerk_user_id='$U'")$(db "select count(*) from categories where clerk_user_id='$U'")" == 00 ]] || die "A already has keys or categories; run down.sh and up.sh for a fresh database"
-  log "== clean: A has version 1 data seeded through the API, then finishes setup"
+  log "== clean: A has version 1 data inserted with psql, then finishes setup"
   reset_browser_user
   "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
   seed a "$mf" 2 2 2 0
@@ -207,7 +210,7 @@ reload_unlock() {
 scenario_resume() {
   local u=b U="$UB" mf="$EV/migration-b-manifest.json" USERTAG=b
   [[ "$(db "select count(*) from user_keys where clerk_user_id='$U'")$(db "select count(*) from categories where clerk_user_id='$U'")" == 00 ]] || die "B already has keys or categories; run down.sh and up.sh for a fresh database"
-  log "== resume: B has version 1 data seeded through the API (one record is forced to fail its compare), then finishes setup"
+  log "== resume: B has version 1 data inserted with psql (one record is forced to fail its compare), then finishes setup"
   reset_browser_user
   "$S/signin.sh" b --no-setup | tee -a "$OUT" || die "sign-in as B"
   seed b "$mf" 2 3 4 1

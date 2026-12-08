@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Recovery for a user who still has version 1 rows. A's version 1 rows are seeded through the
-# API before setup. A finishes setup, lands on /migrate, and the tab reloads partway (some rows
+# Recovery for a user who still has version 1 rows. A's version 1 rows are inserted with psql
+# before setup (the API refuses every version 1 write). A finishes setup, lands on /migrate, and the tab reloads partway (some rows
 # version 2, some left at version 1), which ends on /unlock. A forgets the master password and
 # recovers with the saved recovery key. The recovery sends one PUT /protected/keys/password and
 # returns to the dashboard route, where MigrationGate sends A back to /migrate. The run must
@@ -20,7 +20,6 @@ db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 js() { ab eval "$1" | jq -r .; }
 alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerText).join("|")'; }
 status_total() { vault api.sh a good GET /migration/status | sed 's/^[0-9]* //' | jq -r .total; }
-api_id() { sed 's/^[0-9]* //' <<<"$1" | jq .id; }
 bundle_hex() { db "select encode($1, 'hex') from user_keys where clerk_user_id='$UA'"; }
 count_v() { db "select (select count(*) from categories where clerk_user_id='$UA' and enc_version=$1 and deleted_at is null)+(select count(*) from items where clerk_user_id='$UA' and enc_version=$1 and deleted_at is null)+(select count(*) from records r join items i on i.id=r.item_id where i.clerk_user_id='$UA' and r.enc_version=$1 and r.deleted_at is null)"; }
 check_rows() { (cd "$REPO" && "$@" npx vite-node "$S/migration/check-rows.ts" a "$STATE/manifest-recover-v1.json" 0 2>&1 | { grep -v '🍀' || true; }) | tee -a "$OUT"; }
@@ -30,17 +29,19 @@ E="$(date +%s)"
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
 [[ "$(db "select count(*) from user_keys where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has keys or categories; run down.sh and up.sh for a fresh database"
 
-log "== A has version 1 rows seeded through the API, then finishes setup"
+log "== A has version 1 rows inserted with psql, then finishes setup"
 "$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
-r="$(vault api.sh a good POST /categories "{\"name\":\"fe-rv1-cat-$E\",\"color\":\"#BF5268\"}")"; cid="$(api_id "$r")"; [[ "$cid" =~ ^[0-9]+$ ]] || die "category seed: $r"
+sq() { printf %s "${1//\'/\'\'}"; }
+sql_seed() { db "insert into $1 ($2) values ($3) returning id" | head -1; }
+cid="$(sql_seed categories 'name, color, clerk_user_id, enc_version' "'fe-rv1-cat-$E', '#BF5268', '$UA', 1")"; [[ "$cid" =~ ^[0-9]+$ ]] || die "category seed failed"
 items='[]'
 for i in 1 2 3; do
-  r="$(vault api.sh a good POST /items "{\"name\":\"fe-rv1-item$i-$E\",\"category_id\":$cid}")"; iid="$(api_id "$r")"; [[ "$iid" =~ ^[0-9]+$ ]] || die "item seed: $r"
+  iid="$(sql_seed items 'name, clerk_user_id, category_id, enc_version' "'fe-rv1-item$i-$E', '$UA', $cid, 1")"; [[ "$iid" =~ ^[0-9]+$ ]] || die "item seed failed"
   recs='[]'
   for k in 1 2 3; do
     v="fe-rv1-value$i.$k-$E"
-    r="$(vault api.sh a good POST /records "{\"name\":\"Username\",\"value\":\"$v\",\"item_id\":$iid}")"; [[ "$r" == 201* ]] || die "record seed: ${r:0:80}"
+    rid="$(sql_seed records 'name, value, item_id, enc_version' "'Username', '$v', $iid, 1")"; [[ "$rid" =~ ^[0-9]+$ ]] || die "record seed failed"
     recs="$(jq -c --arg v "$v" '. + [{name:"Username",value:$v}]' <<<"$recs")"
   done
   items="$(jq -c --arg n "fe-rv1-item$i-$E" --arg c "fe-rv1-cat-$E" --argjson r "$recs" '. + [{name:$n,category:$c,records:$r}]' <<<"$items")"
