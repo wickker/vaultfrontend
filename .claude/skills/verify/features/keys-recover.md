@@ -6,7 +6,8 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 - `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2.
 - `keys-recover-password`: step 2 of 2. The strength rule is setup's. Save and unlock needs a score of 3 or more and two matching fields.
-- `keys-recover-save`: one `PUT /protected/keys/password` with `kdf_params`, `kdf_salt` and `wrapped_key_password` only. The vault key goes to memory and the app opens `next`, or `/`.
+- `keys-recover-save`: one `PUT /protected/keys/password` with `kdf_params`, `kdf_salt`, `wrapped_key_password` and `verifier`. The verifier is the same as at setup (same vault key), so the DB's `verifier_hash` is unchanged, and a bundle that had none gets one from this call.
+- `keys-recover-load-failed`: when `GET /keys` fails (not 404), `/recover` shows the failed-load screen (hifi L-3): `h1` `Couldn't load your keys`, buttons `Retry` and `Sign out`, nothing else. Retry refetches. The full handle table is in `keys-unlock.md`. The vault key goes to memory and the app opens `next`, or `/`.
 - `keys-recover-unchanged`: the recovery copy, the recovery key and every row stay as they were. The old password stops working.
 
 ## How to get to it (user POV)
@@ -46,15 +47,15 @@ Steps the journey runs:
 - **Refusals.** `K7QF-2M9X` and `0000-0000-0000-0000-0000-00` each show the alert on step 1, and `ab network requests --filter /protected` lists nothing after both clicks.
 - **Step 2.** The right key shows no status and no alert, and the line "Your recovery key stays the same. Your items aren't touched.". `password1` shows the weak alert, and a strong password with a typo in the confirmation shows the mismatch alert. Save and unlock stays disabled for both. `Back` returns to step 1 with an empty key field.
 - **Save.** A strong matching password sends one `PUT` that answers 200, and the app lands on `/profile`.
-- **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, and the row digest is unchanged.
+- **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, `verifier_hash` is unchanged, and the row digest is unchanged.
 - **Decrypt.** `check-rows.ts` opens every row with the vault key from the new password (`UNWRAP_PASSWORD`) and again from the old recovery key.
 - **Reload.** The old password shows `Wrong master password.` with no `/protected` request. The new one unlocks, and the record's value is on the item page.
-- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt` and `wrapped_key_password`.
+- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt`, `verifier` and `wrapped_key_password`.
 
 ## Gotchas
 
 - `ab open <url>` is a full reload, so it locks the vault. `signout.sh` can't find the footer icon on an item page, so the journey clicks back to the dashboard first.
 - The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
-- `PUT /keys/password` has no proof check until plan PR 19, so any signed-in session can replace the password copy. This screen is the only caller.
+- `PUT /keys/password` needs the verifier once the bundle has one (403 otherwise), so a stolen session can't replace the password copy. The screen sends it, derived from the vault key the recovery key unwrapped.
 - Recovery for a user who still has version 1 rows is driven by `journeys/keys-recover-v1.sh`. That user only exists mid-migration, so the journey seeds version 1 rows through the API, finishes setup, and reloads the tab partway through `/migrate`. `Recover` returns to `next`, `MigrationGate` sends A back to `/migrate`, and the run finishes on the dashboard with no version 1 row left. A clean run goes straight to the dashboard, not to the "Upgrade finished" screen.
 - A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced) and keeps the typed key in memory only.

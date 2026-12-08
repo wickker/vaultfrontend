@@ -43,7 +43,7 @@ const recovery = readFileSync(
   `${repo}.verify/state/recovery-${user}.txt`,
   'utf8'
 )
-const key = await unwrapWithRecoveryKey(
+const { vaultKey: key } = await unwrapWithRecoveryKey(
   await call('GET', '/keys'),
   parseRecoveryKey(recovery.trim())
 )

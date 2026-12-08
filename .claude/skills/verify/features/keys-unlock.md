@@ -1,6 +1,6 @@
 # Key unlock
 
-After Clerk sign-in, a user with a key bundle must type the master password before any signed-in route opens. The browser unwraps the vault key and keeps it in React state only. A reload, a sign-out and `VITE_AUTO_LOCK_SECONDS` seconds without input all drop it, and the app returns to `/unlock`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
+After Clerk sign-in, a user with a key bundle must type the master password before any signed-in route opens. The browser unwraps the vault key and keeps it in React state only. The same unwrap yields the key verifier, which goes straight into `PUT /keys/verifier` and is never stored. A reload, a sign-out and `VITE_AUTO_LOCK_SECONDS` seconds without input all drop it, and the app returns to `/unlock`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
 
 ## Sub-features
 
@@ -10,6 +10,8 @@ After Clerk sign-in, a user with a key bundle must type the master password befo
 - `keys-unlock-409`: a `POST /keys` that returns 409 (a bundle made in another tab) sends the user to `/unlock` with a note and no toast. The password typed at setup is not saved.
 - `keys-unlock-autolock`: after `VITE_AUTO_LOCK_SECONDS` of no input the screen reads "Vault locked", with a banner, and unlocking goes back to the route.
 - `keys-unlock-storage`: the vault key reaches no storage area.
+- `keys-unlock-verifier`: when `GET /keys` says `has_verifier: false`, a successful password unlock fires one `PUT /protected/keys/verifier` without waiting for it. A failed `PUT` neither blocks nor undoes the unlock, shows the server's message in the global toast, and the next unlock tries again. Once `has_verifier` is true no unlock sends it.
+- `keys-load-failed`: when `GET /keys` fails (not 404), the screen is the shared failed-load screen (hifi L-3) on `/setup`, `/unlock`, `/recover` and every route under `KeysRequired`, after the global toast (hifi L-4) closes.
 
 ## How to get to it (user POV)
 
@@ -50,6 +52,18 @@ Steps the journey runs:
 - **Deep link.** `ab open /profile` lands on `/unlock?next=%2Fprofile`, and unlocking ends on `/profile`.
 - **Sign-out.** Signing out and in again in one tab ends on `/unlock`.
 - **409.** B reaches step 3 and types the key. A second tab (`ab tab new`) finishes setup for B. Back in tab 1, Finish setup gets a `POST /protected/keys` 409, and the app shows `Unlock your vault` with the note, an empty `#modal-toasts`, and still one `user_keys` row for B. B unlocks with the master password.
+
+The verifier backfill and the failed-load screen run with `journeys/keys-verifier.sh`. Run it after `keys-setup.sh` on the same fresh database, because it needs A with a bundle that has a verifier and B with none. It sets A's `verifier_hash` to NULL, aborts `PUT /protected/keys/verifier` and unlocks (the dashboard opens and the hash stays NULL), then unlocks again (one `PUT`, 204, `has_verifier: true`, a 32-byte hash) and once more (no new `PUT`). With the API stopped it opens `/setup`, `/unlock`, `/recover` and `/` at 390x844, and per route checks the toast, then the screen, then the boxes, then Retry with the API back. Handles for the failed-load screen:
+
+| Handle   | Value                                                                                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Screen   | `Couldn't load your keys` as the `h1` (y 64 to 96), `Retry` (y 112 to 152, full width), `Sign out` (y 788 to 828, centred). `document.body.innerText` is exactly those three lines |
+| Buttons  | `find role button click --name Retry --exact`, `--name "Sign out" --exact`                                                                                                         |
+| Retry    | refetches `GET /keys`. The spinner shows while it runs, then the screen or this one again with a fresh toast                                                                       |
+| Sign out | the same handler as the unlock screen's, so `signout.sh` works from it and ends on the sign-in form                                                                                |
+| Toast    | `#modal-toasts` holds `Network Error` for the first 5 s                                                                                                                            |
+
+The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` (classes, size, colour, icon). A restarted API takes a few seconds to fetch Clerk's keys, so it warms the API with one call before it presses Retry. Without that a 401 from `GET /keys` also shows the failed-load screen.
 
 Idle lock needs a short limit, which is a second run:
 

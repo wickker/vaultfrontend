@@ -1,6 +1,6 @@
 # Key setup
 
-A signed-in user with no key bundle can't reach the dashboard. Every signed-in route sends them to `/setup`, where they pick a master password, save a recovery key, type the key back, and only then reach the dashboard. The browser builds the bundle and sends it with one `POST /protected/keys`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
+A signed-in user with no key bundle can't reach the dashboard. Every signed-in route sends them to `/setup`, where they pick a master password, save a recovery key, type the key back, and only then reach the dashboard. The browser builds the bundle and sends it with one `POST /protected/keys`, which carries the key verifier (HKDF of the vault key, base64), so `GET /keys` then reports `has_verifier: true`. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root).
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ A signed-in user with no key bundle can't reach the dashboard. Every signed-in r
 - `keys-setup-password`: step 1 of 3. Continue needs a zxcvbn-ts score of 3 or more and two matching fields.
 - `keys-setup-recovery-key`: step 2 of 3. Shows the key once, with Copy and Download .txt.
 - `keys-setup-confirm`: step 3 of 3. The retype must match, then `POST /protected/keys` returns 201 and the app goes to `/`.
+- `keys-setup-load-failed`: when `GET /keys` fails (not 404), `/setup` shows the failed-load screen instead of the spinner (hifi L-3): `h1` `Couldn't load your keys`, buttons `Retry` and `Sign out`, nothing else. Retry refetches. The full handle table is in `keys-unlock.md`.
 
 ## How to get to it (user POV)
 
@@ -46,7 +47,7 @@ Steps the journey runs:
 - **Key shown.** Continue on step 2 stays disabled until the box is ticked.
 - **Wrong retype.** Changing the first character gives the "That doesn't match" alert, no `POST /protected/keys`, and no `user_keys` row.
 - **Finish.** After Back (same key), the key typed in lowercase without dashes opens the dashboard with no unlock prompt. `user_keys` has one row for A (version 1, 16-byte salt, two 60-byte copies), a reload shows `/unlock`, `/setup` ends on `/unlock`, and `unlock.sh` opens the dashboard.
-- **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form.
+- **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields and `verifier`. `verifier` matches `^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$`, `GET /keys` reports `has_verifier: true` with no hash field, and the DB's `verifier_hash` is the SHA-256 of the value sent. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form.
 
 To finish setup for any journey that needs a user on the dashboard, run `scripts/signin.sh <a|b>`. It runs `scripts/setup.sh` when the user lands on `/setup` and `scripts/unlock.sh` when the user lands on `/unlock`. `setup.sh` types a throwaway master password (`VERIFY_THROWAWAY_MASTER_PASSWORD` in `lib.sh`) and saves the recovery key to `.verify/state/recovery-<user>.txt`.
 
@@ -56,5 +57,5 @@ To finish setup for any journey that needs a user on the dashboard, run `scripts
 - `crypto.sh` also needs a user with no bundle, so run it and `keys-setup.sh` on separate fresh databases.
 - Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which the journey's reload and `/setup` steps now unlock through.
 - A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `keys-unlock.md` drives it.
-- If `GET /keys` fails (not 404), every signed-in route shows a spinner and a toast. `doctor.sh` tells you whether the API is up.
+- If `GET /keys` fails (not 404), `/setup` shows the global error toast, then the failed-load screen with Retry and Sign out (`keys-unlock.md`). `doctor.sh` tells you whether the API is up.
 - `Copy` and `Download .txt` aren't driven. Their effects are the clipboard and a file download.

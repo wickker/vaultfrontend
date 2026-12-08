@@ -136,7 +136,11 @@ for pair in "master password:$PW" "recovery key:$KEY" "recovery key without dash
 done
 body="$(jq -r '.log.entries[] | select(.request.method == "POST" and (.request.url | endswith("/protected/keys"))) | .request.postData.text' "$HAR")"
 log "[body] POST /protected/keys has fields: $(jq -r 'keys | join(", ")' <<<"$body")"
-check "body is exactly the bundle fields" '[[ "$(jq -r "keys | join(\",\")" <<<"$body")" == "kdf_params,kdf_salt,version,wrapped_key_password,wrapped_key_recovery" ]]'
+check "body is exactly the bundle fields and the verifier" '[[ "$(jq -r "keys | join(\",\")" <<<"$body")" == "kdf_params,kdf_salt,verifier,version,wrapped_key_password,wrapped_key_recovery" ]]'
+VER="$(jq -r .verifier <<<"$body")"
+check "the verifier matches the API pattern (32 bytes, standard padded base64)" '[[ "$VER" =~ ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$ ]]'
+check "GET /keys reports has_verifier true and no hash field" '[[ "$(vault api.sh a good GET /keys | cut -d" " -f2- | jq -c "[.has_verifier, (keys | map(select(test(\"verifier\"))) | join(\",\"))]")" == "[true,\"has_verifier\"]" ]]'
+check "DB: verifier_hash is the 32-byte SHA-256 of the verifier sent" '[[ "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select encode(verifier_hash, \$\$hex\$\$) from user_keys")" == "$(printf %s "$VER" | base64 -d | shasum -a 256 | cut -d" " -f1)" ]]'
 
 "$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"

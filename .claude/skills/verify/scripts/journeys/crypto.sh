@@ -11,13 +11,13 @@ cd "$REPO"
 
 log "== wire check as user A"
 npx vite-node "$(dirname "$0")/../crypto/wire.ts" gen 2>&1 | { grep -v '🍀' || true; }
-sent="$(cat "$W/bundle.json")"
+sent="$(jq -c --rawfile v "$W/verifier.txt" '. + {verifier: $v}' "$W/bundle.json")"
 log "POST: $(vault api.sh a good POST /keys "$sent")"
 got="$(vault api.sh a good GET /keys)"; log "GET:  $got"
 [[ "${got%% *}" == 200 ]] || { log "== result: FAIL (GET status)"; exit 1; }
-sed 's/^[0-9]* //' <<<"$got" > "$W/get.json"
+sed 's/^[0-9]* //' <<<"$got" | jq -c 'select(.has_verifier == true) | del(.has_verifier)' > "$W/get.json"
 python3 -c "import json,sys;sys.exit(0 if json.load(open('$W/bundle.json'))==json.load(open('$W/get.json')) else 1)" \
-  && log "GET equals sent bundle" || { log "== result: FAIL (GET differs)"; exit 1; }
+  && log "GET equals the sent bundle and reports has_verifier true" || { log "== result: FAIL (GET differs)"; exit 1; }
 npx vite-node "$(dirname "$0")/../crypto/wire.ts" check 2>&1 | { grep -v '🍀' || true; } | tee -a "$OUT"
 
 log "== unwrap time in the browser, memory_kib=$MEM"
