@@ -6,10 +6,12 @@ import { Navigate } from 'react-router'
 import ConfirmStep from './ConfirmStep'
 import PasswordStep from './PasswordStep'
 import RecoveryKeyStep from './RecoveryKeyStep'
+import { KeysLoadFailed } from '@/components/commons'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import {
   KeyBundle,
+  KeyVerifier,
   RecoveryKey,
   VaultKey,
   createKeyBundle,
@@ -22,6 +24,7 @@ type Created = {
   bundle: KeyBundle
   recoveryKey: RecoveryKey
   vaultKey: VaultKey
+  verifier: KeyVerifier
 }
 
 type Step = 'password' | 'show' | 'confirm'
@@ -49,6 +52,7 @@ const Setup = () => {
       />
     )
   }
+  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
   if (!keys.isSuccess) {
     return (
       <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>
@@ -81,13 +85,17 @@ const Setup = () => {
       isSaving={createKeys.isPending}
       onBack={() => setStep('show')}
       onFinish={() =>
-        createKeys.mutate(created.bundle, {
-          onSuccess: () => unlock(created.vaultKey),
-          onError: (err) => {
-            if (axios.isAxiosError(err) && err.response?.status === 409) return
-            toast.error("Couldn't save your keys. Try again.")
-          },
-        })
+        createKeys.mutate(
+          { ...created.bundle, verifier: created.verifier },
+          {
+            onSuccess: () => unlock(created.vaultKey),
+            onError: (err) => {
+              if (axios.isAxiosError(err) && err.response?.status === 409)
+                return
+              toast.error("Couldn't save your keys. Try again.")
+            },
+          }
+        )
       }
     />
   )

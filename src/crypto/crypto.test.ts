@@ -6,7 +6,6 @@ import {
   FieldContext,
   KeyBundle,
   VaultCryptoError,
-  changePassword,
   createKeyBundle,
   decryptField,
   encryptField,
@@ -128,7 +127,7 @@ describe('key bundle', () => {
   it('round trips through the password and the recovery key', async () => {
     const { bundle, vaultKey, recoveryKey } = await createKeyBundle('pw', FAST)
     const ct = await encryptField(vaultKey, 'secret', context)
-    for (const key of [
+    for (const { vaultKey: key } of [
       await unwrapWithPassword(bundle, 'pw'),
       await unwrapWithRecoveryKey(bundle, recoveryKey),
     ]) {
@@ -168,22 +167,6 @@ describe('key bundle', () => {
     ).rejects.toMatchObject({ code: 'unsupported' })
   })
 
-  it('changes the password with a new salt and keeps the same vault key', async () => {
-    const { bundle, vaultKey } = await createKeyBundle('old', FAST)
-    const { passwordCopy } = await changePassword(bundle, 'old', 'new', FAST)
-    expect(passwordCopy.kdf_salt).not.toBe(bundle.kdf_salt)
-    const next = { ...bundle, ...passwordCopy }
-    const ct = await encryptField(vaultKey, 'x', context)
-    const key = await unwrapWithPassword(next, 'new')
-    expect(await decryptField(key, ct, context)).toBe('x')
-    await expect(unwrapWithPassword(next, 'old')).rejects.toBeInstanceOf(
-      VaultCryptoError
-    )
-    await expect(
-      changePassword(bundle, 'wrong', 'new', FAST)
-    ).rejects.toBeInstanceOf(VaultCryptoError)
-  })
-
   it('resets the password with the recovery key', async () => {
     const { bundle, vaultKey, recoveryKey } = await createKeyBundle('old', FAST)
     const { passwordCopy } = await resetPasswordWithRecoveryKey(
@@ -193,12 +176,47 @@ describe('key bundle', () => {
       FAST
     )
     expect(passwordCopy.kdf_salt).not.toBe(bundle.kdf_salt)
-    const key = await unwrapWithPassword(
+    const { vaultKey: key } = await unwrapWithPassword(
       { ...bundle, ...passwordCopy },
       'fresh'
     )
     const ct = await encryptField(vaultKey, 'x', context)
     expect(await decryptField(key, ct, context)).toBe('x')
+  })
+
+  it('gives the same verifier for the same vault key however it is reached', async () => {
+    const created = await createKeyBundle('pw', FAST)
+    const reset = await resetPasswordWithRecoveryKey(
+      created.bundle,
+      created.recoveryKey,
+      'fresh',
+      FAST
+    )
+    const reached = [
+      (await unwrapWithPassword(created.bundle, 'pw')).verifier,
+      (await unwrapWithRecoveryKey(created.bundle, created.recoveryKey))
+        .verifier,
+      reset.verifier,
+      (
+        await unwrapWithPassword(
+          { ...created.bundle, ...reset.passwordCopy },
+          'fresh'
+        )
+      ).verifier,
+    ]
+    for (const verifier of reached) expect(verifier).toBe(created.verifier)
+  })
+
+  it('gives a different verifier for a different vault key', async () => {
+    const a = await createKeyBundle('pw', FAST)
+    const b = await createKeyBundle('pw', FAST)
+    expect(a.verifier).not.toBe(b.verifier)
+  })
+
+  it('gives a verifier the API accepts', async () => {
+    const { verifier } = await createKeyBundle('pw', FAST)
+    expect(verifier).toMatch(/^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/)
+    expect(b64Bytes(verifier)).toHaveLength(32)
   })
 
   it('uses a new salt and a new vault key every time', async () => {

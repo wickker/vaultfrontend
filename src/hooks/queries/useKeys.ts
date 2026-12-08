@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/clerk-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
-import { KeyBundle } from '@/crypto'
+import { StoredKeyBundle } from '@/@types/keys'
 import useAxiosConfig from '@/hooks/useAxiosConfig'
 import vaultApi from '@/services'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
@@ -25,7 +25,7 @@ const useKeys = () => {
     useMutation({
       mutationFn: vaultApi.createKeys(initConfig()),
       meta: { silent: true },
-      onSuccess: (bundle: KeyBundle) => {
+      onSuccess: (bundle: StoredKeyBundle) => {
         queryClient.setQueryData(queryKey, bundle)
       },
       onError: (err) => {
@@ -38,12 +38,27 @@ const useKeys = () => {
     useMutation({
       mutationFn: vaultApi.updatePassword(initConfig()),
       meta: { silent: true },
-      onSuccess: (bundle: KeyBundle) => {
+      onSuccess: (bundle: StoredKeyBundle) => {
         queryClient.setQueryData(queryKey, bundle)
       },
     })
 
-  return { useCreateKeysMutation, useGetKeysQuery, useUpdatePasswordMutation }
+  const useSetVerifierMutation = () =>
+    useMutation({
+      mutationFn: vaultApi.setKeyVerifier(initConfig()),
+      onSuccess: () => {
+        queryClient.setQueryData<StoredKeyBundle | null>(queryKey, (bundle) =>
+          bundle ? { ...bundle, has_verifier: true } : bundle
+        )
+      },
+    })
+
+  return {
+    useCreateKeysMutation,
+    useGetKeysQuery,
+    useSetVerifierMutation,
+    useUpdatePasswordMutation,
+  }
 }
 
 export default useKeys

@@ -1,5 +1,4 @@
 export {
-  changePassword,
   createKeyBundle,
   resetPasswordWithRecoveryKey,
   unwrapWithPassword,
@@ -17,6 +16,7 @@ export { VaultCryptoError } from './types'
 export type {
   KdfParams,
   KeyBundle,
+  KeyVerifier,
   PasswordKeyCopy,
   RecoveryKey,
   VaultKey,
