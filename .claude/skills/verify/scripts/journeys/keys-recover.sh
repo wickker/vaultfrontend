@@ -79,7 +79,7 @@ waitfor_text "$REC"; settle
 check "the record shows on the item page" 'body_text | grep -qF "$REC"'
 check "DB: A's item and record are version 2 and hold no plaintext" '[[ "$(db "select count(*) from items where clerk_user_id='"'$UA'"' and enc_version=2")" == 1 && "$(db "select count(*) from records where enc_version=2 and value = '"'$REC'"'")" == 0 && "$(db "select count(*) from records where enc_version=2")" == 1 ]]'
 shot a-01-record-before >/dev/null
-SALT0="$(bundle_hex kdf_salt)"; PWCOPY0="$(bundle_hex wrapped_key_password)"; RECCOPY0="$(bundle_hex wrapped_key_recovery)"; ROWS0="$(rows_digest)"
+SALT0="$(bundle_hex kdf_salt)"; PWCOPY0="$(bundle_hex wrapped_key_password)"; RECCOPY0="$(bundle_hex wrapped_key_recovery)"; ROWS0="$(rows_digest)"; VH0="$(db "select encode(verifier_hash, 'hex') from user_keys")"
 log "before: kdf_salt=$SALT0 pw_copy=$PWCOPY0 recovery_copy=$RECCOPY0 rows=$ROWS0"
 cat > "$STATE/manifest-recover.json" <<JSON
 {"categories":[{"name":"Default","color":"#F4C578"}],"items":[{"name":"$ITEM","category":"Default","records":[{"name":"Username","value":"$REC"}]}]}
@@ -158,6 +158,8 @@ SALT1="$(bundle_hex kdf_salt)"; PWCOPY1="$(bundle_hex wrapped_key_password)"; RE
 log "after:  kdf_salt=$SALT1 pw_copy=$PWCOPY1 recovery_copy=$RECCOPY1 rows=$ROWS1"
 check "kdf_salt differs and is 16 bytes" '[[ "$SALT1" != "$SALT0" && ${#SALT1} == 32 ]]'
 check "wrapped_key_password differs" '[[ -n "$PWCOPY1" && "$PWCOPY1" != "$PWCOPY0" ]]'
+VH1="$(db "select encode(verifier_hash, 'hex') from user_keys")"
+check "verifier_hash is set and the same after recovery (same vault key)" '[[ ${#VH1} == 64 && "$VH1" == "$VH0" ]]'
 check "wrapped_key_recovery is byte-identical" '[[ -n "$RECCOPY1" && "$RECCOPY1" == "$RECCOPY0" ]]'
 check "item and record rows are byte-identical (no re-encryption)" '[[ "$ROWS1" == "$ROWS0" ]]'
 
@@ -198,7 +200,7 @@ nput="$(jq '[.log.entries[] | select(.request.method == "PUT" and (.request.url 
 log "  HAR: ${#NEEDLES[@]} needles (key with and without dashes, lowercase, both passwords, the mismatch typo) over $(jq '.log.entries | length' "$HAR") entries, console and storage; $nput PUT /protected/keys/password"
 check "no needle in the HAR, console, URL or storage" '[[ $leak == 0 ]]'
 check "the HAR holds one PUT /protected/keys/password" '[[ "$nput" == 1 ]]'
-check "its body has exactly kdf_params, kdf_salt, wrapped_key_password" '[[ "$(jq -r "[.log.entries[] | select(.request.method == \"PUT\" and (.request.url | test(\"/protected/keys/password\"))) | .request.postData.text | fromjson | keys | join(\",\")] | .[0]" "$HAR")" == "kdf_params,kdf_salt,wrapped_key_password" ]]'
+check "its body has exactly kdf_params, kdf_salt, verifier, wrapped_key_password" '[[ "$(jq -r "[.log.entries[] | select(.request.method == \"PUT\" and (.request.url | test(\"/protected/keys/password\"))) | .request.postData.text | fromjson | keys | join(\",\")] | .[0]" "$HAR")" == "kdf_params,kdf_salt,verifier,wrapped_key_password" ]]'
 
 to_dashboard
 "$S/signout.sh" >/dev/null

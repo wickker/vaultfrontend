@@ -1,6 +1,7 @@
 import { PropsWithChildren } from 'react'
 import { RiLoader4Line } from 'react-icons/ri'
 import { Location, Navigate, useLocation } from 'react-router'
+import KeysLoadFailed from '../KeysLoadFailed'
 import EnsureDefaultCategory from './EnsureDefaultCategory'
 import { AppLocation } from '@/@types/commons'
 import MigrationGate from '@/components/Keys/Migration/MigrationGate'
@@ -18,6 +19,8 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
   if (keys.isSuccess && keys.data === null) {
     return <Navigate to={Route.SETUP} replace />
   }
+
+  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
 
   if (!keys.isSuccess) {
     return (

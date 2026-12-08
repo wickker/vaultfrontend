@@ -4,6 +4,8 @@ type Brand<T, B extends string> = T & { readonly [brand]: B }
 
 export type VaultKey = Brand<CryptoKey, 'VaultKey'>
 
+export type KeyVerifier = Brand<string, 'KeyVerifier'>
+
 export type RecoveryKey = Brand<Uint8Array, 'RecoveryKey'>
 
 export type KdfParams = {

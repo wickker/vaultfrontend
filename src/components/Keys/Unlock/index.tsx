@@ -10,7 +10,7 @@ import {
 } from 'react-router'
 import { recoverPath, safeNext } from './next'
 import { AppLocation } from '@/@types/commons'
-import { Button, FormItem, Input } from '@/components/commons'
+import { Button, FormItem, Input, KeysLoadFailed } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import { AUTO_LOCK_SECONDS } from '@/contexts/useVaultKeyContext/config'
@@ -32,8 +32,9 @@ const Unlock = () => {
   const { signOut } = useClerk()
   const { toast } = useToastContext()
   const { vaultKey, lockedByIdle, unlock } = useVaultKeyContext()
-  const { useGetKeysQuery } = useKeys()
+  const { useGetKeysQuery, useSetVerifierMutation } = useKeys()
   const keys = useGetKeysQuery()
+  const setVerifier = useSetVerifierMutation()
   const navigate = useNavigate()
   const location: Location<AppLocation | undefined> = useLocation()
   const [params] = useSearchParams()
@@ -44,6 +45,7 @@ const Unlock = () => {
   const next = safeNext(params.get('next'))
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
+  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
   if (!keys.isSuccess) return <Spinner />
   if (keys.data === null) return <Navigate to={Route.SETUP} replace />
   if (vaultKey) return <Navigate to={next} replace />
@@ -56,7 +58,12 @@ const Unlock = () => {
     setIsBusy(true)
     setError(undefined)
     try {
-      unlock(await unwrapWithPassword(bundle, password))
+      const { vaultKey: unlocked, verifier } = await unwrapWithPassword(
+        bundle,
+        password
+      )
+      if (!bundle.has_verifier) setVerifier.mutate({ verifier })
+      unlock(unlocked)
     } catch (err) {
       if (err instanceof VaultCryptoError && err.code === 'wrong-key') {
         setError('Wrong master password.')

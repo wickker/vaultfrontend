@@ -14,6 +14,7 @@ import {
 import {
   KdfParams,
   KeyBundle,
+  KeyVerifier,
   PasswordKeyCopy,
   RecoveryKey,
   VaultCryptoError,
@@ -21,6 +22,7 @@ import {
 } from './types'
 
 const PASSWORD_AD = utf8('vault-key-v1:password')
+const VERIFIER_INFO = utf8('vault-key-v1:verifier')
 const VAULT_KEY_BYTES = 32
 const WRAPPED_BYTES = 12 + VAULT_KEY_BYTES + 16
 
@@ -82,12 +84,34 @@ const unwrapRawWithRecoveryKey = async (
   return open(wrappingKey, wrapped, RECOVERY_AD)
 }
 
+const deriveVerifier = async (raw: Uint8Array): Promise<KeyVerifier> => {
+  const material = await crypto.subtle.importKey('raw', raw, 'HKDF', false, [
+    'deriveBits',
+  ])
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: 'HKDF',
+      hash: 'SHA-256',
+      salt: new Uint8Array(0),
+      info: VERIFIER_INFO,
+    },
+    material,
+    256
+  )
+  return toBase64(new Uint8Array(bits)) as KeyVerifier
+}
+
+type Unwrapped = { vaultKey: VaultKey; verifier: KeyVerifier }
+
 const finish = async <T>(
   raw: Uint8Array,
-  build: (vaultKey: VaultKey) => Promise<T> | T
+  build: (unwrapped: Unwrapped) => Promise<T> | T
 ): Promise<T> => {
   try {
-    return await build(await importVaultKey(raw))
+    return await build({
+      vaultKey: await importVaultKey(raw),
+      verifier: await deriveVerifier(raw),
+    })
   } finally {
     raw.fill(0)
   }
@@ -100,6 +124,7 @@ export const createKeyBundle = async (
   bundle: KeyBundle
   vaultKey: VaultKey
   recoveryKey: RecoveryKey
+  verifier: KeyVerifier
 }> => {
   const raw = randomBytes(VAULT_KEY_BYTES)
   const recoveryKey = generateRecoveryKey()
@@ -112,10 +137,10 @@ export const createKeyBundle = async (
       ...passwordCopy,
       wrapped_key_recovery: toBase64(wrappedRecovery),
     }
-    return await finish(raw, async (vaultKey) => ({
+    return await finish(raw, (unwrapped) => ({
       bundle,
-      vaultKey,
       recoveryKey,
+      ...unwrapped,
     }))
   } finally {
     raw.fill(0)
@@ -125,37 +150,30 @@ export const createKeyBundle = async (
 export const unwrapWithPassword = async (
   bundle: KeyBundle,
   password: string
-): Promise<VaultKey> =>
-  finish(await unwrapRawWithPassword(bundle, password), (key) => key)
+): Promise<Unwrapped> =>
+  finish(
+    await unwrapRawWithPassword(bundle, password),
+    (unwrapped) => unwrapped
+  )
 
 export const unwrapWithRecoveryKey = async (
   bundle: KeyBundle,
   recoveryKey: RecoveryKey
-): Promise<VaultKey> =>
-  finish(await unwrapRawWithRecoveryKey(bundle, recoveryKey), (key) => key)
-
-export const changePassword = async (
-  bundle: KeyBundle,
-  oldPassword: string,
-  newPassword: string,
-  params: KdfParams = DEFAULT_KDF_PARAMS
-): Promise<{ passwordCopy: PasswordKeyCopy; vaultKey: VaultKey }> => {
-  const raw = await unwrapRawWithPassword(bundle, oldPassword)
-  return finish(raw, async (vaultKey) => ({
-    passwordCopy: await wrapWithPassword(raw, newPassword, params),
-    vaultKey,
-  }))
-}
+): Promise<Unwrapped> =>
+  finish(
+    await unwrapRawWithRecoveryKey(bundle, recoveryKey),
+    (unwrapped) => unwrapped
+  )
 
 export const resetPasswordWithRecoveryKey = async (
   bundle: KeyBundle,
   recoveryKey: RecoveryKey,
   newPassword: string,
   params: KdfParams = DEFAULT_KDF_PARAMS
-): Promise<{ passwordCopy: PasswordKeyCopy; vaultKey: VaultKey }> => {
+): Promise<Unwrapped & { passwordCopy: PasswordKeyCopy }> => {
   const raw = await unwrapRawWithRecoveryKey(bundle, recoveryKey)
-  return finish(raw, async (vaultKey) => ({
+  return finish(raw, async (unwrapped) => ({
     passwordCopy: await wrapWithPassword(raw, newPassword, params),
-    vaultKey,
+    ...unwrapped,
   }))
 }

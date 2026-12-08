@@ -42,7 +42,7 @@ const userId = new RegExp(`${user}=(\\S+)`).exec(
   execFileSync(tokenSh, ['ensure-users']).toString()
 )![1]
 const bundle = await call('/keys')
-const key = process.env.UNWRAP_PASSWORD
+const { vaultKey: key } = process.env.UNWRAP_PASSWORD
   ? await unwrapWithPassword(bundle, process.env.UNWRAP_PASSWORD)
   : await unwrapWithRecoveryKey(
       bundle,

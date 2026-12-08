@@ -4,6 +4,8 @@ import { WireItem, WireItemRequest } from '@/@types/items'
 import {
   CreateKeysRequest,
   KeyBundleSchema,
+  SetKeyVerifierRequest,
+  StoredKeyBundle,
   UpdatePasswordRequest,
 } from '@/@types/keys'
 import { MigrationStatus, MigrationStatusSchema } from '@/@types/migration'
@@ -14,7 +16,6 @@ import {
   WireRecordsByItem,
 } from '@/@types/records'
 import Config from '@/configs'
-import type { KeyBundle } from '@/crypto'
 
 const vaultApi = axios.create({
   baseURL: `${Config.VITE_BE_BASE_URL}/protected`,
@@ -35,7 +36,7 @@ const getItems =
 
 const getKeys =
   (config: Promise<AxiosRequestConfig>) =>
-  async (): Promise<KeyBundle | null> => {
+  async (): Promise<StoredKeyBundle | null> => {
     try {
       const res = await vaultApi.get('/keys', await config)
       return KeyBundleSchema.parse(res.data)
@@ -69,7 +70,7 @@ const createItem =
 
 const createKeys =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: CreateKeysRequest): Promise<KeyBundle> =>
+  async (request: CreateKeysRequest): Promise<StoredKeyBundle> =>
     vaultApi
       .post('/keys', request, await config)
       .then((res) => KeyBundleSchema.parse(res.data))
@@ -82,10 +83,16 @@ const createRecord =
 // PUT
 const updatePassword =
   (config: Promise<AxiosRequestConfig>) =>
-  async (request: UpdatePasswordRequest): Promise<KeyBundle> =>
+  async (request: UpdatePasswordRequest): Promise<StoredKeyBundle> =>
     vaultApi
       .put('/keys/password', request, await config)
       .then((res) => KeyBundleSchema.parse(res.data))
+
+const setKeyVerifier =
+  (config: Promise<AxiosRequestConfig>) =>
+  async (request: SetKeyVerifierRequest): Promise<void> => {
+    await vaultApi.put('/keys/verifier', request, await config)
+  }
 
 const updateCategory =
   (config: Promise<AxiosRequestConfig>) =>
@@ -163,6 +170,7 @@ export default {
   getKeys,
   getMigrationStatus,
   getRecordsByItem,
+  setKeyVerifier,
   updateCategory,
   updateItem,
   updatePassword,

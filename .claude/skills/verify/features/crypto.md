@@ -1,10 +1,10 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and the migration use it. `changePassword` has no caller outside tests yet. This file's proof is a run against the API and a timing in the browser.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and the migration use it. This file's proof is a run against the API and a timing in the browser.
 
 ## Sub-features
 
-- `crypto-bundle`: create a bundle, unwrap it with the master password or the recovery key, and change or reset the password copy.
+- `crypto-bundle`: create a bundle, unwrap it with the master password or the recovery key, and reset the password copy with the recovery key. Each also returns the key verifier, base64 of HKDF-SHA256 over the raw vault key (empty salt, info `vault-key-v1:verifier`), derived before the raw bytes are zeroed. The vault key and recovery key give the same verifier, and `yarn vitest run` checks that.
 - `crypto-field`: encrypt and decrypt a field, bound to the user, table, row, field and version (`serializeFieldContext` documents the bytes).
 
 ## How to get to it (user POV)

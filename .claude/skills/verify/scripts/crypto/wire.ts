@@ -17,10 +17,11 @@ const ctx = {
   encVersion: 2,
 } as const
 if (process.argv[2] === 'gen') {
-  const { bundle, vaultKey, recoveryKey } = await createKeyBundle(
+  const { bundle, vaultKey, recoveryKey, verifier } = await createKeyBundle(
     'wire-check-password'
   )
   writeFileSync(`${dir}/bundle.json`, JSON.stringify(bundle))
+  writeFileSync(`${dir}/verifier.txt`, verifier)
   writeFileSync(`${dir}/recovery.txt`, formatRecoveryKey(recoveryKey))
   writeFileSync(
     `${dir}/ct.txt`,
@@ -29,8 +30,8 @@ if (process.argv[2] === 'gen') {
 } else {
   const got = JSON.parse(readFileSync(`${dir}/get.json`, 'utf8'))
   const ct = readFileSync(`${dir}/ct.txt`, 'utf8')
-  const a = await unwrapWithPassword(got, 'wire-check-password')
-  const b = await unwrapWithRecoveryKey(
+  const { vaultKey: a } = await unwrapWithPassword(got, 'wire-check-password')
+  const { vaultKey: b } = await unwrapWithRecoveryKey(
     got,
     parseRecoveryKey(readFileSync(`${dir}/recovery.txt`, 'utf8'))
   )

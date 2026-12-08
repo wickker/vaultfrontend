@@ -5,6 +5,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import KeyStep from './KeyStep'
 import NewPasswordStep from './NewPasswordStep'
 import { openRecoveryKey } from './recoveryKey'
+import { KeysLoadFailed } from '@/components/commons'
 import { safeNext, unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { RecoveryKey, resetPasswordWithRecoveryKey } from '@/crypto'
@@ -24,6 +25,7 @@ const Recover = () => {
   const backToUnlock = () => navigate(unlockPath(next))
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
+  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
   if (!keys.isSuccess) {
     return (
       <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>
@@ -53,9 +55,12 @@ const Recover = () => {
     <NewPasswordStep
       onBack={() => setRecoveryKey(undefined)}
       onSubmit={async (password) => {
-        const { passwordCopy, vaultKey: recovered } =
-          await resetPasswordWithRecoveryKey(bundle, recoveryKey, password)
-        await updatePassword.mutateAsync(passwordCopy)
+        const {
+          passwordCopy,
+          vaultKey: recovered,
+          verifier,
+        } = await resetPasswordWithRecoveryKey(bundle, recoveryKey, password)
+        await updatePassword.mutateAsync({ ...passwordCopy, verifier })
         unlock(recovered)
       }}
     />

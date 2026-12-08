@@ -99,9 +99,7 @@ const App = () => {
   const [client] = useState(() => {
     const handleError = (err: AxiosError<AppError> | Error) => {
       if ('response' in err) {
-        toastRef.current.error(
-          err.response?.data?.message || JSON.stringify(err)
-        )
+        toastRef.current.error(err.response?.data?.message || err.message)
         return
       }
       toastRef.current.error(err.message || JSON.stringify(err))
