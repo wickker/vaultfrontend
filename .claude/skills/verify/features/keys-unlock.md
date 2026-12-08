@@ -11,7 +11,7 @@ After Clerk sign-in, a user with a key bundle must type the master password befo
 - `keys-unlock-autolock`: after `VITE_AUTO_LOCK_SECONDS` of no input the screen reads "Vault locked", with a banner, and unlocking goes back to the route.
 - `keys-unlock-storage`: the vault key reaches no storage area.
 - `keys-unlock-verifier`: when `GET /keys` says `has_verifier: false`, a successful password unlock fires one `PUT /protected/keys/verifier` without waiting for it. A failed `PUT` neither blocks nor undoes the unlock, shows the server's message in the global toast, and the next unlock tries again. Once `has_verifier` is true no unlock sends it.
-- `keys-load-failed`: when `GET /keys` fails (not 404), the screen is the shared failed-load screen (hifi L-3) on `/setup`, `/unlock`, `/recover` and every route under `KeysRequired`, after the global toast (hifi L-4) closes.
+- `keys-load-failed`: when `GET /keys` fails (not 404), the screen is the shared failed-load screen (hifi L-3) on `/setup`, `/unlock`, `/recover` and every route under `KeysRequired`, shown at once, with the global toast over it for the first 5 seconds (hifi L-4).
 
 ## How to get to it (user POV)
 
@@ -60,7 +60,7 @@ The verifier backfill and the failed-load screen run with `journeys/keys-verifie
 | Screen   | `Couldn't load your keys` as the `h1` (y 64 to 96), `Retry` (y 112 to 152, full width), `Sign out` (y 788 to 828, centred). `document.body.innerText` is exactly those three lines |
 | Buttons  | `find role button click --name Retry --exact`, `--name "Sign out" --exact`                                                                                                         |
 | Retry    | refetches `GET /keys`. The spinner shows while it runs, then the screen or this one again with a fresh toast                                                                       |
-| Sign out | the same handler as the unlock screen's, so `signout.sh` works from it and ends on the sign-in form                                                                                |
+| Sign out | the same handler as the unlock screen's, but `signout.sh` uses it only on `/setup` and `/unlock`. On `/` click `Sign out` directly                                                                                |
 | Toast    | `#modal-toasts` holds `Network Error` for the first 5 s                                                                                                                            |
 
 The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` (classes, size, colour, icon). A restarted API takes a few seconds to fetch Clerk's keys, so it warms the API with one call before it presses Retry. Without that a 401 from `GET /keys` also shows the failed-load screen.

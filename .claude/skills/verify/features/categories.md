@@ -1,11 +1,11 @@
 # Categories
 
-Users group items into coloured categories. Every user owns a real "Default" category, created in the browser when key setup finishes. The Categories page lists it with the user's own categories. Users add, rename, recolour and delete them, and the dashboard's filter chip and item badges use them.
+Users group items into coloured categories. Every user owns a real "Default" category, created in the browser by `EnsureDefaultCategory` the first time an unlocked user with no live category opens a signed-in route, which is just after setup. The Categories page lists it with the user's own categories. Users add, rename, recolour and delete them, and the dashboard's filter chip and item badges use them.
 
 ## Sub-features
 
 - `categories-list` lists the user's categories, which include their own "Default".
-- `categories-default` creates one real "Default" (yellow, version 2) for a user who has no live category, at setup and on any later load. See "Default category" below.
+- `categories-default` creates one real "Default" (yellow, version 2) for a user who has no live category, just after setup and on any later load. See "Default category" below.
 - `categories-add` adds a category through `+` and the Add Category modal (Name, Color).
 - `categories-edit` and `categories-delete` work through the Update Category modal.
 - `categories-on-dashboard` puts a new category in the dashboard's category chip and item modal select.

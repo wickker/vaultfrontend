@@ -22,7 +22,7 @@ Preconditions:
 
 - Signed in as A with at least one item (add one per `items.md`). You are on that item's page.
 
-- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`). Expect `POST /protected/records 201`, and the record tile shows.
+- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`). Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
 - **Stored encrypted.** Run `docker exec vault-verify-pg psql -U vault -d vault -tAc "select enc_version, name, value from records order by id desc limit 1"`. `enc_version` is 2, and neither the record type nor the value equals what you typed.
 - **Read-back.** Run `ab reload`, then `scripts/unlock.sh <a|b>`. The record still shows its value.
 - **Other user.** Sign out, sign in as B, and open the same `/items/<base64 id>` URL. B must see no records and no secret value. Check `ab network requests --filter /protected/records` for a non-2xx response.
@@ -39,5 +39,5 @@ Preconditions:
 
 - Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock, migration of the seeded version 1 rows. Delete and the other-user view for records are mapped from source and unproven here (`journeys/cross-user.sh` covers items).
 - The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1.
-- The API rejects B with 500 (not 404) today, according to vault's known baseline. The frontend then shows a global error toast. That is expected until vault's ownership PR lands.
+- The API answers B with `404 {"message":"not found"}` for A's item (checked on 2026-12-08 with `api.sh b good GET "/records?itemId=<A's item>"`). The frontend shows a global error toast.
 - Clipboard copy needs page focus in headless mode. Use `ab clipboard read` to check the copied text.

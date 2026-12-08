@@ -1,6 +1,6 @@
 # Migration
 
-After a user unlocks, the browser re-encrypts every version 1 category, item and record (the server encrypted them) as version 2 (the browser does), one row at a time. The user sees `/migrate` with a progress bar. Closing the tab loses nothing, and the next unlock picks up the rows that are still version 1. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root), frame M-a.
+After a user unlocks, the browser re-encrypts every version 1 category, item and record (stored as plaintext now that the server no longer encrypts) as version 2 (the browser does), one row at a time. The user sees `/migrate` with a progress bar. Closing the tab loses nothing, and the next unlock picks up the rows that are still version 1. The spec for every handle below is the hifis frames in `../../../Wiki/Personal/Projects/Vault/security-redesign-hifis.html` (from the repo root), frame M-a.
 
 ## Sub-features
 
@@ -14,7 +14,7 @@ After a user unlocks, the browser re-encrypts every version 1 category, item and
 
 ## How to get to it (user POV)
 
-- Have version 1 rows, then sign in and unlock. Rows only exist as version 1 for a user who wrote them before setup, because the API refuses version 1 writes once the user has keys.
+- Have version 1 rows, then sign in and unlock. Version 1 rows exist only for data written before the redesign. The API now refuses every version 1 write, so the journey inserts them with `psql`.
 - A user with no version 1 rows never sees `/migrate`.
 
 ## Driving it with agent-browser
@@ -22,7 +22,7 @@ After a user unlocks, the browser re-encrypts every version 1 category, item and
 Preconditions:
 
 - `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and the test user has no `user_keys` row and no categories.
-- The version 1 rows are seeded before setup, with `../vault/.claude/skills/verify/scripts/api.sh <a|b> good POST ...`. `signin.sh <user> --no-setup` stops on `/setup`, the journey seeds, and `setup.sh <user> --no-wait` finishes setup without waiting for the dashboard, so the run can be watched.
+- The version 1 rows are seeded before setup, with `psql` (`insert into <table> (...) values (...) returning id`, `enc_version` 1), because `api.sh` POSTs get 409. `signin.sh <user> --no-setup` stops on `/setup`, the journey seeds, and `setup.sh <user> --no-wait` finishes setup without waiting for the dashboard, so the run can be watched.
 
 ```bash
 .claude/skills/verify/scripts/journeys/migration.sh [clean|resume|lock]
@@ -42,7 +42,7 @@ With no argument it runs both, A then B. Each scenario needs users with no keys,
 
 Steps the journey runs:
 
-- **Seed.** A or B signs in with `--no-setup`. The journey creates categories, items and records through `api.sh` (names with quotes, `<b>`, an accent, an emoji, and a 300-character value). `GET /migration/status` equals the number of rows seeded.
+- **Seed.** A or B signs in with `--no-setup`. The journey inserts categories, items and records with `psql` (names with quotes, `<b>`, an accent, an emoji, and a 300-character value). `GET /migration/status` equals the number of rows seeded.
 - **Clean run (A).** Setup ends on `/migrate`. `aria-valuemax` equals the status total, `aria-valuenow` rises while `/migration/status` falls, and the dashboard opens with the toast and no stop. Every row is `enc_version` 2, the row count is unchanged, status reads total 0, the dashboard and each item page show the seeded names and values, and `scripts/migration/check-rows.ts` opens every row with the vault key (from A's saved recovery key) and compares it with the seed. The HAR holds one `PUT` per row, each with `enc_version` 2, no `POST`, and no seeded token in any write body. The console, storage and URL hold none either.
 - **Resume (B).** The journey wraps `SubtleCrypto.decrypt` in the page so the run takes about half a minute and one record's value opens wrong while the path is `/migrate`. It reloads when 4 or more rows are version 2 and 6 or more are version 1. Status reports the rest. After unlock the second run ends on `Upgrade finished` with exactly one row in `skipped-rows`, that record as `Item › Secret`. In the database it is the only version 1 row, still unchanged, and the second run's HAR holds no `PUT` for it and no `POST`. `Go to my vault` opens a dashboard that stays on `/`.
 - **Retry.** Another reload and unlock with nothing forced sends one `PUT`, for that record. Everything is version 2, status reads 0, and `check-rows.ts` finds no difference, no duplicate and no missing row. Across the three runs no row was written twice except at most one write that was in flight at the reload.
@@ -53,7 +53,7 @@ Steps the journey runs:
 
 - The journey's decrypt wrapper only exists in the journey. Forcing a compare failure by hand needs the same wrapper, installed on `/unlock` or `/setup` before the run starts, since a reload removes it.
 - `setup.sh` and `unlock.sh` wait for the dashboard, which a user with version 1 rows only reaches after `/migrate`. Allow up to 60 seconds, or pass `--no-wait` to `setup.sh` to watch the run.
-- A version 1 row can't be created after setup (the API answers 409), so seed before `setup.sh`. `records.sh` seeds that way, and its version 1 rows are version 2 by the time it looks at them.
+- The API never creates a version 1 row (it answers 409 to any write that isn't version 2, key bundle or not), so seed with SQL before `setup.sh`. `records.sh` seeds that way, and its version 1 rows are version 2 by the time it looks at them.
 - The progress text counts every kind of row as a "record", as the spec does. After a reload it counts only the rows still version 1 at that moment, so the second run's text reads `N of M` with `M` the remainder.
-- Version 1 values reach the browser in plaintext over TLS (the API decrypts them), so a HAR of a migration holds them in GET responses. Only the writes are checked for plaintext.
+- Version 1 values reach the browser in plaintext over TLS (the API returns them as stored), so a HAR of a migration holds them in GET responses. Only the writes are checked for plaintext.
 - A row removed during a run counts as gone: it leaves `aria-valuemax`, and it is not listed.
