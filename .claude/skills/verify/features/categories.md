@@ -31,7 +31,7 @@ Preconditions:
 
 - Create and edit send `enc_version: 2` and a `name` sealed by the browser. The colour stays plain. A create is `POST /protected/categories` sealed for row `pending`, then `PUT /protected/categories/<id>` sealed for the real id, and the modal closes after the PUT.
 - A category that fails to decrypt is listed as "Couldn't decrypt", and its dashboard badge reads `?`. Opening it shows an empty name, and saving it again fixes it.
-- A version 1 category shows its stored name and becomes version 2 on edit, or when the migration after unlock reaches it.
+- A version 1 category shows its stored name and becomes version 2 on edit.
 - `journeys/records.sh` drives create, edit, reload and unlock, and the version 1 edit.
 
 ## Default category
