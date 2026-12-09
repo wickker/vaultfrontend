@@ -1,6 +1,6 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and the migration use it. This file's proof is a run against the API and a timing in the browser.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records and categories use it. This file's proof is a run against the API and a timing in the browser.
 
 ## Sub-features
 

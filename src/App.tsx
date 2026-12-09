@@ -22,7 +22,6 @@ import { AuthRequired, Toast } from './components/commons'
 import Fallback from './components/Fallback'
 import Item from './components/Item'
 import RecordModal from './components/Item/RecordModal'
-import Migration from './components/Keys/Migration'
 import Recover from './components/Keys/Recover'
 import Setup from './components/Keys/Setup'
 import Unlock from './components/Keys/Unlock'
@@ -43,7 +42,6 @@ const AppRoutes = () => {
     PROFILE,
     CATEGORIES,
     CAMERA,
-    MIGRATE,
     RECOVER,
     SETUP,
     UNLOCK,
@@ -63,7 +61,6 @@ const AppRoutes = () => {
           <Route path={`${ITEMS}/:id`} element={<Item />} />
           <Route path={PROFILE} element={<Profile />} />
           <Route path={CATEGORIES} element={<Categories />} />
-          <Route path={MIGRATE} element={<Migration />} />
         </Route>
       </Routes>
 

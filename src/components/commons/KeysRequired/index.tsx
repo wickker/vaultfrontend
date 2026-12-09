@@ -4,7 +4,6 @@ import { Location, Navigate, useLocation } from 'react-router'
 import KeysLoadFailed from '../KeysLoadFailed'
 import EnsureDefaultCategory from './EnsureDefaultCategory'
 import { AppLocation } from '@/@types/commons'
-import MigrationGate from '@/components/Keys/Migration/MigrationGate'
 import { unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import useKeys from '@/hooks/queries/useKeys'
@@ -39,7 +38,7 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
   return (
     <>
       <EnsureDefaultCategory />
-      <MigrationGate>{children}</MigrationGate>
+      {children}
     </>
   )
 }

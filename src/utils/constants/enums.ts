@@ -3,7 +3,6 @@ export const Route = {
   CATEGORIES: '/categories',
   DASHBOARD: '/',
   ITEMS: '/items',
-  MIGRATE: '/migrate',
   PROFILE: '/profile',
   RECOVER: '/recover',
   SETUP: '/setup',

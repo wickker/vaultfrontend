@@ -52,7 +52,7 @@ export const sealField = (
 ) =>
   encryptField(scope.key, plaintext, fieldContext(scope, table, rowId, field))
 
-export const unsealField = (
+const unsealField = (
   scope: Scope,
   table: Table,
   rowId: RowId,
