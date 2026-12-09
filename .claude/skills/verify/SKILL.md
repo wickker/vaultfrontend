@@ -68,21 +68,21 @@ $S/signout.sh
 
 Handles that work today (icon buttons have no test ids, and only the key screens' Back button has an ARIA label):
 
-| Target                        | Handle                                                                                                                                 |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Sign-in email field           | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google") |
-| Verification code             | `find label "Enter verification code" click`, then `keyboard type 424242`                                                              |
-| Setup screens                 | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                        |
-| Unlock screen                 | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                       |
-| Failed-load screen            | handles in `features/keys-unlock.md` (h1 `Couldn't load your keys`, buttons `Retry` and `Sign out`)                                    |
-| Recover screens               | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)            |
-| Dashboard ready               | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                   |
-| Add item (+) on dashboard     | `button.rounded-full` (only one on the dashboard)                                                                                      |
-| Item modal name field / save  | `form input`, `find role button click --name Save --exact`                                                                             |
-| Footer profile icon           | `div.grid > div:last-child > button:last-child`                                                                                        |
-| Logout                        | `find role button click --name Logout`                                                                                                 |
+| Target                        | Handle                                                                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in email field           | `input[name=identifier]`, then `find role button click --name Continue --exact` (plain `Continue` also matches "Continue with Google")                                 |
+| Verification code             | `find label "Enter verification code" click`, then `keyboard type 424242`                                                                                              |
+| Setup screens                 | handles in `features/keys-setup.md` (labels, roles, `data-testid=recovery-key`)                                                                                        |
+| Unlock screen                 | handles in `features/keys-unlock.md` (label `Master password`, button `Unlock`, `[role=alert]`, `[role=status]`)                                                       |
+| Failed-load screen            | handles in `features/keys-unlock.md` (h1 `Couldn't load your keys`, buttons `Retry` and `Sign out`)                                                                    |
+| Recover screens               | handles in `features/keys-recover.md` (labels `Recovery key`, `New master password`, buttons `Continue`, `Save and unlock`)                                            |
+| Dashboard ready               | `h1` reads `Vault`, no `.animate-spin`, path `/` (`$JS_DASHBOARD_READY` in `lib.sh`)                                                                                   |
+| Add item (+) on dashboard     | `button.rounded-full` (only one on the dashboard)                                                                                                                      |
+| Item modal name field / save  | `form input`, `find role button click --name Save --exact`                                                                                                             |
+| Footer profile icon           | `div.grid > div:last-child > button:last-child`                                                                                                                        |
+| Logout                        | `find role button click --name Logout`                                                                                                                                 |
 | Back (round chevron, no text) | key screens only: `find role button click --name Back --exact`, from `aria-label`. Elsewhere (`/categories`, `/items/<id>`) it has no label: use `button.rounded-full` |
-| Item tile                     | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                      |
+| Item tile                     | the item's name as text; clicking it goes to `/items/<base64 id>`                                                                                                      |
 
 Modals are routes that need `location.state`. Opening `/modal` by URL does nothing useful, so always open them by clicking.
 
@@ -102,9 +102,7 @@ The records journey (`journeys/records.sh`, see `features/items.md`, `records.md
 
 The Default category runs with `journeys/default-category.sh` (see `features/categories.md`). It needs a fresh API database. A and B each finish setup, save an item to their own real "Default", and the journey checks the DB rows, a reload and unlock, and that every item request carries a category the sender owns. A journey that clicks `+` waits for `$JS_DASHBOARD_READY`, which includes the button being enabled, because a new user's "Default" is created just after the dashboard first renders.
 
-
 The recover screen runs with `journeys/keys-recover.sh` (see `features/keys-recover.md`). It needs a fresh API database. A finishes setup and saves an item and a record, then recovers with the saved recovery key from the unlock screen. The journey checks the refusals, the one `PUT`, the DB's new salt and unchanged recovery copy and rows, decryption with the new password and the old recovery key, the old password failing, and the HAR, console and storage for secrets.
-
 
 The PWA update runs with `journeys/pwa-update.sh` (see `features/pwa-update.md`). It needs no API and no sign-in, and uses its own browser session `vaultfe-pwa` and a free port, so it runs beside or without `up.sh`. It builds main's `c0eff9f` (from `git archive`) and then v1, v2 and v3 of this branch, each with a marker, into one scratch dir and serves it with `vite preview` through `scripts/pwa/preview.config.mjs`, which logs requests to the evidence folder.
 
