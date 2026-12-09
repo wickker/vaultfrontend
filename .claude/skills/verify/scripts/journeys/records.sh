@@ -3,9 +3,8 @@
 # each. Every request body must hold ciphertext with enc_version 2, the DB rows must hold
 # ciphertext with enc_version 2, a reload plus unlock must show the plaintext, and search,
 # sort and the category filter must run without a request. A version 1 category, item and
-# record inserted with psql are migrated at setup (migration.sh covers the run), must display,
-# and can be edited. A create whose
-# second step fails must show "Couldn't decrypt" and be fixable by saving it again.
+# record inserted with psql stay version 1 (nothing upgrades them), must display as stored, and
+# become version 2 when edited. A create whose second step fails must show "Couldn't decrypt" and be fixable by saving it again.
 # Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. A's version 1
 # category exists before setup, so no Default is created for A here (default-category.sh covers that).
 source "$(dirname "$0")/../lib.sh"
@@ -73,7 +72,7 @@ ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids
 log "== A signs in, a version 1 category, item and record are inserted with psql (the API refuses version 1 writes), then A finishes key setup"
 "$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
-sql_seed() { db "insert into $1 ($2) values ($3) returning id" | head -1; }
+sql_seed() { db "insert into $1 ($2) values ($3) returning id" | sed -n 1p; }
 V1CATID="$(sql_seed categories 'name, color, clerk_user_id, enc_version' "'$V1CAT', '#BF5268', '$UA', 1")"; log "[sql] v1 category id: $V1CATID"
 V1ITEMID="$(sql_seed items 'name, clerk_user_id, category_id, enc_version' "'$V1ITEM', '$UA', $V1CATID, 1")"; log "[sql] v1 item id: $V1ITEMID"
 V1RECID="$(sql_seed records 'name, value, item_id, enc_version' "'Username', '$V1REC', $V1ITEMID, 1")"; log "[sql] v1 record id: $V1RECID"
@@ -83,8 +82,8 @@ wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
 ab network har start --content text >/dev/null
 reload_unlock
 
-log "== rows seeded as version 1 were migrated at setup, and display"
-check "DB: the seeded category, item and record are version 2 and the names hold no plaintext" '[[ "$(db "select enc_version from categories where id=$V1CATID")$(db "select enc_version from items where id=$V1ITEMID")$(db "select enc_version from records where id=$V1RECID")" == 222 ]] && sealed categories name "'"'$V1CAT'"'" && sealed items name "'"'$V1ITEM'"'" && sealed records name "'"'Username'"'"'
+log "== rows seeded as version 1 stay version 1 after setup, and display as stored"
+check "DB: the seeded category, item and record are still version 1 and still hold their stored names" '[[ "$(db "select enc_version from categories where id=$V1CATID")$(db "select enc_version from items where id=$V1ITEMID")$(db "select enc_version from records where id=$V1RECID")" == 111 ]] && [[ "$(db "select name from items where id=$V1ITEMID")" == "$V1ITEM" ]]'
 check "dashboard shows the version 1 item" 'body_text | grep -qF "$V1ITEM"'
 shot a-01-v1-item >/dev/null
 go_categories; settle
@@ -163,12 +162,12 @@ go_dashboard
 click_edit_for "$ITEM"; modal_open "Update Item"
 ab fill 'form input' "$ITEM2" >/dev/null; shot a-09-edit-item >/dev/null
 save; waitfor_text "$ITEM2"; settle
-check "DB: edited item is ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed items name "'"'$ITEM2'"'"'
+check "DB: edited item is ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]] && sealed items name "'"'$ITEM2'"'"'
 go_categories; settle
 click_edit_for "$CAT"; modal_open "Update Category"
 ab fill 'input' "$CAT2" >/dev/null; shot a-10-edit-category >/dev/null
 save; waitfor_text "$CAT2"; settle
-check "DB: edited category is ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed categories name "'"'$CAT2'"'"'
+check "DB: edited category is ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]] && sealed categories name "'"'$CAT2'"'"'
 reload_unlock
 check "after reload and unlock the item shows its edited name" 'body_text | grep -qF "$ITEM2"'
 go_categories; settle
@@ -177,7 +176,7 @@ go_dashboard; ab find text "$ITEM2" click >/dev/null; settle
 check "after reload and unlock the record shows its edited value" 'body_text | grep -qF "$REC2"'
 ab network requests --clear >/dev/null
 
-log "== the rows seeded as version 1 can be edited after the migration"
+log "== the rows seeded as version 1 can be edited, and are version 2 after"
 go_dashboard
 click_edit_for "$V1ITEM"; modal_open "Update Item"
 check "the Update Item modal is filled with the version 1 name" '[[ "$(js "document.querySelector(\"form input\").value")" == "$V1ITEM" ]]'

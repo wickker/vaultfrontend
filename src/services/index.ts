@@ -8,7 +8,6 @@ import {
   StoredKeyBundle,
   UpdatePasswordRequest,
 } from '@/@types/keys'
-import { MigrationStatus, MigrationStatusSchema } from '@/@types/migration'
 import {
   WireCreateRecordRequest,
   WireRecord,
@@ -45,12 +44,6 @@ const getKeys =
       throw err
     }
   }
-
-const getMigrationStatus =
-  (config: Promise<AxiosRequestConfig>) => async (): Promise<MigrationStatus> =>
-    vaultApi
-      .get('/migration/status', await config)
-      .then((res) => MigrationStatusSchema.parse(res.data))
 
 const getRecordsByItem =
   (config: Promise<AxiosRequestConfig>) =>
@@ -168,7 +161,6 @@ export default {
   getCategories,
   getItems,
   getKeys,
-  getMigrationStatus,
   getRecordsByItem,
   setKeyVerifier,
   updateCategory,
