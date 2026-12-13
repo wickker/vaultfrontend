@@ -20,8 +20,7 @@ for _ in 1 2 3; do
   ab click 'button.rounded-full' >/dev/null; sleep 0.5
 done
 if [[ "$(ab eval 'location.pathname' | jq -r .)" != /profile ]]; then
-  # Footer is the last row of the page grid; its second button is the profile icon (no label).
-  ab click 'div.grid > div:last-child > button:last-child' >/dev/null
+  ab find role button click --name Profile --exact >/dev/null
 fi
 wait_js 'location.pathname === "/profile" && document.body.innerText.includes("Logout")' 20
 ab find role button click --name Logout >/dev/null

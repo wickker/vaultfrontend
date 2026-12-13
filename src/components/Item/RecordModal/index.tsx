@@ -1,4 +1,4 @@
-import { BaseSyntheticEvent, useEffect, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useEffect, useId, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -8,6 +8,7 @@ import { RecordModalStateSchema } from '@/@types/commons'
 import { Record, RecordFormSchema } from '@/@types/records'
 import {
   FormItem,
+  IconButton,
   Input,
   Modal,
   ModalConfirmDelete,
@@ -21,6 +22,7 @@ import {
   useUpdateRecord,
 } from '@/hooks/queries/useRecord'
 import { useModalTarget } from '@/hooks/useModal'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import { parseItemId } from '@/utils/functions/items'
@@ -81,6 +83,7 @@ const RecordForm = ({
   const firstInputRef = useRef<HTMLInputElement | null>(null)
   const { ref, ...rest } = register('value')
   const name = watch('name')
+  const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Record' : 'Add Record'
 
   // query
@@ -120,6 +123,8 @@ const RecordForm = ({
     <>
       <Modal
         isVisible
+        titleId={titleId}
+        onClose={handleCancel}
         footer={
           <ModalFooter
             onCancel={handleCancel}
@@ -129,18 +134,24 @@ const RecordForm = ({
         }
         header={
           <div className='text-app-default flex items-center justify-between p-6'>
-            <h1 className='text-3xl font-semibold'>{title}</h1>
+            <h1 id={titleId} className='text-3xl font-semibold'>
+              {title}
+            </h1>
             {target.kind === 'edit' ? (
-              <button
-                className='hover:cursor-pointer'
+              <IconButton
+                label={`Delete ${
+                  target.record.unreadable
+                    ? UNREADABLE_LABEL
+                    : target.record.name
+                }`}
                 onClick={() => setIsDeleteConfirmationVisible(true)}
               >
                 <BsTrash className='text-app-danger h-7 w-7' />
-              </button>
+              </IconButton>
             ) : (
-              <button className='hover:cursor-pointer' onClick={handleCancel}>
+              <IconButton label='Close' onClick={handleCancel}>
                 <RxCross2 className='h-9 w-9' />
-              </button>
+              </IconButton>
             )}
           </div>
         }

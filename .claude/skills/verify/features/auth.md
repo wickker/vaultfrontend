@@ -13,7 +13,7 @@ A signed-out visitor to `/` sees Clerk's "Sign in to Vault" form. After signing 
 ## How to get to it (user POV)
 
 - Open `/` while signed out, type an email, press Continue, and type the code from the email.
-- Footer profile icon → Profile page → `Logout`.
+- Footer `Profile` button → Profile page → `Logout`.
 - Open `/profile` directly while signed out.
 
 ## Driving it with agent-browser

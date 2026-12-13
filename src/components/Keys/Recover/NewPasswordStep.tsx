@@ -44,7 +44,6 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
       <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
         <FormItem
           label='New master password'
-          htmlFor='recover-new-password'
           error={
             password && !accepted
               ? 'Too weak. Add more words or characters.'
@@ -53,7 +52,6 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
           status={accepted ? 'Strong password.' : ''}
         >
           <Input
-            id='recover-new-password'
             type='password'
             autoComplete='new-password'
             value={password}
@@ -64,13 +62,11 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
 
         <FormItem
           label='Confirm new master password'
-          htmlFor='recover-confirm-password'
           error={
             accepted && confirm && !matches ? "Passwords don't match." : ''
           }
         >
           <Input
-            id='recover-confirm-password'
             type='password'
             autoComplete='new-password'
             placeholder='Type it again'

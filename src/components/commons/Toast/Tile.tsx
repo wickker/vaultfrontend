@@ -5,6 +5,7 @@ import { FaCircleCheck } from 'react-icons/fa6'
 import { PiWarningCircleFill } from 'react-icons/pi'
 import { RxCross2 } from 'react-icons/rx'
 import { RxCrossCircled } from 'react-icons/rx'
+import IconButton from '../IconButton'
 import { Toast } from './types'
 
 const TOAST_STYLE: Record<Toast, { icon: IconType; color: string }> = {
@@ -38,10 +39,13 @@ const Tile = ({ type = Toast.SUCCESS, message = '', onClose }: TileProps) => {
 
           <div className='text-app-default'>
             <div className='flex items-center justify-between'>
-              <h1 className='text-xl'>{type}</h1>
-              <button onClick={onClose} className='hover:cursor-pointer'>
+              <p className='text-xl'>{type}</p>
+              <IconButton
+                label={`Dismiss ${type} notification`}
+                onClick={onClose}
+              >
                 <RxCross2 className='h-7 w-7' />
-              </button>
+              </IconButton>
             </div>
 
             <p className='text-sm text-slate-500'>{message}</p>

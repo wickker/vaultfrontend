@@ -76,6 +76,7 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
       header={
         <div className='bg-app-background flex w-0 min-w-full items-center gap-x-6 p-6'>
           <Button
+            aria-label='Back'
             icon={<IoChevronBack className='h-5 w-5' />}
             className='rounded-full p-2'
             variant={ButtonVariant.SECONDARY}
@@ -94,6 +95,7 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
 
       <div className='absolute right-0 bottom-0 p-6'>
         <Button
+          aria-label='Add record'
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddRecord}

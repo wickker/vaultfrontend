@@ -38,13 +38,11 @@ const ConfirmStep = ({
       <form onSubmit={handleSubmit} className='flex flex-col'>
         <FormItem
           label='Recovery key'
-          htmlFor='recovery-key-input'
           error={
             mismatch ? "That doesn't match. Go back to see the key again." : ''
           }
         >
           <Input
-            id='recovery-key-input'
             type='text'
             autoComplete='off'
             autoCapitalize='characters'

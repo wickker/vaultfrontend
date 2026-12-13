@@ -23,7 +23,7 @@ const Page = ({
         )}
       >
         {header}
-        {children}
+        <main className='contents'>{children}</main>
         {hideFooter ? <div /> : <FooterNavigation />}
       </div>
     </div>

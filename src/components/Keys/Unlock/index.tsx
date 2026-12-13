@@ -118,13 +118,8 @@ const Unlock = () => {
         )}
 
         <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
-          <FormItem
-            label='Master password'
-            htmlFor='unlock-master-password'
-            error={error}
-          >
+          <FormItem label='Master password' error={error}>
             <Input
-              id='unlock-master-password'
               type='password'
               autoComplete='current-password'
               placeholder='Enter your master password'

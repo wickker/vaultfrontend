@@ -11,6 +11,8 @@ const Toast = () => {
     <div
       className='pointer-events-none fixed top-0 z-50 flex w-full justify-center'
       id='modal-toasts'
+      role='status'
+      aria-live='polite'
     >
       <div className='font-noto-sans flex w-md max-w-md flex-col gap-y-2 p-6'>
         <AnimatePresence>

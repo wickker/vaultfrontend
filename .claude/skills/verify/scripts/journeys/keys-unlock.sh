@@ -16,7 +16,7 @@ check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; 
 js() { ab eval "$1" | jq -r .; }
 h1() { js 'document.querySelector("h1")?.innerText'; }
 alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerText).join("|")'; }
-status_text() { js '[...document.querySelectorAll("[role=status]")].map(e => e.innerText).join("|")'; }
+status_text() { js '[...document.querySelectorAll("[role=status]:not(#modal-toasts)")].map(e => e.innerText).join("|")'; }
 PW="$VERIFY_THROWAWAY_MASTER_PASSWORD"
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 

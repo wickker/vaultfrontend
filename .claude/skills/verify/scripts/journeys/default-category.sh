@@ -13,8 +13,8 @@ die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
 check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; }
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 js() { ab eval "$1" | jq -r .; }
-tile_names() { js '[...document.querySelectorAll("div.grid[class*=\"h-[80px]\"] p.font-semibold")].map(p => p.innerText).join("|")'; }
-chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role button click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
+tile_names() { js '[...document.querySelectorAll("div.grid[class*=\"h-[80px]\"] .font-semibold")].map(p => p.innerText).join("|")'; }
+chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role option click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
 reload_unlock() {
@@ -64,7 +64,7 @@ wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1
 check "the category filter lists Default and keeps the item" '[[ "$(tile_names)" == "$ITEM_A" ]]'
 shot a-03-after-reload-filter-default >/dev/null
 check "DB: A still has exactly one live category after two reloads" '[[ "$(db "select count(*) from categories where clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]]'
-ab click 'div[class*="h-[52px]"] > button:last-child' >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "profile did not open"
+ab find role button click --name Profile --exact >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "profile did not open"
 ab find role button click --name Categories >/dev/null; wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories did not open"
 settle
 check "the Categories page lists Default once and no id 1 stand-in" '[[ "$(js "[...document.querySelectorAll(\"p\")].filter(p => p.innerText.trim() === \"Default\").length")" == 1 ]]'

@@ -1,4 +1,4 @@
-import { PropsWithChildren, forwardRef, ComponentProps } from 'react'
+import { ReactNode, forwardRef, ComponentProps } from 'react'
 import { RiLoader4Line } from 'react-icons/ri'
 import { ButtonVariant } from './types'
 import { mc } from '@/utils/functions/commons'
@@ -7,8 +7,9 @@ type ButtonProps = {
   icon?: JSX.Element
   variant?: ButtonVariant
   isLoading?: boolean
-} & PropsWithChildren &
-  ComponentProps<'button'>
+} & ComponentProps<'button'> &
+  // A button with no text, only an icon, must say what it does.
+  ({ children: ReactNode } | { 'aria-label': string })
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (

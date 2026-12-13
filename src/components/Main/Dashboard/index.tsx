@@ -155,6 +155,7 @@ const Dashboard = () => {
         )}
       >
         <Button
+          aria-label='Add item'
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddItem}

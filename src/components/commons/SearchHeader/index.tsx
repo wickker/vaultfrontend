@@ -2,7 +2,7 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { RxCross2 } from 'react-icons/rx'
 import { TbSearch } from 'react-icons/tb'
-import { Input } from '@/components/commons'
+import { IconButton, Input } from '@/components/commons'
 import useDebounce from '@/hooks/useDebounce'
 
 type SearchHeaderProps = {
@@ -45,11 +45,16 @@ const SearchHeader = ({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.25 }}
         >
-          <Input value={searchValue} onChange={handleSearch} ref={inputRef} />
+          <Input
+            aria-label='Search items'
+            value={searchValue}
+            onChange={handleSearch}
+            ref={inputRef}
+          />
 
-          <button className='hover:cursor-pointer' onClick={hideSearch}>
+          <IconButton label='Close search' onClick={hideSearch}>
             <RxCross2 className='h-10 w-10' />
-          </button>
+          </IconButton>
         </motion.div>
       ) : (
         <motion.div
@@ -59,13 +64,13 @@ const SearchHeader = ({
         >
           <h1 className='text-3xl font-semibold'>Vault</h1>
 
-          <button
-            className='hover:cursor-pointer'
+          <IconButton
+            label='Search'
             onClick={showSearch}
             disabled={isSearchDisabled}
           >
             <TbSearch className='h-8 w-8' />
-          </button>
+          </IconButton>
         </motion.div>
       )}
     </AnimatePresence>
