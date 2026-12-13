@@ -31,8 +31,8 @@ Preconditions:
 
 - Create and edit send `enc_version: 2` and a `name` sealed by the browser. The colour stays plain. A create is `POST /protected/categories` sealed for row `pending`, then `PUT /protected/categories/<id>` sealed for the real id, and the modal closes after the PUT.
 - A category that fails to decrypt is listed as "Couldn't decrypt", and its dashboard badge reads `?`. Opening it shows an empty name, and saving it again fixes it.
-- A version 1 category shows its stored name and becomes version 2 on edit.
-- `journeys/records.sh` drives create, edit, reload and unlock, and the version 1 edit.
+- A version 1 category fails to unseal and shows as "Couldn't decrypt", like any other category that won't open.
+- `journeys/records.sh` drives create, edit, reload and unlock.
 
 ## Default category
 
@@ -42,6 +42,6 @@ Preconditions:
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, version 1 edit, read-back. Delete is mapped from source and unproven.
+- Driven by `journeys/records.sh`: add, edit, read-back. Delete is mapped from source and unproven.
 - "Default" is an ordinary category row. It can be renamed or deleted like any other. A user who deletes every category gets a new "Default" on the next load.
 - The colour picker swatches have no labels. Pick one by ref from the snapshot.

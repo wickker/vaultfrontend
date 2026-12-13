@@ -40,15 +40,27 @@ describe('opening rows', () => {
     expect(item).toMatchObject({ name: 'Bank', unreadable: false })
   })
 
-  it('returns a version 1 row as sent', async () => {
-    const item = await openItem(scope, {
+  it('marks a version 1 row, whose name is plaintext, unreadable instead of throwing', async () => {
+    const v1 = {
       id: 1,
-      name: 'plain',
       category_id: 1,
       created_at: 'x',
-      enc_version: 1,
-    })
-    expect(item).toMatchObject({ name: 'plain', unreadable: false })
+      enc_version: 1 as never,
+    }
+    for (const name of ['plain', 'abcd', 'Work Email', 'a'.repeat(64)]) {
+      expect(await openItem(scope, { ...v1, name })).toMatchObject({
+        name: '',
+        unreadable: true,
+      })
+    }
+    expect(
+      await openRecord(scope, {
+        id: 1,
+        name: 'Username',
+        value: 'hunter2',
+        enc_version: 1 as never,
+      })
+    ).toMatchObject({ unreadable: true })
   })
 
   it('marks a row sealed as pending unreadable instead of throwing', async () => {
