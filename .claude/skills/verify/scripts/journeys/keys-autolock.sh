@@ -12,7 +12,7 @@ die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
 check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; }
 js() { ab eval "$1" | jq -r .; }
 h1() { js 'document.querySelector("h1")?.innerText'; }
-status_text() { js '[...document.querySelectorAll("[role=status]")].map(e => e.innerText).join("|")'; }
+status_text() { js '[...document.querySelectorAll("[role=status]:not(#modal-toasts)")].map(e => e.innerText).join("|")'; }
 
 N="$(curl -s "$APP/src/configs/index.ts" | grep -o 'VITE_AUTO_LOCK_SECONDS": *"[0-9]*"' | grep -o '[0-9]*' | head -1)"
 [[ -n "$N" && "$N" -le 30 ]] || die "vite is not serving VITE_AUTO_LOCK_SECONDS <= 30 (got '${N:-unset}'); set it in .env.local and restart vite"

@@ -22,11 +22,11 @@ Preconditions:
 
 - Signed in as A with at least one item (add one per `items.md`). You are on that item's page.
 
-- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`) or press Enter in Value. Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
+- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Click `+` with `ab find role button click --name 'Add record'`. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`) or press Enter in Value. Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
 - **Stored encrypted.** Run `docker exec vault-verify-pg psql -U vault -d vault -tAc "select enc_version, name, value from records order by id desc limit 1"`. `enc_version` is 2, and neither the record type nor the value equals what you typed.
 - **Read-back.** Run `ab reload`, then `scripts/unlock.sh <a|b>`. The record still shows its value.
-- **Show and copy.** These buttons have no names. In a Password or Pin tile (`div.rounded-md.bg-white`, found by its text) the first `button` is the eye and the last is copy. Another type's tile has only copy. Copy shows the toast "Content copied to clipboard!".
-- **Delete.** Open the record (its tile), and in Update Record click the trash icon (`ab click 'button:has(> svg.text-app-danger)'`), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. Expect `DELETE /protected/records/<id> 204`, no refetch, the modal closed, and `No records yet!` when it was the last one. The row gets `deleted_at`.
+- **Show and copy.** A tile has three kinds of button, each named for its record: `<type>` opens Update Record, `Show <type>` (a toggle with `aria-pressed`, Password and Pin only) reveals the value, and `Copy <type>` copies it. An unreadable tile has only the open button, named `Couldn't decrypt`. Two records of one type share names, so pick by `ab snapshot -i` ref. Copy shows the toast "Content copied to clipboard!".
+- **Delete.** Open the record (its tile), and in Update Record click the trash icon (`ab find role button click --name 'Delete <type>' --exact`), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. Expect `DELETE /protected/records/<id> 204`, no refetch, the modal closed, and `No records yet!` when it was the last one. The row gets `deleted_at`.
 - **Other user.** Sign out, sign in as B, and open the same `/items/<base64 id>` URL (unlock if asked). `GET /protected/records?itemId=<id>` gets 404, a toast shows, and the page reads `No records yet!` with no item name and no secret value.
 - **Proof.** Screenshots of the modal, the item page after save, and B's view, plus the DB line.
 

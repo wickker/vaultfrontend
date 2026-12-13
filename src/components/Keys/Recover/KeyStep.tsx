@@ -43,13 +43,8 @@ const KeyStep = ({ onSubmit, onBack }: KeyStepProps) => {
       </p>
 
       <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
-        <FormItem
-          label='Recovery key'
-          htmlFor='recover-recovery-key'
-          error={error}
-        >
+        <FormItem label='Recovery key' error={error}>
           <Input
-            id='recover-recovery-key'
             type='text'
             autoComplete='off'
             autoCapitalize='characters'

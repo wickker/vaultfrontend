@@ -96,7 +96,10 @@ const SwipeX = forwardRef<SwipeXRef, SwipeXProps>(
     return (
       <div className='grid-stack min-h-[80px] w-full overflow-hidden rounded-md'>
         <div className='bg-app-danger relative flex items-center justify-end rounded-md'>
-          <div className='z-10 flex items-center gap-x-2 pr-6 text-sm text-white'>
+          <div
+            className='z-10 flex items-center gap-x-2 pr-6 text-sm text-white'
+            aria-hidden='true'
+          >
             <BsTrash className='h-5 w-5' />
             Delete
           </div>

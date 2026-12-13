@@ -40,6 +40,7 @@ const Chips = ({
   return (
     <div className='flex items-center gap-x-2 px-6'>
       <FilterChip<number>
+        label='Category'
         value={categoryId}
         onChange={onCategoryChange}
         isDisabled={isDisabled}
@@ -50,6 +51,7 @@ const Chips = ({
       </FilterChip>
 
       <FilterChip<GetItemsOrderBy>
+        label='Sort'
         value={orderBy}
         options={orderByOptions}
         onChange={onOrderByChange}

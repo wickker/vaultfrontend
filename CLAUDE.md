@@ -50,6 +50,9 @@ Run `yarn build` before you call a change done.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
 - Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`). The state holds ids only, never a decrypted row, because the browser keeps it after the vault locks. Open a modal with `useOpenModal` and resolve its row with `useModalTarget` (`src/hooks/useModal.ts`), which parses the state with the schemas in `src/@types/commons.ts` and reads the row from the query cache. A state that doesn't parse, or a row that isn't cached, closes the modal to the page under it.
 - Mutation hooks own their cache updates, with the typed keys in `src/utils/constants/queryKeys.ts`. Components pass only what happens next, such as closing the modal.
+- Every control has an accessible name. A button with only an icon is an `IconButton` with a `label`, and a `Button` with no text takes an `aria-label` (its type requires one). In a repeated row the name includes the row, such as `Edit ${item.name}`, with "Couldn't decrypt" for an unreadable row. `FormItem` links its label, message and `aria-invalid` to the `Input` or `Select` inside it through context, so don't set `id` or `htmlFor` by hand.
+- A modal, menu or delete confirm renders through `commons/Dialog`, which sets `role=dialog` and `aria-modal`, moves focus in and back to the opener, keeps Tab inside and closes on Escape. Only the newest open dialog answers Escape. A new overlay uses `Dialog` too.
+- `eslint-plugin-jsx-a11y` runs at its recommended level. Fix its errors in the markup, not with a disable comment. A tile that opens something holds a real button with a stretched `after:` overlay, not a clickable `div`.
 - Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts. The exception is a key-screen failure the hifis give their own copy (create keys, unlock, recovery-key check, new password). Its mutation sets `meta: { silent: true }` and the screen toasts that copy, so only one toast shows.
 
 ## Env
@@ -57,6 +60,8 @@ Run `yarn build` before you call a change done.
 `src/configs/index.ts` parses `import.meta.env` with zod when the app starts. A missing or invalid `VITE_BE_BASE_URL` (a URL) or `VITE_CLERK_PUBLISHABLE_KEY` stops the app with an error that names it. `.env.local` and `.env.production` hold those two and `VITE_BASE_URL`, which nothing reads. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are optional, read from the same env, and aren't in either file. The verify skill sets the first to 5 in `.env.local` for one run and restores the file after. `journeys/pwa-update.sh` passes the second as process env to `vite build`, so no file changes.
 
 ## Verify
+
+A change that should not move a pixel proves it with `.claude/skills/verify/scripts/screens/capture.sh` on the base branch and on the branch, then `screens/pngdiff.mjs` on the two folders.
 
 Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. Evidence goes to `.verify/evidence/`, which is gitignored.
 

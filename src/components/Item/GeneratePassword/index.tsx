@@ -1,7 +1,7 @@
 import { ChangeEvent, useState } from 'react'
 import { GeneratePassword as GeneratePasswordLite } from 'generate-password-lite'
 import { BsCopy } from 'react-icons/bs'
-import { Button, Input, Menu, Switch } from '@/components/commons'
+import { Button, IconButton, Input, Menu, Switch } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import { copyToClipboard } from '@/utils/functions/commons'
@@ -85,6 +85,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
     <>
       <Menu
         isVisible={isMenuVisible}
+        label='Generate password'
         onClose={closeMenu}
         footer={
           <div className='flex items-center justify-between px-6 pt-3 pb-6'>
@@ -102,16 +103,17 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
       >
         <div className='mt-6 grid grid-cols-[1fr_auto] items-center gap-x-4'>
           <Input
+            aria-label='Generated password'
             className='bg-app-background'
             value={passwordDisplay}
             onChange={(e) => setPasswordDisplay(e.target.value)}
           />
-          <button
-            className='hover:cursor-pointer'
+          <IconButton
+            label='Copy generated password'
             onClick={() => void copyToClipboard(passwordDisplay, toast)}
           >
             <BsCopy className='h-6 w-6 text-slate-500' />
-          </button>
+          </IconButton>
         </div>
 
         <div className='my-6 h-[1px] w-full bg-slate-200' />
@@ -119,6 +121,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
         <div className='flex h-[50px] items-center justify-between'>
           <p className='text-app-default font-semibold'>Characters</p>
           <Input
+            aria-label='Characters'
             className='bg-app-background w-[50px] p-1.5 text-sm'
             type='number'
             value={settings.length}
@@ -128,16 +131,29 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
 
         <div className='flex h-[50px] items-center justify-between'>
           <p className='text-app-default font-semibold'>Numbers</p>
-          <Switch checked={settings.numbers} onChange={handleChangeNumbers} />
+          <Switch
+            checked={settings.numbers}
+            label='Numbers'
+            onChange={handleChangeNumbers}
+          />
         </div>
 
         <div className='flex h-[50px] items-center justify-between'>
           <p className='text-app-default font-semibold'>Symbols</p>
-          <Switch checked={settings.symbols} onChange={handleChangeSymbols} />
+          <Switch
+            checked={settings.symbols}
+            label='Symbols'
+            onChange={handleChangeSymbols}
+          />
         </div>
       </Menu>
 
-      <Button className='mt-3 w-full' onClick={() => setIsMenuVisible(true)}>
+      <Button
+        className='mt-3 w-full'
+        aria-haspopup='dialog'
+        aria-expanded={isMenuVisible}
+        onClick={() => setIsMenuVisible(true)}
+      >
         Generate
       </Button>
     </>

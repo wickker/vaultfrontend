@@ -20,7 +20,7 @@ db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 js() { ab eval "$1" | jq -r .; }
 h1() { js 'document.querySelector("h1")?.innerText'; }
 alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerText).join("|")'; }
-status_text() { js '[...document.querySelectorAll("[role=status]")].map(e => e.innerText).join("|")'; }
+status_text() { js '[...document.querySelectorAll("[role=status]:not(#modal-toasts)")].map(e => e.innerText).join("|")'; }
 buttons() { js '[...document.querySelectorAll("button")].map(b => (b.innerText || b.getAttribute("aria-label")) + (b.disabled ? "!" : "")).join("|")'; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
@@ -73,7 +73,7 @@ ab find text "$ITEM" click >/dev/null; wait_js 'location.pathname.startsWith("/i
 ab click 'div.absolute button' >/dev/null
 wait_js "document.body.innerText.includes('Add Record') && !!document.querySelector('form input')" 10 || die "Add Record modal did not open"; sleep 0.8
 ab fill 'form input' "$REC" >/dev/null
-ab find role button click --name Password --exact >/dev/null; sleep 0.8; ab find role button click --name Username --exact >/dev/null
+ab find role button click --name "Type Password" --exact >/dev/null; sleep 0.8; ab find role option click --name Username --exact >/dev/null
 sleep 0.8; ab find role button click --name Save --exact >/dev/null
 waitfor_text "$REC"; settle
 check "the record shows on the item page" 'body_text | grep -qF "$REC"'

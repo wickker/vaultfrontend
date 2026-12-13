@@ -2,11 +2,15 @@ import { MouseEvent, PropsWithChildren, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { RxCross2 } from 'react-icons/rx'
+import Dialog from '../Dialog'
+import IconButton from '../IconButton'
 import useClickOutside from '@/hooks/useClickOutside'
 import { mc } from '@/utils/functions/commons'
 
 type MenuProps = {
   isVisible: boolean
+  // What the sheet is for, read by a screen reader when it opens.
+  label: string
   onClose: () => void
   className?: string
   footer?: JSX.Element
@@ -14,6 +18,7 @@ type MenuProps = {
 
 const Menu = ({
   isVisible = false,
+  label,
   onClose,
   children,
   className,
@@ -30,13 +35,7 @@ const Menu = ({
   return createPortal(
     <AnimatePresence>
       {isVisible && (
-        <motion.div
-          className='fixed inset-0 flex justify-center'
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-        >
+        <Dialog label={label} onClose={onClose}>
           <div className='font-noto-sans relative h-full w-md max-w-md bg-[rgba(0,0,0,0.7)]'>
             <motion.div
               className={mc(
@@ -49,12 +48,13 @@ const Menu = ({
               ref={clickOutsideRef}
             >
               <div className='flex items-center justify-end px-6 pt-6'>
-                <button
-                  className='text-app-default hover:cursor-pointer'
+                <IconButton
+                  label='Close'
+                  className='text-app-default'
                   onClick={close}
                 >
                   <RxCross2 className='h-8 w-8' />
-                </button>
+                </IconButton>
               </div>
 
               <div className='px-6 pb-6'>{children}</div>
@@ -62,7 +62,7 @@ const Menu = ({
               {footer}
             </motion.div>
           </div>
-        </motion.div>
+        </Dialog>
       )}
     </AnimatePresence>,
     document.body

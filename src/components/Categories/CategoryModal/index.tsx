@@ -1,4 +1,4 @@
-import { BaseSyntheticEvent, useEffect, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useEffect, useId, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -8,6 +8,7 @@ import { Category, CategoryFormSchema } from '@/@types/categories'
 import { CategoryModalStateSchema } from '@/@types/commons'
 import {
   FormItem,
+  IconButton,
   Input,
   Modal,
   ModalConfirmDelete,
@@ -19,6 +20,7 @@ import {
   useUpdateCategory,
 } from '@/hooks/queries/useCategory'
 import { useModalTarget } from '@/hooks/useModal'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { CategoryColor } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import { mc } from '@/utils/functions/commons'
@@ -64,6 +66,7 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
   })
   const firstInputRef = useRef<HTMLInputElement | null>(null)
   const { ref, ...rest } = register('name')
+  const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Category' : 'Add Category'
 
   // query
@@ -101,6 +104,8 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
     <>
       <Modal
         isVisible
+        titleId={titleId}
+        onClose={handleCancel}
         footer={
           <ModalFooter
             onCancel={handleCancel}
@@ -110,18 +115,24 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
         }
         header={
           <div className='text-app-default flex items-center justify-between p-6'>
-            <h1 className='text-3xl font-semibold'>{title}</h1>
+            <h1 id={titleId} className='text-3xl font-semibold'>
+              {title}
+            </h1>
             {target.kind === 'edit' ? (
-              <button
-                className='hover:cursor-pointer'
+              <IconButton
+                label={`Delete ${
+                  target.category.unreadable
+                    ? UNREADABLE_LABEL
+                    : target.category.name
+                }`}
                 onClick={() => setIsDeleteConfirmationVisible(true)}
               >
                 <BsTrash className='text-app-danger h-7 w-7' />
-              </button>
+              </IconButton>
             ) : (
-              <button className='hover:cursor-pointer' onClick={handleCancel}>
+              <IconButton label='Close' onClick={handleCancel}>
                 <RxCross2 className='h-9 w-9' />
-              </button>
+              </IconButton>
             )}
           </div>
         }
@@ -138,17 +149,22 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
             />
           </FormItem>
 
-          <FormItem label='Color' error={errors.color?.message}>
+          <FormItem group label='Color' error={errors.color?.message}>
             <Controller
               control={control}
               name='color'
               render={({ field: { onChange, value } }) => (
                 <div className='mt-3 grid grid-cols-4 place-items-center items-center gap-x-2 gap-y-5'>
-                  {Object.values(CategoryColor).map((color) => {
+                  {Object.entries(CategoryColor).map(([colorName, color]) => {
                     const isSelected = color === value
 
                     return (
                       <button
+                        type='button'
+                        aria-label={
+                          colorName[0] + colorName.slice(1).toLowerCase()
+                        }
+                        aria-pressed={isSelected}
                         className={mc(
                           'h-14 w-14 rounded-full hover:cursor-pointer',
                           isSelected && 'ring-2 ring-slate-300 ring-offset-2'

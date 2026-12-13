@@ -4,7 +4,7 @@ import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
 import { useNavigate } from 'react-router'
 import { CategoryModalState } from '@/@types/commons'
-import { Button, Page } from '@/components/commons'
+import { Button, IconButton, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useCategoriesQuery } from '@/hooks/queries/useCategory'
 import { useOpenModal } from '@/hooks/useModal'
@@ -51,12 +51,12 @@ const Categories = () => {
               {c.unreadable ? UNREADABLE_LABEL : c.name}
             </p>
 
-            <button
+            <IconButton
+              label={`Edit ${c.unreadable ? UNREADABLE_LABEL : c.name}`}
               onClick={() => handleEditCategory(c.id)}
-              className='hover:cursor-pointer'
             >
               <FiEdit className='h-6 w-6 text-slate-500' />
-            </button>
+            </IconButton>
           </div>
         ))}
       </div>
@@ -69,6 +69,7 @@ const Categories = () => {
       header={
         <div className='bg-app-background flex w-0 min-w-full items-center gap-x-6 p-6'>
           <Button
+            aria-label='Back'
             icon={<IoChevronBack className='h-5 w-5' />}
             className='rounded-full p-2'
             variant={ButtonVariant.SECONDARY}
@@ -83,6 +84,7 @@ const Categories = () => {
 
       <div className='absolute right-0 bottom-0 p-6'>
         <Button
+          aria-label='Add category'
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddCategory}

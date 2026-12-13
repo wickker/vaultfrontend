@@ -15,7 +15,7 @@ die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
 check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; }
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 js() { ab eval "$1" | jq -r .; }
-tile_names() { js '[...document.querySelectorAll("div.grid[class*=\"h-[80px]\"] p.font-semibold")].map(p => p.innerText).join("|")'; }
+tile_names() { js '[...document.querySelectorAll("div.grid[class*=\"h-[80px]\"] .font-semibold")].map(p => p.innerText).join("|")'; }
 reload_unlock() {
   go_dashboard
   ab reload >/dev/null; sleep 1
@@ -28,8 +28,8 @@ go_dashboard() {
     wait_js "$JS_DASHBOARD_READY" 2 2>/dev/null && return 0
     if [[ "$(js 'location.pathname.startsWith("/items/")')" == true ]]; then
       ab eval 'document.querySelector("h1").parentElement.querySelector("button").click()' >/dev/null
-    elif [[ "$(js "Boolean(document.querySelector('div[class*=\"h-[52px]\"] > button'))")" == true ]]; then
-      ab click 'div[class*="h-[52px]"] > button:first-child' >/dev/null
+    elif [[ "$(js "Boolean(document.querySelector('nav[aria-label=Main]'))")" == true ]]; then
+      ab find role button click --name Home --exact >/dev/null
     else
       ab click 'button.rounded-full' >/dev/null
     fi
@@ -37,20 +37,17 @@ go_dashboard() {
   done
   wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not open"
 }
-go_profile() { ab click 'div[class*="h-[52px]"] > button:last-child' >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "profile did not open"; }
+go_profile() { ab find role button click --name Profile --exact >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "profile did not open"; }
 go_categories() { go_profile; ab find role button click --name Categories >/dev/null; wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories did not open"; }
-# Click the button inside the smallest element whose own text is exactly $1 (icon buttons have no names).
-click_edit_for() {
-  ab eval "(() => { const p = [...document.querySelectorAll('p')].find(e => e.innerText.trim() === $(jq -Rn --arg t "$1" '$t')); const b = p?.closest('div.grid')?.querySelector('button'); if (!b) return false; b.setAttribute('data-vt', 'edit'); return true })()" | jq -e . >/dev/null || die "no row for $1"
-  ab click '[data-vt=edit]' >/dev/null
-}
+# Click the edit button of the row or tile whose name is $1: its accessible name is "Edit <name>".
+click_edit_for() { ab find role button click --name "Edit $1" --exact >/dev/null || die "no row for $1"; }
 modal_open() { wait_js "document.body.innerText.includes(\"$1\") && !!document.querySelector('input')" 10 || die "$1 modal did not open"; sleep 0.8; }
 save() { sleep 0.8; ab find role button click --name Save --exact >/dev/null; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
-chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role button click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
+chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role option click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
 pick_category() {
   [[ "$(js "document.querySelector('form button').innerText.trim()")" == "$1" ]] && return 0
-  ab click 'form button' >/dev/null; sleep 0.8; ab find role button click --name "$1" --exact >/dev/null
+  ab click 'form button' >/dev/null; sleep 0.8; ab find role option click --name "$1" --exact >/dev/null
 }
 settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 sealed() { # sealed <table> <col> <needle-sql-literal>: no row holds the plaintext
@@ -105,7 +102,7 @@ log "== sort and filter run in the browser, with no request"
 ab network requests --clear >/dev/null
 check "Name (asc) orders the two items" '[[ "$(tile_names)" == "$ITEMA|$ITEM" ]]'
 chip Sort "Name (desc)" x x
-wait_js "[...document.querySelectorAll('div.grid[class*=\"h-[80px]\"] p.font-semibold')].map(p => p.innerText)[0] === $(jq -Rn --arg t "$ITEM" '$t')" 10 || { log "  FAIL: Name (desc) did not reorder"; fail=1; }
+wait_js "[...document.querySelectorAll('div.grid[class*=\"h-[80px]\"] .font-semibold')].map(p => p.innerText)[0] === $(jq -Rn --arg t "$ITEM" '$t')" 10 || { log "  FAIL: Name (desc) did not reorder"; fail=1; }
 check "Name (desc) reverses them" '[[ "$(tile_names)" == "$ITEM|$ITEMA" ]]'
 chip Sort "Name (asc)" x x
 chip All "$CAT" x
@@ -138,10 +135,10 @@ check "item page shows the Password record" 'body_text | grep -qF "Password"'
 shot a-07-after-reload >/dev/null
 
 log "== A edits the record, the item and the category"
-ab eval "document.querySelector('p.font-semibold')?.closest('div.rounded-md')?.setAttribute('data-vt','rec')" >/dev/null
+ab eval "document.querySelector('button.font-semibold')?.closest('div.rounded-md')?.setAttribute('data-vt','rec')" >/dev/null
 ab click '[data-vt=rec]' >/dev/null; modal_open "Update Record"
 ab fill 'form input' "$REC2" >/dev/null
-ab find role button click --name Password --exact >/dev/null; sleep 0.8; ab find role button click --name Username --exact >/dev/null
+ab find role button click --name "Type Password" --exact >/dev/null; sleep 0.8; ab find role option click --name Username --exact >/dev/null
 shot a-08-edit-record >/dev/null
 save; waitfor_text "Username"; settle
 check "the record shows its new type" 'body_text | grep -qF "Username" && ! body_text | grep -qF "Password"'
