@@ -23,6 +23,13 @@ settle() {
   esac
 }
 press() { ab press "$1" >/dev/null; frames; }
+# click_switch <label>: a real mouse click on the middle of that switch's visible track. The
+# checkbox itself is visually hidden and another element covers its click point, so a click on
+# it by name is refused. The page JS only reads where the track is.
+click_switch() {
+  local xy; xy="$(js "(() => { const r = [...document.querySelectorAll(\"label\")].find((l) => l.innerText.trim() === $(js_str "$1")).control.nextElementSibling.getBoundingClientRect(); return Math.round(r.x + r.width / 2) + \" \" + Math.round(r.y + r.height / 2) })()")"
+  ab mouse move $xy >/dev/null; ab mouse down >/dev/null; ab mouse up >/dev/null
+}
 # The accessible name of the focused element, and the dialogs on the page.
 focused() { js '(() => { const e = document.activeElement; return e?.getAttribute("aria-label") || e?.innerText?.trim() || e?.tagName })()'; }
 in_dialog() { js '(() => { const d = [...document.querySelectorAll("[role=dialog]")].pop(); return Boolean(d && d.contains(document.activeElement)) })()'; }
@@ -131,7 +138,7 @@ focus_label Numbers
 check "the Numbers switch is a checkbox named Numbers, on" '[[ "$(js "document.activeElement.type + \"|\" + document.activeElement.labels[0]?.innerText + \"|\" + document.activeElement.checked")" == "checkbox|Numbers|true" ]]'
 press Space
 check "Space turned it off" '[[ "$(js "document.activeElement.checked")" == false ]]'
-js "[...document.querySelectorAll(\"label\")].find((l) => l.innerText.trim() === \"Numbers\").click()" >/dev/null; frames
+click_switch Numbers; frames
 check "a click on the Numbers switch turns it back on" '[[ "$(js "[...document.querySelectorAll(\"label\")].find((l) => l.innerText.trim() === \"Numbers\").control.checked")" == true ]]'
 press Escape
 wait_dialogs_or_die "Add Record"
