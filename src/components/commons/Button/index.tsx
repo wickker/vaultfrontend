@@ -18,6 +18,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       icon,
       variant = ButtonVariant.DEFAULT,
       isLoading = false,
+      type = 'button',
       ...props
     },
     ref
@@ -41,6 +42,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
           className
         )}
         ref={ref}
+        type={type}
         {...props}
       >
         {displayIcon()}

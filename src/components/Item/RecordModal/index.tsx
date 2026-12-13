@@ -140,7 +140,7 @@ const RecordForm = ({
         }
       >
         <div className='flex flex-col p-6'>
-          <form>
+          <form onSubmit={handleSave}>
             <FormItem label='Type' error={errors.name?.message}>
               <Controller
                 control={control}

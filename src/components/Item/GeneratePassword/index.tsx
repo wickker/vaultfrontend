@@ -1,4 +1,4 @@
-import { ChangeEvent, MouseEvent, useState } from 'react'
+import { ChangeEvent, useState } from 'react'
 import { GeneratePassword as GeneratePasswordLite } from 'generate-password-lite'
 import { BsCopy } from 'react-icons/bs'
 import { Button, Input, Menu, Switch } from '@/components/commons'
@@ -58,11 +58,6 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
     setSettings(defaultSettings)
     setPasswordDisplay(generatePassword(defaultSettings) || '')
     setIsMenuVisible(false)
-  }
-
-  const openMenu = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    setIsMenuVisible(true)
   }
 
   const handleChangeLength = (e: ChangeEvent<HTMLInputElement>) =>
@@ -142,7 +137,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
         </div>
       </Menu>
 
-      <Button className='mt-3 w-full' onClick={openMenu}>
+      <Button className='mt-3 w-full' onClick={() => setIsMenuVisible(true)}>
         Generate
       </Button>
     </>
