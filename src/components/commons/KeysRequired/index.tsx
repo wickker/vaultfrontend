@@ -6,12 +6,11 @@ import EnsureDefaultCategory from './EnsureDefaultCategory'
 import { AppLocation } from '@/@types/commons'
 import { unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
-import useKeys from '@/hooks/queries/useKeys'
+import { useKeysQuery } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const KeysRequired = ({ children }: PropsWithChildren) => {
-  const { useGetKeysQuery } = useKeys()
-  const keys = useGetKeysQuery()
+  const keys = useKeysQuery()
   const { vaultKey } = useVaultKeyContext()
   const location: Location<AppLocation | undefined> = useLocation()
 

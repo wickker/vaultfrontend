@@ -30,9 +30,11 @@ import Profile from './components/Profile'
 import Config from './configs'
 import { useToastContext } from './contexts/useToastContext/context'
 import VaultKeyProvider from './contexts/useVaultKeyContext'
+import useTokenInterceptor from './hooks/useTokenInterceptor'
 import { Route as AppRoute, RelativeRoute } from './utils/constants/enums'
 
 const AppRoutes = () => {
+  useTokenInterceptor()
   const location: Location<AppLocation> = useLocation()
   const previousLocation = location.state?.previousLocation
   const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, RECOVER, SETUP, UNLOCK } =

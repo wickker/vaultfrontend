@@ -9,8 +9,8 @@ import { Category } from '@/@types/categories'
 import { AppLocation } from '@/@types/commons'
 import { Item } from '@/@types/items'
 import { Button, NoItemsYet, Page, SearchHeader } from '@/components/commons'
-import useCategory from '@/hooks/queries/useCategory'
-import useItem from '@/hooks/queries/useItem'
+import { useCategoriesQuery } from '@/hooks/queries/useCategory'
+import { useItemsQuery } from '@/hooks/queries/useItem'
 import useScrollToBottom from '@/hooks/useScrollToBottom'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { GetItemsOrderBy, RelativeRoute } from '@/utils/constants/enums'
@@ -32,10 +32,8 @@ const Dashboard = () => {
   const { isBottom, handleScrollToBottom } = useScrollToBottom()
 
   // query
-  const { useGetItemsQuery } = useItem()
-  const getItems = useGetItemsQuery()
-  const { useGetCategoriesQuery } = useCategory()
-  const getCategories = useGetCategoriesQuery()
+  const getItems = useItemsQuery()
+  const getCategories = useCategoriesQuery()
   const isLoading = getItems.isFetching || getCategories.isFetching
   const items = useMemo(
     () =>

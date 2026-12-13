@@ -17,7 +17,11 @@ import {
   ModalFooter,
 } from '@/components/commons'
 import CategoryTile from '@/components/Main/Dashboard/CategoryTile'
-import useItem from '@/hooks/queries/useItem'
+import {
+  useCreateItem,
+  useDeleteItem,
+  useUpdateItem,
+} from '@/hooks/queries/useItem'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 
 export type ItemModalProps = {
@@ -55,16 +59,9 @@ const ItemModal = () => {
 
   // query
   const queryClient = useQueryClient()
-  const {
-    useCreateItemMutation,
-    useUpdateItemMutation,
-    useDeleteItemMutation,
-  } = useItem()
-  const createItem = useCreateItemMutation(createItemSuccessCb, () =>
-    handleCancel()
-  )
-  const updateItem = useUpdateItemMutation(updateItemSuccessCb)
-  const deleteItem = useDeleteItemMutation(deleteItemSuccessCb)
+  const createItem = useCreateItem(createItemSuccessCb, () => handleCancel())
+  const updateItem = useUpdateItem(updateItemSuccessCb)
+  const deleteItem = useDeleteItem(deleteItemSuccessCb)
   const categoryOptions = categories.map((c) => ({
     text: <CategoryTile name={c.name} color={c.color} />,
     value: c.id,

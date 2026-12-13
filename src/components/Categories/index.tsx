@@ -8,15 +8,14 @@ import { Category } from '@/@types/categories'
 import { AppLocation } from '@/@types/commons'
 import { Button, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
-import useCategory from '@/hooks/queries/useCategory'
+import { useCategoriesQuery } from '@/hooks/queries/useCategory'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RelativeRoute, Route } from '@/utils/constants/enums'
 
 const Categories = () => {
   const navigate = useNavigate()
   const location = useLocation()
-  const { useGetCategoriesQuery } = useCategory()
-  const getCategories = useGetCategoriesQuery()
+  const getCategories = useCategoriesQuery()
   const categories = getCategories.data ?? []
 
   const handleGoBack = () => navigate(Route.PROFILE)

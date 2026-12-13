@@ -14,7 +14,11 @@ import {
   ModalConfirmDelete,
   ModalFooter,
 } from '@/components/commons'
-import useCategory from '@/hooks/queries/useCategory'
+import {
+  useCreateCategory,
+  useDeleteCategory,
+  useUpdateCategory,
+} from '@/hooks/queries/useCategory'
 import { CategoryColor } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import { mc } from '@/utils/functions/commons'
@@ -52,17 +56,11 @@ const CategoryModal = () => {
 
   // query
   const queryClient = useQueryClient()
-  const {
-    useCreateCategoryMutation,
-    useDeleteCategoryMutation,
-    useUpdateCategoryMutation,
-  } = useCategory()
-  const createCategory = useCreateCategoryMutation(
-    createCategorySuccessCb,
-    () => handleCancel()
+  const createCategory = useCreateCategory(createCategorySuccessCb, () =>
+    handleCancel()
   )
-  const updateCategory = useUpdateCategoryMutation(updateCategorySuccessCb)
-  const deleteCategory = useDeleteCategoryMutation(deleteCategorySuccessCb)
+  const updateCategory = useUpdateCategory(updateCategorySuccessCb)
+  const deleteCategory = useDeleteCategory(deleteCategorySuccessCb)
 
   function createCategorySuccessCb() {
     queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_CATEGORIES })
