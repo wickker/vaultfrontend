@@ -33,7 +33,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
   const [isMenuVisible, setIsMenuVisible] = useState(false)
   const [settings, setSettings] = useState<Settings>({ ...defaultSettings })
   const [passwordDisplay, setPasswordDisplay] = useState(
-    generatePassword(defaultSettings) || ''
+    () => generatePassword(defaultSettings) || ''
   )
 
   function generatePassword(config: Settings) {
