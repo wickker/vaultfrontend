@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
-import { GetItemsOrderBy } from '@/utils/constants/enums'
 
 // Requests
 export const ItemFormSchema = z.object({
@@ -13,12 +12,6 @@ export const UpdateItemRequestSchema = z
     id: z.number(),
   })
   .merge(ItemFormSchema)
-
-export const GetItemsRequestSchema = z.object({
-  search_phrase: z.string().optional(),
-  order_by: z.nativeEnum(GetItemsOrderBy),
-  category_id: z.number().optional(),
-})
 
 // Responses
 export const WireItemSchema = z
@@ -33,7 +26,6 @@ export const ItemSchema = WireItemSchema.omit({ enc_version: true }).merge(
 )
 
 export type CreateItemRequest = z.infer<typeof ItemFormSchema>
-export type GetItemsRequest = z.infer<typeof GetItemsRequestSchema>
 export type Item = z.infer<typeof ItemSchema>
 export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>
 export type WireItem = z.infer<typeof WireItemSchema>
