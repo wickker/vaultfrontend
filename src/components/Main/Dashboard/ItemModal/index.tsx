@@ -153,7 +153,7 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
               />
             </FormItem>
 
-            <FormItem label='Category' error={errors.name?.message}>
+            <FormItem label='Category' error={errors.category_id?.message}>
               <Controller
                 control={control}
                 name='category_id'
