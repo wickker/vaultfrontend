@@ -23,7 +23,7 @@ After Clerk sign-in, a user with a key bundle must type the master password befo
 
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A and B have no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (`reset.sh`), `doctor.sh` exits 0, and A and B have no `user_keys` row.
 
 ```bash
 .claude/skills/verify/scripts/journeys/keys-unlock.sh
@@ -53,7 +53,7 @@ Steps the journey runs:
 - **Sign-out.** Signing out and in again in one tab ends on `/unlock`.
 - **409.** B reaches step 3 and types the key. A second tab (`ab tab new`) finishes setup for B. Back in tab 1, Finish setup gets a `POST /protected/keys` 409, and the app shows `Unlock your vault` with the note, an empty `#modal-toasts`, and still one `user_keys` row for B. B unlocks with the master password.
 
-The verifier backfill and the failed-load screen run with `journeys/keys-verifier.sh`. Run it after `keys-setup.sh` on the same fresh database, because it needs A with a bundle that has a verifier and B with none. It sets A's `verifier_hash` to NULL, aborts `PUT /protected/keys/verifier` and unlocks (the dashboard opens and the hash stays NULL), then unlocks again (one `PUT`, 204, `has_verifier: true`, a 32-byte hash) and once more (no new `PUT`). With the API stopped it opens `/setup`, `/unlock`, `/recover` and `/` at 390x844, and per route checks the toast, then the screen, then the boxes, then Retry with the API back. Handles for the failed-load screen:
+The verifier backfill and the failed-load screen run with `journeys/keys-verifier.sh`. Run `reset.sh` first: A signs in and finishes setup (which saves a verifier), B has no bundle. It sets A's `verifier_hash` to NULL, aborts `PUT /protected/keys/verifier` and unlocks (the dashboard opens and the hash stays NULL), then unlocks again (one `PUT`, 204, `has_verifier: true`, a 32-byte hash) and once more (no new `PUT`). With `GET /protected/keys` failing it opens `/setup`, `/unlock`, `/recover` and `/` at 390x844, and per route checks the toast, then the screen, then the boxes, then Retry once the request works. The failure is `lib.sh`'s `net_fail_start GET /protected/keys <log>`, which runs `cdp/fail-requests.mjs` against the page over CDP: it bypasses the service worker and answers that one request with `net::ERR_CONNECTION_REFUSED`, like a stopped API, and continues every other request. `ab network route` can't do it, because it only intercepts non-GET requests and misses requests while the dev service worker controls the page. The API on port 9000 never stops, so a session sharing it is unaffected. The journey proves it per route: the interception log lists only `fail GET http://localhost:9000/protected/keys`, the API pid on 9000 is the one that was running, and A's own API call still gets 200. Handles for the failed-load screen:
 
 | Handle   | Value                                                                                                                                                                              |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,23 +63,20 @@ The verifier backfill and the failed-load screen run with `journeys/keys-verifie
 | Sign out | the same handler as the unlock screen's, but `signout.sh` uses it only on `/setup` and `/unlock`. On `/` click `Sign out` directly                                                 |
 | Toast    | `#modal-toasts` holds an `Error` tile reading `Network Error`, which fades out after 5 s                                                                                           |
 
-The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` (classes, size, colour, icon). A restarted API takes a few seconds to fetch Clerk's keys, so it warms the API with one call before it presses Retry. Without that a 401 from `GET /keys` also shows the failed-load screen.
+The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` by computed style (size, colour, font, padding, icon), not by class name.
 
-Idle lock needs a short limit, which is a second run:
+Idle lock needs a short limit:
 
 ```bash
-printf '\nVITE_AUTO_LOCK_SECONDS=5\n' >> .env.local   # the file ends without a newline; a plain echo joins the Clerk key line
-# restart vite (down.sh then up.sh, then keys-unlock.sh for A's bundle), or restart only vite
 .claude/skills/verify/scripts/journeys/keys-autolock.sh
-git checkout .env.local
 ```
 
-`keys-autolock.sh` refuses unless vite serves a limit of 30 or less. It unlocks A on `/profile`, presses Shift at half the limit and checks the vault is still open after the full limit, then waits `N + 1` seconds with no input. Pass when the heading is `Vault locked`, the banner reads `Locked after 5 seconds without activity. You're still signed in.`, Clerk still has A, `next` is `/profile`, and unlocking returns to `/profile`.
+It restarts vite with `VITE_AUTO_LOCK_SECONDS=5` as process env (which beats `.env.local`, so the tracked file is never edited) and opens a fresh browser session. When it ends, even on failure, it restarts vite without the variable. To hold the short limit for a hand drive, run `VITE_AUTO_LOCK_SECONDS=5 up.sh <feature>`. `keys-autolock.sh` refuses unless vite serves a limit of 30 or less. It unlocks A on `/profile`, presses Shift at half the limit and checks the vault is still open after the full limit, then waits up to `N + 3` seconds with no input. Pass when the heading is `Vault locked`, the banner reads `Locked after 5 seconds without activity. You're still signed in.`, Clerk still has A, `next` is `/profile`, and unlocking returns to `/profile`.
 
 ## Gotchas
 
 - `ab open <url>` is a full reload, so it locks the vault. To visit a page without locking, click through the app.
-- `keys-unlock.sh` leaves a real bundle for A and B, so run `keys-setup.sh` and `keys-unlock.sh` on separate fresh databases.
-- `.env.local` is tracked and has no trailing newline. Add `VITE_AUTO_LOCK_SECONDS` on a new line and restore the file with `git checkout .env.local`. Never commit it.
+- `keys-unlock.sh` leaves a real bundle for A and B, so run `reset.sh` between it and `keys-setup.sh`.
+- `.env.local` is tracked. Don't edit it for a verify run: pass `VITE_*` values as process env (`VITE_AUTO_LOCK_SECONDS=5 up.sh <feature>`).
 - `Forgot master password?` goes to `/recover`, keeping `next` (see `keys-recover.md`).
 - The vault key is a non-extractable `CryptoKey` in React state, so no eval can read its bytes. The storage check proves the bytes aren't written anywhere. It can't prove the key isn't in memory.

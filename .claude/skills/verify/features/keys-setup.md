@@ -19,7 +19,7 @@ A signed-in user with no key bundle can't reach the dashboard. Every signed-in r
 
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (`reset.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
 
 ```bash
 .claude/skills/verify/scripts/journeys/keys-setup.sh
@@ -53,8 +53,8 @@ To finish setup for any journey that needs a user on the dashboard, run `scripts
 
 ## Gotchas
 
-- A second run needs a fresh database, because A keeps its bundle. `down.sh` and `up.sh` reset it.
-- `crypto.sh` also needs a user with no bundle, so run it and `keys-setup.sh` on separate fresh databases.
+- A second run needs a fresh database, because A keeps its bundle. `reset.sh` deletes both test users' rows in a second, without restarting the API, Postgres or vite.
+- `crypto.sh` also needs a user with no bundle, so run `reset.sh` between it and `keys-setup.sh`.
 - Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which the journey's reload and `/setup` steps now unlock through.
 - A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `keys-unlock.md` drives it.
 - If `GET /keys` fails (not 404), `/setup` shows the global error toast, then the failed-load screen with Retry and Sign out (`keys-unlock.md`). `doctor.sh` tells you whether the API is up.

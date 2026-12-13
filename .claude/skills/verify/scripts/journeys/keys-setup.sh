@@ -3,7 +3,7 @@
 # the dashboard opens. Checks the dashboard is unreachable first, a weak password and a
 # wrong recovery key are refused, one POST /protected/keys stores the bundle, and no
 # request carries the master password or the recovery key. Needs a fresh API database
-# (down.sh, up.sh), because A must have no key bundle.
+# (reset.sh), because A must have no key bundle.
 source "$(dirname "$0")/../lib.sh"
 S="$(dirname "$0")/.."
 EV="$(evidence_dir)"; OUT="$EV/keys-setup.txt"; HAR="$EV/keys-setup.har"; : > "$OUT"
@@ -20,7 +20,7 @@ PW="$VERIFY_THROWAWAY_MASTER_PASSWORD"
 
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
 n="$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select count(*) from user_keys where clerk_user_id='$UA'")"
-[[ "$n" == 0 ]] || die "A already has a key bundle; run down.sh and up.sh for a fresh database"
+[[ "$n" == 0 ]] || die "A already has a key bundle; run reset.sh"
 
 log "== A signs in through the Clerk form and must be sent to /setup"
 "$S/signout.sh" | tee -a "$OUT"
@@ -46,7 +46,7 @@ ab network requests --clear >/dev/null
 log "== step 1: a weak password is refused"
 ab find label "Master password" fill "password1" --exact >/dev/null
 ab find label "Confirm master password" fill "password1" --exact >/dev/null
-sleep 1
+wait_js 'document.querySelector("[role=alert]")?.innerText === "Too weak. Add more words or characters."' 10
 check "meter reads below 3 (got $(meter))" '[[ "$(meter)" -lt 3 ]]'
 check "alert reads 'Too weak. Add more words or characters.'" '[[ "$(alerts)" == "Too weak. Add more words or characters." ]]'
 check "Continue is disabled" '[[ "$(btn_disabled Continue)" == true ]]'
@@ -55,7 +55,7 @@ shot a-03-weak-password >/dev/null
 log "== step 1: a strong password with a different confirmation is refused"
 ab find label "Master password" fill "$PW" --exact >/dev/null
 ab find label "Confirm master password" fill "${PW}x" --exact >/dev/null
-sleep 1
+wait_js 'document.querySelector("[role=alert]")?.innerText === "Passwords don'"'"'t match."' 10
 check "meter reads 3 or more (got $(meter))" '[[ "$(meter)" -ge 3 ]]'
 check "alert reads \"Passwords don't match.\"" '[[ "$(alerts)" == "Passwords don'"'"'t match." ]]'
 check "Continue is disabled" '[[ "$(btn_disabled Continue)" == true ]]'
@@ -63,7 +63,7 @@ shot a-04-password-mismatch >/dev/null
 
 log "== step 1: matching strong password enables Continue"
 ab find label "Confirm master password" fill "$PW" --exact >/dev/null
-sleep 1
+wait_js '!document.querySelector("[role=alert]") && [...document.querySelectorAll("button")].some(b => b.innerText.trim() === "Continue" && !b.disabled)' 10
 check "no alert and Continue enabled" '[[ -z "$(alerts)" && "$(btn_disabled Continue)" == false ]]'
 shot a-05-password-ok >/dev/null
 ab find role button click --name Continue --exact >/dev/null
@@ -76,7 +76,7 @@ check "key is 26 characters in groups of 4 joined by '-'" '[[ "$KEY" =~ ^([0-9A-
 check "Continue is disabled until the box is ticked" '[[ "$(btn_disabled Continue)" == true ]]'
 shot a-06-recovery-key >/dev/null
 ab find label "I've saved my recovery key" check --exact >/dev/null
-sleep 0.5
+wait_js '[...document.querySelectorAll("button")].some(b => b.innerText.trim() === "Continue" && !b.disabled)' 10
 check "Continue is enabled after the box is ticked" '[[ "$(btn_disabled Continue)" == false ]]'
 ab find role button click --name Continue --exact >/dev/null
 
@@ -86,7 +86,7 @@ first="${KEY:0:1}"; bad_first="A"; [[ "$first" == A ]] && bad_first="B"
 WRONG="$bad_first${KEY:1}"
 ab find label "Recovery key" fill "$WRONG" --exact >/dev/null
 ab find role button click --name "Finish setup" --exact >/dev/null
-sleep 1
+wait_js 'document.querySelector("[role=alert]")' 10
 check "alert reads \"That doesn't match. Go back to see the key again.\"" '[[ "$(alerts)" == "That doesn'"'"'t match. Go back to see the key again." ]]'
 check "still on step 3" '[[ "$(h1)" == "Confirm your recovery key" ]]'
 posts="$(ab network requests --method POST --filter /protected/keys | grep -c 'protected/keys' || true)"
@@ -142,6 +142,5 @@ check "the verifier matches the API pattern (32 bytes, standard padded base64)" 
 check "GET /keys reports has_verifier true and no hash field" '[[ "$(vault api.sh a good GET /keys | cut -d" " -f2- | jq -c "[.has_verifier, (keys | map(select(test(\"verifier\"))) | join(\",\"))]")" == "[true,\"has_verifier\"]" ]]'
 check "DB: verifier_hash is the 32-byte SHA-256 of the verifier sent" '[[ "$(docker exec vault-verify-pg psql -U vault -d vault -tAc "select encode(verifier_hash, \$\$hex\$\$) from user_keys")" == "$(printf %s "$VER" | base64 -d | shasum -a 256 | cut -d" " -f1)" ]]'
 
-"$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"
 exit $fail

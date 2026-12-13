@@ -3,6 +3,7 @@
 source "$(dirname "$0")/lib.sh"
 set +e
 
+net_fail_stop
 ab close >/dev/null 2>&1 && echo "closed browser session $AB_SESSION"
 
 if [[ -f "$STATE/vite.pid" ]]; then

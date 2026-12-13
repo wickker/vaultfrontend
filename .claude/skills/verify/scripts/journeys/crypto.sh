@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Wire check and perf probe for src/crypto. A generated key bundle goes through the real
 # API (POST, GET, unwrap with the module), then the unwrap is timed in the browser at 1x
-# and 4x CPU throttling. Needs an empty user_keys row for A: run down.sh and up.sh first.
+# and 4x CPU throttling. Needs an empty user_keys row for A: run reset.sh first.
 source "$(dirname "$0")/../lib.sh"
 EV="$(evidence_dir)"; OUT="$EV/crypto.txt"; : > "$OUT"
 log() { echo "$*" | tee -a "$OUT"; }

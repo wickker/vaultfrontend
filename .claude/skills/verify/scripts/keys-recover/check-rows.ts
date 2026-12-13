@@ -74,6 +74,7 @@ const fail = (msg: string) => {
   bad += 1
   console.log(`FAIL ${msg}`)
 }
+const wrongVersion = new Set<string>()
 const open = async (
   row: Wire,
   table: 'categories' | 'items' | 'records',
@@ -81,7 +82,12 @@ const open = async (
   stored: string
 ) => {
   if (row.enc_version !== 2) {
-    fail(`${table} ${row.id} is version ${row.enc_version}, want 2`)
+    // A record has two fields to open. Report its version once.
+    const key = `${table} ${row.id}`
+    if (!wrongVersion.has(key)) {
+      wrongVersion.add(key)
+      fail(`${key} is version ${row.enc_version}, want 2`)
+    }
     return stored
   }
   return decryptField(key, stored, {

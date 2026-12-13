@@ -4,7 +4,7 @@
 #
 #   screens/focus.sh <out-dir>
 #
-# Needs a fresh API database (down.sh, then up.sh with vault-owned=yes). It signs in as A,
+# Needs a fresh API database (reset.sh). It signs in as A,
 # finishes setup and seeds two items and two records through the real screens.
 #
 # At each stop it takes two screenshots with the same element focused: `ring/` as the page
@@ -13,7 +13,7 @@
 # pixel-identical and the stop fails. The `base0/` shot is the dashboard before the first
 # Tab, for comparing a focused tile with the same tile unfocused.
 #
-# Locators are accessible names, so run it on a branch that has them.
+# Locators are roles and accessible names, so run it on a branch that has them.
 source "$(dirname "$0")/../lib.sh"
 S="$(dirname "$0")/.."
 OUT="${1:?usage: focus.sh <out-dir>}"
@@ -22,13 +22,20 @@ rm -rf "${OUT:?}/ring" "${OUT:?}/none" "${OUT:?}/base0"; mkdir -p "$OUT/ring" "$
 LOG="$OUT/focus.txt"; : > "$LOG"; : > "$OUT/stops.tsv"
 log() { echo "$*" | tee -a "$LOG"; }
 die() { log "FOCUS FAIL: $*"; exit 1; }
-js() { ab eval "$1" | jq -r .; }
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
-settle() { wait_js '!document.querySelector(".animate-spin")' 20 || die "spinner never cleared"; }
-text_present() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-15}" || die "text never showed: $1"; }
-text_gone() { wait_js "!document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-15}" || die "text never cleared: $1"; }
-click_name() { ab find role button click --name "$1" --exact >/dev/null; }
-save() { sleep 0.5; click_name Save; }
+settle() {
+  wait_dialogs "" 20 || die "a dialog stayed open"
+  case "$(js location.pathname)" in
+    /) wait_js "$JS_DASHBOARD_READY" 20 || die "dashboard never loaded" ;;
+    /items/*) wait_js "$JS_ITEM_READY" 20 || die "item page never loaded" ;;
+  esac
+}
+text_present() { wait_text "$1" "${2:-15}" || die "text never showed: $1"; }
+text_gone() { wait_gone "$1" "${2:-15}" || die "text never cleared: $1"; }
+click_name() { click button "$1"; }
+save() { click_name Save; }
+# quiet: the page has stopped moving, so a shot sees the settled state.
+quiet() { wait_js 'document.getAnimations().length === 0' 5 || true; frames; }
 
 QUIET_JS='(() => {
   if (!document.getElementById("capture-style")) {
@@ -56,7 +63,7 @@ walk() {
   local screen="$1" max="${2:-30}" i first="" info key f
   ab eval "$QUIET_JS" >/dev/null; ab mouse move 1 1 >/dev/null
   for ((i = 1; i <= max; i++)); do
-    ab press Tab >/dev/null; sleep 0.35
+    ab press Tab >/dev/null; quiet
     info="$(js "$STOP_JS")"
     [[ "$(jq -r .tag <<<"$info")" == BODY ]] && break
     key="$(jq -r '[.tag, .name, .x, .y] | join("|")' <<<"$info")"
@@ -64,7 +71,7 @@ walk() {
     first="${first:-$key}"
     f="$screen-$(printf '%02d' "$i")"
     ab screenshot "$OUT/ring/$f.png" >/dev/null
-    ab eval "$RING_OFF_JS" >/dev/null; sleep 0.2
+    ab eval "$RING_OFF_JS" >/dev/null; frames
     ab screenshot "$OUT/none/$f.png" >/dev/null
     ab eval "$RING_ON_JS" >/dev/null
     printf '%s\t%s\n' "$f" "$info" >> "$OUT/stops.tsv"
@@ -73,7 +80,7 @@ walk() {
   [[ "$i" -gt 1 ]] || die "no Tab stop on $screen"
   log "walked $screen: $((i - 1)) stops"
 }
-close_dialogs() { ab press Escape >/dev/null; sleep 0.5; }
+close_dialogs() { ab press Escape >/dev/null; frames; }
 
 [[ "$(db "select count(*) from items")$(db "select count(*) from categories")" == 00 ]] || die "the API database is not fresh: run down.sh, then up.sh"
 ab set viewport 390 844 >/dev/null
@@ -84,21 +91,21 @@ log "== sign in and seed"
 "$S/signin.sh" a >/dev/null || die "sign-in"
 wait_js "$JS_DASHBOARD_READY" 60 || die "dashboard did not open"; settle
 for name in Gmail Zoom; do
-  click_name "Add item"; text_present "Add Item"; sleep 0.6
-  ab fill 'form input' "$name" >/dev/null
+  click_name "Add item"; wait_dialogs "Add Item" 10 || die "Add Item did not open"
+  fill_label Name "$name"
   save; text_present "$name"; text_gone "Add Item"; settle
 done
 
 log "== Add Item modal and its category menu"
-click_name "Add item"; text_present "Add Item"; sleep 0.6
+click_name "Add item"; wait_dialogs "Add Item" 10 || die "Add Item did not open"
 walk item-add 12
-ab click 'form button' >/dev/null; sleep 0.8
+click_part button Category; wait_dialogs "Add Item|Category" 10 || die "category menu did not open"
 walk item-category-menu 10
-close_dialogs; close_dialogs; text_gone "Add Item"
+close_dialogs; close_dialogs; wait_dialogs "" 10 || die "Add Item did not close"
 
 log "== dashboard"
-ab mouse move 1 1 >/dev/null; ab click 'h1' >/dev/null
-ab eval "$QUIET_JS" >/dev/null; ab mouse move 1 1 >/dev/null; sleep 0.8
+ab mouse move 1 1 >/dev/null; ab find role heading click --name Vault >/dev/null
+ab eval "$QUIET_JS" >/dev/null; ab mouse move 1 1 >/dev/null; quiet
 ab screenshot "$OUT/base0/dashboard-00.png" >/dev/null
 walk dashboard 30
 
@@ -106,52 +113,52 @@ log "== item page and records"
 ab find role button click --name Gmail --exact >/dev/null
 wait_js 'location.pathname.startsWith("/items/")' 10 || die "item page"; settle
 for v in hunter2 hunter3; do
-  click_name "Add record"; text_present "Add Record"; sleep 0.6
-  ab fill 'form input' "$v" >/dev/null
+  click_name "Add record"; wait_dialogs "Add Record" 10 || die "Add Record did not open"
+  fill_label Value "$v"
   save; text_gone "Add Record"; settle
 done
-ab click 'h1' >/dev/null
+ab find role heading click --name Gmail >/dev/null
 walk item-page 30
-click_name "Add record"; text_present "Add Record"; sleep 0.6
+click_name "Add record"; wait_dialogs "Add Record" 10 || die "Add Record did not open"
 walk record-add 20
-ab click 'form button' >/dev/null; sleep 0.8
+click_name "Type Password"; wait_dialogs "Add Record|Type" 10 || die "Type menu did not open"
 walk record-type-menu 20
-close_dialogs
-ab find role button click --name Generate --exact >/dev/null; sleep 0.8
+close_dialogs; wait_dialogs "Add Record" 10
+click_name Generate; wait_dialogs "Add Record|Generate password" 10 || die "Generate menu did not open"
 walk record-generate-menu 20
-close_dialogs; close_dialogs; text_gone "Add Record"
+close_dialogs; close_dialogs; wait_dialogs "" 10 || die "Add Record did not close"
 log "== record edit and delete confirm"
-ab click 'div.scrollbar > div:nth-child(1)' >/dev/null; text_present "Update Record"; sleep 0.6
+click_first button Password; wait_dialogs "Update Record" 10 || die "Update Record did not open"
 walk record-edit 20
-ab click 'button:has(> svg.text-app-danger)' >/dev/null; text_present "Are you sure?"; sleep 0.6
+click_name "Delete Password"; wait_dialogs "Update Record|Are you sure?" 10 || die "delete confirm did not open"
 walk record-delete-confirm 10
-close_dialogs; close_dialogs; text_gone "Update Record"
+close_dialogs; close_dialogs; wait_dialogs "" 10 || die "Update Record did not close"
 log "== toast"
-ab find role button click --name 'Copy Password' >/dev/null 2>&1 || ab click 'div.scrollbar > div:nth-child(1) div.gap-x-3 button:last-child' >/dev/null
+click_first button "Copy Password"
 text_present "Content copied"
 ab press Shift >/dev/null
-ab eval 'document.querySelector("#modal-toasts button")?.focus()' >/dev/null; sleep 0.3
+focus_button "Dismiss Success notification"; quiet
 info="$(js "$STOP_JS")"
 if [[ "$(jq -r .name <<<"$info")" == Dismiss* ]]; then
   ab mouse move 1 1 >/dev/null; ab eval "$QUIET_JS" >/dev/null
   ab screenshot "$OUT/ring/toast-01.png" >/dev/null
-  ab eval "$RING_OFF_JS" >/dev/null; sleep 0.2; ab screenshot "$OUT/none/toast-01.png" >/dev/null; ab eval "$RING_ON_JS" >/dev/null
+  ab eval "$RING_OFF_JS" >/dev/null; frames; ab screenshot "$OUT/none/toast-01.png" >/dev/null; ab eval "$RING_ON_JS" >/dev/null
   printf '%s\t%s\n' toast-01 "$info" >> "$OUT/stops.tsv"; stops=$((stops + 1)); log "walked toast: 1 stop"
 else
   die "could not focus the toast's Dismiss button"
 fi
 text_gone "Content copied" 20
-ab click 'button.rounded-full' >/dev/null; wait_js "$JS_DASHBOARD_READY" 20 || die "back to dashboard"
+click_name Back; wait_js "$JS_DASHBOARD_READY" 20 || die "back to dashboard"
 
 log "== categories"
-ab find role button click --name Profile --exact >/dev/null; text_present Logout
-ab find role button click --name Categories >/dev/null
-wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories"
-ab click 'h1' >/dev/null
+click_name Profile; text_present Logout
+click_part button Categories
+wait_js "$JS_CATEGORIES_READY" 20 || die "categories"
+ab find role heading click --name Categories >/dev/null
 walk categories 12
-click_name "Add category"; text_present "Add Category"; sleep 0.6
+click_name "Add category"; wait_dialogs "Add Category" 10 || die "Add Category did not open"
 walk category-add 20
-close_dialogs; text_gone "Add Category"
+close_dialogs; wait_dialogs "" 10 || die "Add Category did not close"
 
 log "== the Tab-stop results"
 # A stop passes when the page draws something at it: the two shots must differ.

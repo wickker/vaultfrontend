@@ -19,7 +19,7 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (run `reset.sh` before the journey), `doctor.sh` exits 0, and A has no `user_keys` row.
 
 ```bash
 .claude/skills/verify/scripts/journeys/keys-recover.sh
@@ -55,6 +55,6 @@ Steps the journey runs:
 ## Gotchas
 
 - `ab open <url>` is a full reload, so it locks the vault.
-- The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
+- The journey leaves A with the new password, so run `reset.sh` before it. `run-all.sh` does.
 - `PUT /keys/password` needs the verifier once the bundle has one (403 otherwise), so a stolen session can't replace the password copy. The screen sends it, derived from the vault key the recovery key unwrapped.
 - A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced), stays on step 2 and keeps the typed key in memory only. No journey drives it. By hand, run `ab network route '**/protected/keys/password' --abort` before Save and unlock, then `ab network unroute`.

@@ -33,19 +33,11 @@ else
   echo yes > "$STATE/vault_owned"
 fi
 
-# 2. Frontend. Run vite directly (not through yarn) so the recorded pid is the listener.
-(
-  cd "$REPO"
-  nohup node_modules/.bin/vite --port "$APP_PORT" --strictPort > "$EV/vite.log" 2>&1 &
-  echo $! > "$STATE/vite.pid"
-)
-for _ in $(seq 1 60); do grep -q 'ready in' "$EV/vite.log" 2>/dev/null && curl -sf "$APP/" >/dev/null && break; sleep 0.5; done
-curl -sf "$APP/" | grep -q '/@vite/client' || { echo "vite did not come up; see $EV/vite.log" >&2; exit 1; }
+# 2. Frontend. Process env beats .env.local, so a variable passed here (see keys-autolock.sh) never
+#    touches the tracked file. Extra variables come from the VITE_* names in this script's env.
+vite_start vite.log || exit 1
 
 # 3. Browser. A fresh session means no Clerk cookies and no service worker from earlier runs.
-ab close >/dev/null 2>&1 || true
-# Right after close the session daemon can still be exiting and drop the next command.
-for _ in 1 2 3 4 5; do ab open "$APP/" >/dev/null 2>&1 && break; sleep 1; done
-wait_js "$JS_SIGNIN_FORM" 30
+browser_fresh
 
 echo "up: app=$APP api=$API browser-session=$AB_SESSION vite-pid=$(cat "$STATE/vite.pid") vault-owned=$(cat "$STATE/vault_owned") evidence=$EV"

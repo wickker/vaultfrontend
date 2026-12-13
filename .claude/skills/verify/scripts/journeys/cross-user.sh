@@ -13,9 +13,6 @@ NAME="fe-verify-$(date +%s)"
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"; UB="$(sed 's/.*b=\([^ ]*\).*/\1/' <<<"$ids")"
 log "item name: $NAME   user A=$UA   user B=$UB"
 
-log "== start signed out"
-"$S/signout.sh" | tee -a "$OUT"
-
 log "== user A signs in and adds an item through the Add Item modal"
 "$S/signin.sh" a | tee -a "$OUT" || die "sign-in as A"
 wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not load"
@@ -23,12 +20,14 @@ log "[A] signed-in email: $(ab eval 'window.Clerk.user.primaryEmailAddress.email
 shot a-01-dashboard-before >/dev/null
 ab reload >/dev/null; "$S/unlock.sh" a >/dev/null || die "A could not unlock after the reload"; wait_js "$JS_DASHBOARD_READY" 20 || die "A's dashboard did not reload"
 ab network requests --clear >/dev/null
-ab click 'button.rounded-full' >/dev/null                      # floating + button
-wait_js 'document.body.innerText.includes("Add Item") && !!document.querySelector("form input")' 10 || die "Add Item modal did not open"
-ab fill 'form input' "$NAME" >/dev/null
-wait_js 'document.body.innerText.includes("Default")' 10 || die "the modal did not preselect Default"
+click button "Add item"
+wait_dialogs "Add Item" || die "Add Item modal did not open"
+fill_label Name "$NAME"
+# The category select's accessible name is its label plus its value, so this proves Default is chosen.
+wait_control button "Category Default" 10 || die "the modal did not preselect Default: the Category control reads $(ab snapshot -i | grep -o 'button "Category[^"]*"')"
+log "  ok: the Category control reads \"Category Default\""
 shot a-02-add-item-modal >/dev/null
-ab find role button click --name Save --exact >/dev/null
+click button Save
 wait_js "location.pathname === \"/\" && document.body.innerText.includes(\"$NAME\")" 20 || die "item did not appear on A's dashboard after Save"
 log "[A] network after Save:"; ab network requests --filter /protected/items | sed 's/^/     /' | tee -a "$OUT"
 shot a-03-dashboard-with-item >/dev/null
@@ -63,7 +62,7 @@ log "[B] signed-in email: $(ab eval 'window.Clerk.user.primaryEmailAddress.email
 log "[B] sampled $frames frames while signing in and loading"
 [[ $seen == 0 ]] && log "  ok: $NAME never rendered for B" || { log "  FAIL: $NAME rendered for B during load (see b-LEAK-*.png)"; fail=1; }
 wait_js "$JS_DASHBOARD_READY" 20 || die "B's dashboard did not load"
-sleep 1
+wait_text "No items yet!" 10 || die "B's dashboard never settled on its empty state"
 shot b-02-dashboard >/dev/null
 if body_text | grep -qF "$NAME"; then log "  FAIL: B sees $NAME on the settled dashboard"; fail=1; else log "  ok: settled dashboard for B has no $NAME"; fi
 log "[B] network:"; ab network requests --filter /protected/items | sed 's/^/     /' | tee -a "$OUT"
@@ -74,6 +73,5 @@ log "[api] A: ${ra:0:300}"; log "[api] B: ${rb:0:300}"
 [[ "$(jq 'length' <<<"${ra#* }")" == 1 ]] && ! grep -qF "$NAME" <<<"$ra" && log "  ok: A's listing has one ciphertext row and no plaintext" || { log "  FAIL: A's listing is not one ciphertext row"; fail=1; }
 [[ "${rb#* }" == "[]" ]] && log "  ok: B's listing is empty" || { log "  FAIL: B's listing is not empty"; fail=1; }
 
-"$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"
 exit $fail
