@@ -63,6 +63,10 @@ go_home() { ab click "$FOOTER > button:first-child" >/dev/null; wait_js "$JS_DAS
 go_profile() { ab click "$FOOTER > button:last-child" >/dev/null; text_present Logout; }
 save() { sleep 0.5; ab find role button click --name Save --exact >/dev/null; }
 cancel_modal() { ab find role button click --name Cancel --exact >/dev/null; sleep 0.5; }
+go_profile_categories() { # from /profile
+  ab find role button click --name Categories >/dev/null
+  wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories"
+}
 add_fab() { ab click "$1" >/dev/null; sleep 0.5; }
 pick_option() { # in a Select or FilterChip menu: click the option whose text is $1
   local i; sleep 0.5
@@ -107,8 +111,7 @@ shot dashboard-empty
 
 log "== profile, categories and the category modal"
 go_profile; shot profile
-ab find role button click --name Categories >/dev/null
-wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories"
+go_profile_categories
 shot categories-default
 add_fab 'div.absolute button'; text_present "Add Category"; sleep 0.6
 shot category-add-empty
@@ -118,15 +121,28 @@ ab fill 'input' "Banking" >/dev/null
 ab click 'button[style*="rgb(191, 82, 104)"]' >/dev/null
 shot category-add-filled
 save; text_present Banking; text_gone "Add Category"; settle
-# The API lists categories ORDER BY their sealed name, which is random per run. Save Banking
-# again (a new random seal) until the list reads Banking, Default, so every run shows one order.
-# Every fourth try reseals the first row too, in case Default's seal sorts first whatever Banking's is.
-for i in $(seq 1 24); do
-  [[ "$(js '[...document.querySelectorAll("div.scrollbar > div p")].map(p => p.innerText).join("|")')" == "Banking|Default" ]] && break
-  ab click "div.scrollbar > div:nth-child($((i % 4 == 0 ? 1 : 2))) button" >/dev/null; text_present "Update Category"; sleep 0.6
+# The API lists categories ORDER BY their sealed name, which is random per run, and an edit
+# updates the app's cached list in place without moving the row. So read the real order from
+# the database, re-save the two rows in turn (each save is a new random seal, and re-saving
+# Banking alone never helps when Default's seal is near the bottom) until Banking sorts
+# first, then leave /categories and open it again so the screen shows what the API now returns.
+categories_names() { js '[...document.querySelectorAll("div.scrollbar > div p")].map(p => p.innerText).join("|")'; }
+banking_first() { [[ "$(db "select (select id from categories order by name limit 1) = (select max(id) from categories)")" == t ]]; }
+resaves=0
+for i in $(seq 1 40); do
+  banking_first && break
+  resaves=$i
+  who=Banking; [[ $((i % 2)) == 0 ]] && who=Default
+  row="$(js "[...document.querySelectorAll('div.scrollbar > div p')].findIndex(p => p.innerText === '$who') + 1")"
+  [[ "$row" -ge 1 ]] || die "no $who row to re-save"
+  ab click "div.scrollbar > div:nth-child($row) button" >/dev/null; text_present "Update Category"; sleep 0.6
   save; text_gone "Update Category"; settle
 done
-[[ "$(js '[...document.querySelectorAll("div.scrollbar > div p")].map(p => p.innerText).join("|")')" == "Banking|Default" ]] || die "categories never listed Banking first"
+banking_first || die "the database never sorted Banking before Default"
+log "categories sort Banking first after $resaves re-saves"
+ab click 'button.rounded-full' >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "back to profile"
+go_profile_categories
+wait_js '[...document.querySelectorAll("div.scrollbar > div p")].map(p => p.innerText).join("|") === "Banking|Default"' 15 || die "categories list reads $(categories_names), not Banking|Default"
 shot categories-two
 ab click 'div.scrollbar > div:nth-child(1) button' >/dev/null; text_present "Update Category"; sleep 0.6
 shot category-edit
