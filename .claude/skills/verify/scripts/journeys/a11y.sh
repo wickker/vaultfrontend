@@ -27,6 +27,8 @@ press() { ab press "$1" >/dev/null; frames; }
 focused() { js '(() => { const e = document.activeElement; return e?.getAttribute("aria-label") || e?.innerText?.trim() || e?.tagName })()'; }
 in_dialog() { js '(() => { const d = [...document.querySelectorAll("[role=dialog]")].pop(); return Boolean(d && d.contains(document.activeElement)) })()'; }
 dialogs() { js "$JS_DIALOGS"; }
+# The text "Delete" sits in exactly one element, and that element is inside an aria-hidden subtree.
+DELETE_HIDDEN='(() => { const els = [...document.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === "Delete")); return els.length === 1 && els.every((e) => e.closest("[aria-hidden=true]") !== null) })()'
 wait_dialogs_or_die() { wait_dialogs "$1" 10 || die "dialogs never read '$1' (now '$(dialogs)')"; frames; }
 open_dialog_button() { ab find role button click --name "$1" --exact >/dev/null; }
 tab_stays_inside() { # tab_stays_inside <Tab|Shift+Tab> <count>
@@ -90,7 +92,7 @@ check "Enter saved the item and the modal closed" '[[ "$(dialogs)" == "" ]] && b
 
 log "== the item tile has two named buttons and opens from the keyboard"
 check "the tile has a button for the item and one named Edit <item>" 'has_control button "$ITEM" && has_control button "Edit $ITEM"'
-check "no control is named Delete: the swipe label is hidden from the accessibility tree" '! has_control button Delete && body_text | grep -qx Delete'
+check "the swipe label Delete is on the page, inside an aria-hidden subtree, and not in the accessibility tree" '[[ "$(js "$DELETE_HIDDEN")" == true && "$(ab snapshot | grep -cF "StaticText \"Delete\"" || true)" == 0 ]] && ! has_control button Delete'
 open_dialog_button "Edit $ITEM"; wait_dialogs_or_die "Update Item"
 check "the Update Item trash button names its item" '[[ "$(js "[...document.querySelectorAll(\"[role=dialog] button\")].map(b => b.getAttribute(\"aria-label\")).filter(Boolean).join(\"|\")")" == "Delete $ITEM" ]]'
 open_dialog_button "Delete $ITEM"; wait_dialogs_or_die "Update Item|Are you sure?"
