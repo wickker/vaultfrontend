@@ -102,7 +102,7 @@ check "Enter saved the item and the modal closed" '[[ "$(dialogs)" == "" ]] && b
 
 log "== the item tile has two named buttons and opens from the keyboard"
 check "the tile has exactly a button for the item and one named Edit <item>, then the page's + button" '[[ "$(js "$MAIN_BUTTONS")" == "$ITEM|Edit $ITEM|Add item" ]]'
-check "the swipe label Delete is on the page, inside an aria-hidden subtree, and not in the accessibility tree" '[[ "$(js "$DELETE_HIDDEN")" == true && "$(ab snapshot | grep -cF "StaticText \"Delete\"" || true)" == 0 ]] && ! has_control button Delete'
+check "the swipe label Delete is on the page, inside an aria-hidden subtree, and not in the accessibility tree" '[[ "$(js "$DELETE_HIDDEN")" == true ]] && full="$(ab snapshot)" && [[ -n "$full" ]] && ! grep -qF "StaticText \"Delete\"" <<<"$full" && no_control button Delete'
 open_dialog_button "Edit $ITEM"; wait_dialogs_or_die "Update Item"
 check "the Update Item trash button names its item" '[[ "$(js "[...document.querySelectorAll(\"[role=dialog] button\")].map(b => b.getAttribute(\"aria-label\")).filter(Boolean).join(\"|\")")" == "Delete $ITEM" ]]'
 open_dialog_button "Delete $ITEM"; wait_dialogs_or_die "Update Item|Are you sure?"
