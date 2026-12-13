@@ -18,7 +18,7 @@
 # Locators are roles and accessible names (PR 9 gave every control one), so it needs a base at
 # PR 9 or later. The only page JS reads a role, a name or text, or pins a volatile pixel.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?usage: capture.sh <out-dir>}"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"; rm -f "${OUT:?}"/*.png "${OUT:?}"/*.snap.txt
 LOG="$OUT/capture.txt"; : > "$LOG"

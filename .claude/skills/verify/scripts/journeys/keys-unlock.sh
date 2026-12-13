@@ -7,7 +7,7 @@
 # tab during setup sends B to /unlock with a note and no toast. Needs a fresh API database
 # (reset.sh), because A and B must have no key bundle.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-unlock.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

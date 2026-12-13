@@ -5,7 +5,7 @@
 # request carries the master password or the recovery key. Needs a fresh API database
 # (reset.sh), because A must have no key bundle.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-setup.txt"; HAR="$EV/keys-setup.har"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

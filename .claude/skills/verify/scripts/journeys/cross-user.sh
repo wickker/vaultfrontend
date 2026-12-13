@@ -3,7 +3,7 @@
 # (no reload), and B must never see it: not in any sampled frame while the dashboard
 # loads, not after it settles, and not in B's own API listing.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/cross-user.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

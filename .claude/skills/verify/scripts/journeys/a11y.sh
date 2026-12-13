@@ -9,7 +9,7 @@
 # close a route modal; arrow keys move between options; a switch toggles with Space; an
 # item tile opens with Enter; landmarks, dialog names and the toast live region exist.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/a11y.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

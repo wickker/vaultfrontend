@@ -15,7 +15,7 @@
 #
 # Locators are roles and accessible names, so run it on a branch that has them.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?usage: focus.sh <out-dir>}"
 mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 rm -rf "${OUT:?}/ring" "${OUT:?}/none" "${OUT:?}/base0"; mkdir -p "$OUT/ring" "$OUT/none" "$OUT/base0"

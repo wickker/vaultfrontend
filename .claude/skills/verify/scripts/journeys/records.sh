@@ -7,7 +7,7 @@
 # Needs a fresh API database (reset.sh), because the DB checks count A's rows. Setup gives
 # A a Default category, so the counts below include it.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/records.txt"; HAR="$EV/records.har"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

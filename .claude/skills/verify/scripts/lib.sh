@@ -1,6 +1,7 @@
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$LIB_DIR/../../../.." && pwd)"
 STATE="$REPO/.verify/state"
 EVIDENCE_ROOT="$REPO/.verify/evidence"
 
@@ -165,7 +166,7 @@ vault() { "$VAULT_SCRIPTS/$1" "${@:2}"; }
 # is not used. net_fail_stop lifts it. The log lists each request on that path as `fail` or `pass`.
 net_fail_start() {
   local port; port="$(ab get cdp-url | sed 's#.*:\([0-9]*\)/devtools.*#\1#')"
-  node "$(dirname "${BASH_SOURCE[0]}")/cdp/fail-requests.mjs" "$port" "$1" "$2" "$3" >> "$3.err" 2>&1 &
+  node "$LIB_DIR/cdp/fail-requests.mjs" "$port" "$1" "$2" "$3" >> "$3.err" 2>&1 &
   echo $! > "$STATE/netfail.pid"
   local i; for ((i = 0; i < 40; i++)); do grep -qx ready "$3" 2>/dev/null && return 0; sleep 0.1; done
   echo "request interception did not start; see $3.err" >&2; return 1

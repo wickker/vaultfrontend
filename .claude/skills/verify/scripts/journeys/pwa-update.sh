@@ -80,7 +80,7 @@ plant() { abp eval 'window.__sentinel = 1' >/dev/null; }
 build_base
 build_all
 REQ_LOG="$EV/pwa-requests.log"; : > "$REQ_LOG"
-(cd "$REPO" && PWA_REQUEST_LOG="$REQ_LOG" exec node_modules/.bin/vite preview --config "$(dirname "$0")/../pwa/preview.config.mjs" \
+(cd "$REPO" && PWA_REQUEST_LOG="$REQ_LOG" exec node_modules/.bin/vite preview --config "$LIB_DIR/pwa/preview.config.mjs" \
   --outDir "$DIST" --port "$PORT" --strictPort >"$EV/pwa-preview.log" 2>&1) &
 PREVIEW_PID=$!
 for _ in $(seq 1 40); do curl -sf "$URL/" >/dev/null && break; sleep 0.25; done

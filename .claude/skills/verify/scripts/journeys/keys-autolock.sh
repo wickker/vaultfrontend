@@ -5,7 +5,7 @@
 # fresh API database, so sign-in finishes setup first. Unlocks A, checks that input keeps the vault
 # open, then idles past the limit and expects "Vault locked".
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-autolock.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }

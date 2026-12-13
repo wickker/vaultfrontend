@@ -13,7 +13,7 @@
 # API on port 9000 keeps running for anyone sharing it, and the journey checks that. L-3's Retry and Sign out are compared with Setup step 2's
 # Continue and Unlock's Sign out.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-verifier.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }
