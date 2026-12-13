@@ -1,10 +1,11 @@
 import { AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
 import Tile from './Tile'
-import { useToastContext } from '@/contexts/useToastContext/context'
+import { useToastContext, useToasts } from '@/contexts/useToastContext/context'
 
 const Toast = () => {
-  const { toasts, toast } = useToastContext()
+  const { toast } = useToastContext()
+  const toasts = useToasts()
 
   return createPortal(
     <div

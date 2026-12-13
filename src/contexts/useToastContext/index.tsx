@@ -1,33 +1,33 @@
-import { PropsWithChildren, useState } from 'react'
+import { PropsWithChildren, useMemo, useState } from 'react'
 import { nanoid } from 'nanoid'
-import { ToastContext } from './context'
+import { ToastContext, ToastContextMethods, ToastsContext } from './context'
 import { Toast, ToastPayload } from '@/components/commons/Toast/types'
 
 const ToastProvider = ({ children }: PropsWithChildren) => {
   const [toasts, setToasts] = useState<Array<ToastPayload>>([])
 
-  const add = (message: string, type: Toast) => {
-    const id = nanoid()
-    setToasts((prev) => [...prev, { message, id, type }])
-    setTimeout(() => {
-      remove(id)
-    }, 5000)
-  }
+  const toast = useMemo<ToastContextMethods>(() => {
+    const remove = (id: string) =>
+      setToasts((prev) => prev.filter((t) => t.id !== id))
 
-  const remove = (id: string) =>
-    setToasts((prev) => prev.filter((t) => t.id !== id))
+    const add = (type: Toast) => (message: string) => {
+      const id = nanoid()
+      setToasts((prev) => [...prev, { message, id, type }])
+      setTimeout(() => remove(id), 5000)
+    }
 
-  const toast = {
-    error: (mesasge: string) => add(mesasge, Toast.ERROR),
-    warn: (mesasge: string) => add(mesasge, Toast.WARNING),
-    success: (mesasge: string) => add(mesasge, Toast.SUCCESS),
-    info: (mesasge: string) => add(mesasge, Toast.INFO),
-    close: (id: string) => remove(id),
-  }
+    return {
+      error: add(Toast.ERROR),
+      warn: add(Toast.WARNING),
+      success: add(Toast.SUCCESS),
+      info: add(Toast.INFO),
+      close: remove,
+    }
+  }, [])
 
   return (
-    <ToastContext.Provider value={{ toast, toasts }}>
-      {children}
+    <ToastContext.Provider value={toast}>
+      <ToastsContext.Provider value={toasts}>{children}</ToastsContext.Provider>
     </ToastContext.Provider>
   )
 }
