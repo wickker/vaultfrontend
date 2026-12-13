@@ -1,6 +1,6 @@
 # Vault frontend cleanup plan
 
-## Status: phase 1 done 2026-12-13
+## Status: phase 2 done 2026-12-13
 
 ## What changes
 
@@ -91,45 +91,53 @@ Merged as [wickker/vaultfrontend#42](https://github.com/wickker/vaultfrontend/pu
 
 ## PR S1: end-of-phase sync
 
-Opened as [wickker/vaultfrontend#43](https://github.com/wickker/vaultfrontend/pull/43) on 2026-12-13.
+Merged as [wickker/vaultfrontend#43](https://github.com/wickker/vaultfrontend/pull/43) on 2026-12-13. Verifier: PASS+NOTES at 014a52d.
 
 - [x] Run `/maintain-verification-skill` and land its fixes as their own PR. Its known targets: rename `scripts/migration/` to match its one remaining user, `keys-recover.sh`. Delete `scripts/records/seed-v2.ts` and `scripts/perf/` if nothing uses them. Turn the "Known baseline" in `SKILL.md` from a changelog back into the current baseline, without the deleted `migration` and `keys-recover-v1` journeys.
 
 ## PR 4: token per request, flat query hooks
 
-- [ ] Depends on: S1.
-- [ ] Files: `src/services/index.ts`, `src/hooks/useAxiosConfig.ts` (delete), `src/hooks/queries/*.ts`, every component that calls `useItem()`, `useRecord()`, `useCategory()` or `useKeys()`, `src/main.tsx` or `src/App.tsx` (install the interceptor), `CLAUDE.md` (the Layout and "Adding or changing an API call" sections describe the currying).
-- [ ] Change: one axios request interceptor calls Clerk's `getToken()` as each request is sent and sets `Authorization`. Each service becomes a plain `async (request) => data`. Today the three deletes and the three key mutations pass `initConfig()` to the service when the hook renders, so `mutate` sends whatever token was current at the last render. The query hooks become top-level hooks (`useItemsQuery()`, `useDeleteItem(onSuccess)`) instead of hooks that return hooks.
-- [ ] Result: no change a user can see. A delete confirmed more than 60 s after the tile last rendered still succeeds.
-- [ ] Unit: CI passes. `eslint-plugin-react-hooks` now checks the query hooks.
-- [ ] Live: every journey passes. Then, on the dashboard, swipe an item to open the delete confirm, wait 70 s, and confirm. Pass: the `DELETE` carries a token minted after the wait (its `iat` in the HAR is later than the confirm opened), and the response is 200. On the base branch the same steps send a token minted before the wait. Record both in the PR body.
-- [ ] Perf: none.
+Merged as [wickker/vaultfrontend#44](https://github.com/wickker/vaultfrontend/pull/44) on 2026-12-13. Verifier: PASS+NOTES at f0050bb. The stale token reproduced on the base as a 401 after a 70 s wait and got 204 on the head, and every `/protected` request carries the right user's token.
+
+- [x] Depends on: S1.
+- [x] Files: `src/services/index.ts`, `src/hooks/useAxiosConfig.ts` (delete), `src/hooks/queries/*.ts`, every component that calls `useItem()`, `useRecord()`, `useCategory()` or `useKeys()`, `src/main.tsx` or `src/App.tsx` (install the interceptor), `CLAUDE.md` (the Layout and "Adding or changing an API call" sections describe the currying).
+- [x] Change: one axios request interceptor calls Clerk's `getToken()` as each request is sent and sets `Authorization`. Each service becomes a plain `async (request) => data`. Today the three deletes and the three key mutations pass `initConfig()` to the service when the hook renders, so `mutate` sends whatever token was current at the last render. The query hooks become top-level hooks (`useItemsQuery()`, `useDeleteItem(onSuccess)`) instead of hooks that return hooks.
+- [x] Result: no change a user can see. A delete confirmed more than 60 s after the tile last rendered still succeeds.
+- [x] Unit: CI passes. `eslint-plugin-react-hooks` now checks the query hooks.
+- [x] Live: every journey passes. Then, on the dashboard, swipe an item to open the delete confirm, wait 70 s, and confirm. Pass: the `DELETE` carries a token minted after the wait (its `iat` in the HAR is later than the confirm opened), and the response is 200. On the base branch the same steps send a token minted before the wait. Record both in the PR body.
+- [x] Perf: none.
 
 ## PR 5: parse every response
 
-- [ ] Depends on: PR 4.
-- [ ] Files: `src/services/index.ts`, `src/@types/categories.ts`, `src/@types/records.ts`, `src/configs/index.ts`, the components that cast `record.name as RecordType`.
-- [ ] Change: each service parses `res.data` with its `Wire*Schema`, the way `getKeys` already parses with `KeyBundleSchema`. `records.ts` uses `z.nativeEnum(RecordType)` and `categories.ts` uses `z.nativeEnum(CategoryColor)`, which removes the casts. `src/configs/index.ts` parses `import.meta.env` with a zod object, so `Config.VITE_BE_BASE_URL` is a `string`, not `any`.
-- [ ] Result: no change a user can see. A response that doesn't match its schema fails the query with a toast instead of rendering broken data.
-- [ ] Unit: CI passes. A test feeds each service schema a real response captured from `smoke.sh` in the backend.
-- [ ] Live: every journey passes, with no new console errors.
-- [ ] Perf: none.
+Merged as [wickker/vaultfrontend#45](https://github.com/wickker/vaultfrontend/pull/45) on 2026-12-13. Verifier: PASS+NOTES at e4e0ef5. Git history shows no production record name or category color outside the enums, and a malformed response shows a readable toast. The `RecordType` enum went on the opened record, not the wire schema, because wire names are ciphertext.
+
+- [x] Depends on: PR 4.
+- [x] Files: `src/services/index.ts`, `src/@types/categories.ts`, `src/@types/records.ts`, `src/configs/index.ts`, the components that cast `record.name as RecordType`.
+- [x] Change: each service parses `res.data` with its `Wire*Schema`, the way `getKeys` already parses with `KeyBundleSchema`. `records.ts` uses `z.nativeEnum(RecordType)` and `categories.ts` uses `z.nativeEnum(CategoryColor)`, which removes the casts. `src/configs/index.ts` parses `import.meta.env` with a zod object, so `Config.VITE_BE_BASE_URL` is a `string`, not `any`.
+- [x] Result: no change a user can see. A response that doesn't match its schema fails the query with a toast instead of rendering broken data.
+- [x] Unit: CI passes. A test feeds each service schema a real response captured from `smoke.sh` in the backend.
+- [x] Live: every journey passes, with no new console errors.
+- [x] Perf: none.
 
 ## PR 6: ids in location.state
 
-- [ ] Depends on: PR 5.
-- [ ] Files: `src/App.tsx`, `src/@types/commons.ts` (`AppLocation`), `src/components/Item/RecordModal/`, `src/components/Main/Dashboard/ItemModal/`, `src/components/Categories/CategoryModal/`, `src/components/Item/RecordTile/`, `src/components/Main/Dashboard/index.tsx`, `src/components/Categories/index.tsx`, `src/hooks/queries/*.ts`, `src/utils/constants/queryKeys.ts`.
-- [ ] Change: a modal route's state is a parsed `ModalState`: `{ kind: 'create', categoryId }` or `{ kind: 'edit', id }`, plus `previousLocation`. The modal reads the row from the query cache by id. State that fails to parse closes the modal. Today `RecordTile` puts the decrypted record, value included, into `history.state`, where the browser keeps it after the vault locks. The `dashboardCategoryId: 0` sentinel and the `item ?` branches go. Cache updates move from the components into the mutation hooks, with keys built by `queryOptions` so `setQueryData` is typed.
-- [ ] Result: the modals look and work as before. `history.state` never holds a decrypted name or value.
-- [ ] Unit: CI passes.
-- [ ] Live: open, edit and save each modal for a category, an item and a record. Then lock the vault and read `history.state` for every entry with `ab eval`. Pass: no needle from the journey appears in it. On the base branch the record value does.
-- [ ] Perf: none.
+Merged as [wickker/vaultfrontend#46](https://github.com/wickker/vaultfrontend/pull/46) on 2026-12-13. Verifier: PASS+NOTES at 155e2ed. The base leaked the record value and names into `history.state` after a lock, and the head leaks nothing. Bad modal state no longer white-screens. `previousLocation` is stored as a path, not a whole location.
+
+- [x] Depends on: PR 5.
+- [x] Files: `src/App.tsx`, `src/@types/commons.ts` (`AppLocation`), `src/components/Item/RecordModal/`, `src/components/Main/Dashboard/ItemModal/`, `src/components/Categories/CategoryModal/`, `src/components/Item/RecordTile/`, `src/components/Main/Dashboard/index.tsx`, `src/components/Categories/index.tsx`, `src/hooks/queries/*.ts`, `src/utils/constants/queryKeys.ts`.
+- [x] Change: a modal route's state is a parsed `ModalState`: `{ kind: 'create', categoryId }` or `{ kind: 'edit', id }`, plus `previousLocation`. The modal reads the row from the query cache by id. State that fails to parse closes the modal. Today `RecordTile` puts the decrypted record, value included, into `history.state`, where the browser keeps it after the vault locks. The `dashboardCategoryId: 0` sentinel and the `item ?` branches go. Cache updates move from the components into the mutation hooks, with keys built by `queryOptions` so `setQueryData` is typed.
+- [x] Result: the modals look and work as before. `history.state` never holds a decrypted name or value.
+- [x] Unit: CI passes.
+- [x] Live: open, edit and save each modal for a category, an item and a record. Then lock the vault and read `history.state` for every entry with `ab eval`. Pass: no needle from the journey appears in it. On the base branch the record value does.
+- [x] Perf: none.
 
 ## PR 7: hand-written bugs from the audit
 
-- [ ] Depends on: PR 6.
-- [ ] Files: `src/components/Item/index.tsx`, `src/components/Main/Dashboard/ItemTile/index.tsx`, `src/utils/functions/commons.ts`, `src/components/Main/Dashboard/ItemModal/index.tsx`, `src/components/commons/Toast/`, `src/contexts/useToastContext/index.tsx`, `src/components/Item/GeneratePassword/index.tsx`, `src/components/commons/Button/`, `src/components/commons/Chip/`, `src/components/commons/Select/`, `src/hooks/useScrollToBottom.ts`, `src/components/commons/Avatar/index.tsx`.
-- [ ] Change, one commit each:
+Merged as [wickker/vaultfrontend#47](https://github.com/wickker/vaultfrontend/pull/47) on 2026-12-13. Verifier: PASS+NOTES at 86e5bd3. Each bug reproduced on the base, and Setup, Unlock and Recover still submit.
+
+- [x] Depends on: PR 6.
+- [x] Files: `src/components/Item/index.tsx`, `src/components/Main/Dashboard/ItemTile/index.tsx`, `src/utils/functions/commons.ts`, `src/components/Main/Dashboard/ItemModal/index.tsx`, `src/components/commons/Toast/`, `src/contexts/useToastContext/index.tsx`, `src/components/Item/GeneratePassword/index.tsx`, `src/components/commons/Button/`, `src/components/commons/Chip/`, `src/components/commons/Select/`, `src/hooks/useScrollToBottom.ts`, `src/components/commons/Avatar/index.tsx`.
+- [x] Change, one commit each:
   - The item route's id is parsed in one `parseItemId`, next to the `btoa` that builds it. A bad id shows `Fallback`. Today `atob` throws and the app goes blank.
   - `copyToClipboard` drops the `clipboard-write` permission query, which Firefox and Safari reject outside the `try`.
   - The Category field shows `errors.category_id`, not `errors.name`.
@@ -139,24 +147,28 @@ Opened as [wickker/vaultfrontend#43](https://github.com/wickker/vaultfrontend/pu
   - `Button` and `Chip` default to `type='button'`. The item and record forms use `onSubmit`. The two `preventDefault()` workarounds go.
   - The item page stores only the record ids the user toggled. Visibility is derived, which deletes the effect that reset the toggles on every refetch.
   - `useScrollToBottom` compares with a 1 px tolerance. `Avatar` picks its color once.
-- [ ] Result: `/items/%%` shows the fallback screen. Enter in a modal field saves instead of opening the Select. Copy works in Safari.
-- [ ] Unit: `parseItemId` has a test. CI passes.
-- [ ] Live: each bullet above with a visible effect is driven in the browser and recorded in the PR body.
-- [ ] Perf: none.
+- [x] Result: `/items/%%` shows the fallback screen. Enter in a modal field saves instead of opening the Select. Copy works in Safari.
+- [x] Unit: `parseItemId` has a test. CI passes.
+- [x] Live: each bullet above with a visible effect is driven in the browser and recorded in the PR body.
+- [x] Perf: none.
 
 ## PR 8: stricter tsconfig and lint
 
-- [ ] Depends on: PR 7.
-- [ ] Files: `tsconfig.app.json`, `eslint.config.js`, `package.json`, every file the new checks flag.
-- [ ] Change: turn on `noUncheckedIndexedAccess` (12 errors on 2026-12-13, 6 in `Dashboard/index.tsx`). Switch ESLint to `tseslint.configs.recommendedTypeChecked`, which turns on `no-unsafe-return` and the other `no-unsafe-*` rules. Add `@typescript-eslint/consistent-type-assertions` with `assertionStyle: 'never'`, allowing `as const`. Replace the three `eslint-disable react-hooks/exhaustive-deps` comments with a latest-callback ref.
-- [ ] Result: no change a user can see. A new `as` cast or `any` return fails CI.
-- [ ] Unit: CI passes with the new settings.
-- [ ] Live: every journey passes.
-- [ ] Perf: none.
+Merged as [wickker/vaultfrontend#48](https://github.com/wickker/vaultfrontend/pull/48) on 2026-12-13. Verifier: PASS+NOTES at 1d7b258. Each new rule fails on a scratch violation, and the crypto guards verify what they claim. There were two `exhaustive-deps` disables, not three.
+
+- [x] Depends on: PR 7.
+- [x] Files: `tsconfig.app.json`, `eslint.config.js`, `package.json`, every file the new checks flag.
+- [x] Change: turn on `noUncheckedIndexedAccess` (12 errors on 2026-12-13, 6 in `Dashboard/index.tsx`). Switch ESLint to `tseslint.configs.recommendedTypeChecked`, which turns on `no-unsafe-return` and the other `no-unsafe-*` rules. Add `@typescript-eslint/consistent-type-assertions` with `assertionStyle: 'never'`, allowing `as const`. Replace the three `eslint-disable react-hooks/exhaustive-deps` comments with a latest-callback ref.
+- [x] Result: no change a user can see. A new `as` cast or `any` return fails CI.
+- [x] Unit: CI passes with the new settings.
+- [x] Live: every journey passes.
+- [x] Perf: none.
 
 ## PR S2: end-of-phase sync
 
-- [ ] Run `/maintain-verification-skill` and land its fixes as their own PR.
+Opened as [wickker/vaultfrontend#49](https://github.com/wickker/vaultfrontend/pull/49) on 2026-12-13.
+
+- [x] Run `/maintain-verification-skill` and land its fixes as their own PR.
 
 ## PR 9: accessible names and roles
 
