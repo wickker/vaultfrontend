@@ -47,7 +47,8 @@ Run `yarn build` before you call a change done.
 - Imports are ordered and alphabetized by ESLint `import/order`. Run `yarn lint` instead of sorting by hand.
 - Prettier: no semicolons, single quotes, JSX single quotes.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
-- Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`).
+- Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`). The state holds ids only, never a decrypted row, because the browser keeps it after the vault locks. Open a modal with `useOpenModal` and resolve its row with `useModalTarget` (`src/hooks/useModal.ts`), which parses the state with the schemas in `src/@types/commons.ts` and reads the row from the query cache. A state that doesn't parse, or a row that isn't cached, closes the modal to the page under it.
+- Mutation hooks own their cache updates, with the typed keys in `src/utils/constants/queryKeys.ts`. Components pass only what happens next, such as closing the modal.
 - Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts. The exception is a key-screen failure the hifis give their own copy (create keys, unlock, recovery-key check, new password). Its mutation sets `meta: { silent: true }` and the screen toasts that copy, so only one toast shows.
 
 ## Env

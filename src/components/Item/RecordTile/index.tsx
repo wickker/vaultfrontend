@@ -1,16 +1,14 @@
 import { MouseEvent } from 'react'
 import { BsCopy } from 'react-icons/bs'
 import { IoEyeOutline, IoWarningOutline } from 'react-icons/io5'
-import { useLocation, useNavigate } from 'react-router'
-import { AppLocation } from '@/@types/commons'
+import { RecordModalState } from '@/@types/commons'
 import { Record } from '@/@types/records'
-import { RecordModalProps } from '@/components/Item/RecordModal'
+import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType, RelativeRoute } from '@/utils/constants/enums'
+import { RecordType } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
 
 type RecordTileProps = {
-  itemId: number
   record: Record
   showValue: boolean
   onToggleValueDisplay: (id: number) => void
@@ -22,10 +20,8 @@ const RecordTile = ({
   showValue = true,
   onToggleValueDisplay,
   onCopy,
-  itemId,
 }: RecordTileProps) => {
-  const navigate = useNavigate()
-  const location = useLocation()
+  const openModal = useOpenModal<RecordModalState>()
   const showVisibilityToggle =
     !record.unreadable &&
     (record.name === RecordType.PASSWORD || record.name === RecordType.PIN)
@@ -51,13 +47,7 @@ const RecordTile = ({
     onCopy(text)
   }
 
-  const handleClickTile = () =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: { record, itemId },
-        previousLocation: location,
-      } satisfies AppLocation<RecordModalProps>,
-    })
+  const handleClickTile = () => openModal({ kind: 'edit', id: record.id })
 
   return (
     <div

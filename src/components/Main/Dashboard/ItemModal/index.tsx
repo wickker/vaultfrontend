@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
 import { RxCross2 } from 'react-icons/rx'
-import { Location, useLocation, useNavigate } from 'react-router'
+import { Navigate, useNavigate } from 'react-router'
 import { Category } from '@/@types/categories'
-import { AppLocation } from '@/@types/commons'
+import { ItemModalStateSchema } from '@/@types/commons'
 import { Item, ItemFormSchema } from '@/@types/items'
 import {
   FormItem,
@@ -22,26 +21,43 @@ import {
   useDeleteItem,
   useUpdateItem,
 } from '@/hooks/queries/useItem'
+import { useModalTarget } from '@/hooks/useModal'
+import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 
-export type ItemModalProps = {
-  item?: Item
-  dashboardCategoryId: number
-  categories: Array<Category>
-}
+type ItemTarget = (
+  | { kind: 'create'; categoryId: number }
+  | { kind: 'edit'; item: Item }
+) & { categories: Array<Category> }
 
 const ItemModal = () => {
+  const { previousLocation, target } = useModalTarget(
+    ItemModalStateSchema,
+    (modal, queryClient): ItemTarget | undefined => {
+      const categories = queryClient.getQueryData(QUERY_KEYS.GET_CATEGORIES)
+      if (!categories) return undefined
+      if (modal.kind === 'create') return { ...modal, categories }
+      const item = queryClient
+        .getQueryData(QUERY_KEYS.GET_ITEMS)
+        ?.find((i) => i.id === modal.id)
+      return item && { kind: 'edit', item, categories }
+    }
+  )
+
+  if (!target) return <Navigate to={previousLocation} replace />
+
+  return <ItemForm target={target} />
+}
+
+const ItemForm = ({ target }: { target: ItemTarget }) => {
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
-  // props
-  const location: Location<AppLocation<ItemModalProps>> = useLocation()
-  const { item, dashboardCategoryId, categories } = location.state.props
-
   // form
-  const defaultValues = item
-    ? { name: item.name, category_id: item.category_id }
-    : { name: '', category_id: dashboardCategoryId }
+  const defaultValues =
+    target.kind === 'edit'
+      ? { name: target.item.name, category_id: target.item.category_id }
+      : { name: '', category_id: target.categoryId }
   const {
     register,
     handleSubmit,
@@ -55,51 +71,38 @@ const ItemModal = () => {
   const firstInputRef = useRef<HTMLInputElement | null>(null)
   const { ref, ...rest } = register('name')
   const navigate = useNavigate()
-  const title = item ? 'Update Item' : 'Add Item'
+  const title = target.kind === 'edit' ? 'Update Item' : 'Add Item'
 
   // query
-  const queryClient = useQueryClient()
-  const createItem = useCreateItem(createItemSuccessCb, () => handleCancel())
-  const updateItem = useUpdateItem(updateItemSuccessCb)
-  const deleteItem = useDeleteItem(deleteItemSuccessCb)
-  const categoryOptions = categories.map((c) => ({
-    text: <CategoryTile name={c.name} color={c.color} />,
+  const createItem = useCreateItem(handleCancel, handleCancel)
+  const updateItem = useUpdateItem(handleCancel)
+  const deleteItem = useDeleteItem(() => {
+    setIsDeleteConfirmationVisible(false)
+    handleCancel()
+  })
+  const categoryOptions = target.categories.map((c) => ({
+    text: (
+      <CategoryTile
+        name={c.unreadable ? UNREADABLE_LABEL : c.name}
+        color={c.color}
+      />
+    ),
     value: c.id,
   }))
 
-  function deleteItemSuccessCb() {
-    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
-      items.filter((i) => i.id !== item?.id)
-    )
-    setIsDeleteConfirmationVisible(false)
-    handleCancel()
-  }
-
-  function createItemSuccessCb() {
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
-    handleCancel()
-  }
-
-  function updateItemSuccessCb(d: Item) {
-    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
-      items.map((i) => (i.id === d.id ? d : i))
-    )
-    handleCancel()
-  }
-
   const handleSave = handleSubmit((d) => {
-    if (!item) {
+    if (target.kind === 'create') {
       createItem.mutate(d)
       return
     }
     updateItem.mutate({
-      id: item.id,
+      id: target.item.id,
       name: d.name,
       category_id: d.category_id,
     })
   })
 
-  const handleCancel = () => {
+  function handleCancel() {
     reset(defaultValues)
     navigate(-1)
   }
@@ -122,7 +125,7 @@ const ItemModal = () => {
         header={
           <div className='text-app-default flex items-center justify-between p-6'>
             <h1 className='text-3xl font-semibold'>{title}</h1>
-            {item ? (
+            {target.kind === 'edit' ? (
               <button
                 className='hover:cursor-pointer'
                 onClick={() => setIsDeleteConfirmationVisible(true)}
@@ -167,10 +170,10 @@ const ItemModal = () => {
         </div>
       </Modal>
 
-      {item && (
+      {target.kind === 'edit' && (
         <ModalConfirmDelete
           isVisible={isDeleteConfirmationVisible}
-          onConfirm={() => deleteItem.mutate(item.id)}
+          onConfirm={() => deleteItem.mutate(target.item.id)}
           onClose={() => setIsDeleteConfirmationVisible(false)}
           text='Do you really want to delete this item? All associated records will be deleted as well and this process cannot be undone.'
           isLoading={deleteItem.isPending}

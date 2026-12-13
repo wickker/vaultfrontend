@@ -7,14 +7,8 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-  useLocation,
-  Location,
-} from 'react-router'
-import { AppError, AppLocation } from './@types/commons'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router'
+import { AppError } from './@types/commons'
 import Categories from './components/Categories'
 import CategoryModal from './components/Categories/CategoryModal'
 import { AuthRequired, Toast } from './components/commons'
@@ -30,13 +24,14 @@ import Profile from './components/Profile'
 import Config from './configs'
 import { useToastContext } from './contexts/useToastContext/context'
 import VaultKeyProvider from './contexts/useVaultKeyContext'
+import { previousLocationOf } from './hooks/useModal'
 import useTokenInterceptor from './hooks/useTokenInterceptor'
 import { Route as AppRoute, RelativeRoute } from './utils/constants/enums'
 
 const AppRoutes = () => {
   useTokenInterceptor()
-  const location: Location<AppLocation> = useLocation()
-  const previousLocation = location.state?.previousLocation
+  const location = useLocation()
+  const previousLocation = previousLocationOf(location.state)
   const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, RECOVER, SETUP, UNLOCK } =
     AppRoute
 

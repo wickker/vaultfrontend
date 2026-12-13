@@ -1,5 +1,4 @@
 import { MouseEvent, useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
 import { FiEdit } from 'react-icons/fi'
 import { useNavigate } from 'react-router'
@@ -9,7 +8,6 @@ import { SwipeXRef } from '@/components/commons/SwipeX'
 import { useDeleteItem } from '@/hooks/queries/useItem'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { CategoryColor, Route } from '@/utils/constants/enums'
-import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 
 type ItemTileProps = {
   item: Item
@@ -28,16 +26,10 @@ const ItemTile = ({
     useState(false)
   const navigate = useNavigate()
   const swipeRef = useRef<SwipeXRef>(null)
-  const queryClient = useQueryClient()
-  const deleteItem = useDeleteItem(deleteItemSuccessCb)
-
-  function deleteItemSuccessCb() {
+  const deleteItem = useDeleteItem(() => {
     swipeRef.current?.reset()
-    queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items: Array<Item>) =>
-      items.filter((i) => i.id !== item?.id)
-    )
     setIsDeleteConfirmationVisible(false)
-  }
+  })
 
   const handleEdit = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation()

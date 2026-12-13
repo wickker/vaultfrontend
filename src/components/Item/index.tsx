@@ -2,23 +2,23 @@ import { useEffect, useState } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
-import { useLocation, useNavigate, useParams } from 'react-router'
-import { RecordModalProps } from './RecordModal'
+import { useNavigate, useParams } from 'react-router'
 import RecordTile from './RecordTile'
-import { AppLocation } from '@/@types/commons'
+import { RecordModalState } from '@/@types/commons'
 import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import { useRecordsByItemQuery } from '@/hooks/queries/useRecord'
+import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType, RelativeRoute, Route } from '@/utils/constants/enums'
+import { RecordType, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
 
 const Item = () => {
   const [recordIdsToHide, setRecordIdsToHide] = useState(new Set<number>([]))
   const { toast } = useToastContext()
-  const location = useLocation()
   const navigate = useNavigate()
+  const openModal = useOpenModal<RecordModalState>()
   const { id } = useParams()
   const itemId = parseInt(atob(id || ''))
   const getRecords = useRecordsByItemQuery(itemId)
@@ -42,15 +42,7 @@ const Item = () => {
     })
   }
 
-  const handleAddRecord = () =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: {
-          itemId,
-        },
-        previousLocation: location,
-      } satisfies AppLocation<RecordModalProps>,
-    })
+  const handleAddRecord = () => openModal({ kind: 'create' })
 
   const renderRecords = () => {
     if (getRecords.isFetching)
@@ -70,7 +62,6 @@ const Item = () => {
             showValue={!recordIdsToHide.has(record.id)}
             onToggleValueDisplay={toggleValueDisplay}
             onCopy={(text) => copyToClipboard(text, toast)}
-            itemId={itemId}
             key={record.id}
           />
         ))}

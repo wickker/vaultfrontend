@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
 import { RxCross2 } from 'react-icons/rx'
-import { Location, useLocation, useNavigate } from 'react-router'
-import { AppLocation } from '@/@types/commons'
-import {
-  GetRecordsByItemResponse,
-  Record,
-  RecordFormSchema,
-} from '@/@types/records'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { RecordModalStateSchema } from '@/@types/commons'
+import { Record, RecordFormSchema } from '@/@types/records'
 import {
   FormItem,
   Input,
@@ -25,28 +20,46 @@ import {
   useDeleteRecord,
   useUpdateRecord,
 } from '@/hooks/queries/useRecord'
+import { useModalTarget } from '@/hooks/useModal'
 import { RecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
-import { sortRecords } from '@/utils/functions/rows'
 
-export type RecordModalProps = {
-  itemId: number
-  record?: Record
-}
+type RecordTarget = { kind: 'create' } | { kind: 'edit'; record: Record }
 
 const RecordModal = () => {
+  const { id } = useParams()
+  const itemId = parseInt(atob(id || ''))
+  const { previousLocation, target } = useModalTarget(
+    RecordModalStateSchema,
+    (modal, queryClient): RecordTarget | undefined => {
+      if (modal.kind === 'create') return modal
+      const record = queryClient
+        .getQueryData(QUERY_KEYS.GET_RECORDS(itemId))
+        ?.records.find((r) => r.id === modal.id)
+      return record && { kind: 'edit', record }
+    }
+  )
+
+  if (!target) return <Navigate to={previousLocation} replace />
+
+  return <RecordForm itemId={itemId} target={target} />
+}
+
+const RecordForm = ({
+  itemId,
+  target,
+}: {
+  itemId: number
+  target: RecordTarget
+}) => {
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
-
-  // props
-  const location: Location<AppLocation<RecordModalProps>> = useLocation()
-  const { itemId, record } = location.state.props
 
   // form
   const navigate = useNavigate()
   const defaultValues =
-    record && !record.unreadable
-      ? { name: record.name, value: record.value }
+    target.kind === 'edit' && !target.record.unreadable
+      ? { name: target.record.name, value: target.record.value }
       : {
           name: RecordType.PASSWORD,
           value: '',
@@ -66,60 +79,25 @@ const RecordModal = () => {
   const firstInputRef = useRef<HTMLInputElement | null>(null)
   const { ref, ...rest } = register('value')
   const name = watch('name')
-  const title = record ? 'Update Record' : 'Add Record'
+  const title = target.kind === 'edit' ? 'Update Record' : 'Add Record'
 
   // query
-  const queryClient = useQueryClient()
-  const createRecord = useCreateRecord(createRecordSuccessCb, () =>
-    handleCancel()
-  )
-  const updateRecord = useUpdateRecord(updateRecordSuccessCb)
-  const deleteRecord = useDeleteRecord(deleteRecordSuccessCb)
-
-  function deleteRecordSuccessCb() {
-    queryClient.setQueryData(
-      QUERY_KEYS.GET_RECORDS(itemId),
-      (data: GetRecordsByItemResponse) => {
-        const updatedRecords = data.records.filter((r) => r.id !== record?.id)
-        return {
-          ...data,
-          records: updatedRecords,
-        }
-      }
-    )
+  const createRecord = useCreateRecord(handleCancel, handleCancel)
+  const updateRecord = useUpdateRecord(itemId, handleCancel)
+  const deleteRecord = useDeleteRecord(itemId, () => {
     setIsDeleteConfirmationVisible(false)
     handleCancel()
-  }
-
-  function createRecordSuccessCb() {
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_RECORDS(itemId) })
-    handleCancel()
-  }
-
-  function updateRecordSuccessCb(res: Record) {
-    queryClient.setQueryData(
-      QUERY_KEYS.GET_RECORDS(itemId),
-      (data: GetRecordsByItemResponse) => {
-        return {
-          ...data,
-          records: sortRecords(
-            data.records.map((r) => (r.id === res.id ? res : r))
-          ),
-        }
-      }
-    )
-    handleCancel()
-  }
+  })
 
   const handleSave = handleSubmit((d) => {
-    if (!record) {
+    if (target.kind === 'create') {
       createRecord.mutate({ name: d.name, value: d.value, item_id: itemId })
       return
     }
-    updateRecord.mutate({ id: record.id, name: d.name, value: d.value })
+    updateRecord.mutate({ id: target.record.id, name: d.name, value: d.value })
   })
 
-  const handleCancel = () => {
+  function handleCancel() {
     reset(defaultValues)
     navigate(-1)
   }
@@ -144,7 +122,7 @@ const RecordModal = () => {
         header={
           <div className='text-app-default flex items-center justify-between p-6'>
             <h1 className='text-3xl font-semibold'>{title}</h1>
-            {record ? (
+            {target.kind === 'edit' ? (
               <button
                 className='hover:cursor-pointer'
                 onClick={() => setIsDeleteConfirmationVisible(true)}
@@ -196,10 +174,10 @@ const RecordModal = () => {
         </div>
       </Modal>
 
-      {record && (
+      {target.kind === 'edit' && (
         <ModalConfirmDelete
           isVisible={isDeleteConfirmationVisible}
-          onConfirm={() => deleteRecord.mutate(record.id)}
+          onConfirm={() => deleteRecord.mutate(target.record.id)}
           onClose={() => setIsDeleteConfirmationVisible(false)}
           text='Do you really want to delete this record? This process cannot be undone.'
           isLoading={deleteRecord.isPending}
