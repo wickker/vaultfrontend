@@ -4,52 +4,55 @@
 # ciphertext with enc_version 2, a reload plus unlock must show the plaintext, and search,
 # sort and the category filter must run without a request. A create whose second step fails must
 # show "Couldn't decrypt" and be fixable by saving it again.
-# Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. Setup gives
+# Needs a fresh API database (reset.sh), because the DB checks count A's rows. Setup gives
 # A a Default category, so the counts below include it.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/records.txt"; HAR="$EV/records.har"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }
 die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
 check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; }
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
-js() { ab eval "$1" | jq -r .; }
-tile_names() { js '[...document.querySelectorAll("div.grid[class*=\"h-[80px]\"] .font-semibold")].map(p => p.innerText).join("|")'; }
+tile_names() { edit_names; }
 reload_unlock() {
   go_dashboard
-  ab reload >/dev/null; sleep 1
+  ab reload >/dev/null
   "$S/unlock.sh" a >/dev/null || die "A could not unlock after a reload"
   wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load after unlock"
 }
+# Back goes from an item to the dashboard and from /categories to /profile, and Home from /profile.
 go_dashboard() {
-  local i
-  for i in 1 2 3; do
-    wait_js "$JS_DASHBOARD_READY" 2 2>/dev/null && return 0
-    if [[ "$(js 'location.pathname.startsWith("/items/")')" == true ]]; then
-      ab eval 'document.querySelector("h1").parentElement.querySelector("button").click()' >/dev/null
-    elif [[ "$(js "Boolean(document.querySelector('nav[aria-label=Main]'))")" == true ]]; then
-      ab find role button click --name Home --exact >/dev/null
-    else
-      ab click 'button.rounded-full' >/dev/null
-    fi
-    sleep 0.5
-  done
+  local path; path="$(js location.pathname)"
+  [[ "$path" == / ]] && { wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not open"; return 0; }
+  wait_toast_gone 8 || true
+  if [[ "$path" == /items/* || "$path" == /categories ]]; then click button Back; fi
+  if [[ "$path" == /categories ]]; then wait_path /profile 10 || die "profile did not open"; fi
+  if [[ "$(js location.pathname)" != / ]]; then click button Home; fi
   wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not open"
 }
-go_profile() { ab find role button click --name Profile --exact >/dev/null; wait_js 'location.pathname === "/profile"' 10 || die "profile did not open"; }
-go_categories() { go_profile; ab find role button click --name Categories >/dev/null; wait_js 'location.pathname === "/categories" && !document.querySelector(".animate-spin")' 20 || die "categories did not open"; }
+go_profile() { click button Profile; wait_path /profile 10 || die "profile did not open"; }
+go_categories() { go_profile; click_part button Categories; wait_js "$JS_CATEGORIES_READY" 20 || die "categories did not open"; }
 # Click the edit button of the row or tile whose name is $1: its accessible name is "Edit <name>".
-click_edit_for() { ab find role button click --name "Edit $1" --exact >/dev/null || die "no row for $1"; }
-modal_open() { wait_js "document.body.innerText.includes(\"$1\") && !!document.querySelector('input')" 10 || die "$1 modal did not open"; sleep 0.8; }
-save() { sleep 0.8; ab find role button click --name Save --exact >/dev/null; }
-waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
-chip() { ab find role button click --name "$1" ${3:+--exact} >/dev/null; sleep 0.7; ab find role option click --name "$2" ${4:+--exact} >/dev/null; sleep 0.7; }
+click_edit_for() { click button "Edit $1" || die "no row for $1"; }
+modal_open() { wait_dialogs "$1" 10 || die "$1 modal did not open"; }
+save() { click button Save; }
+waitfor_text() { wait_text "$1" "${2:-20}" || die "text never showed: $1"; }
+# Pick a category in the Add Item modal. The select's accessible name is "Category <value>".
 pick_category() {
-  [[ "$(js "document.querySelector('form button').innerText.trim()")" == "$1" ]] && return 0
-  ab click 'form button' >/dev/null; sleep 0.8; ab find role option click --name "$1" --exact >/dev/null
+  has_control button "Category $1" && return 0
+  click_part button Category; wait_dialogs "Add Item|Category" 10 || die "category menu did not open"
+  click option "$1"; wait_dialogs "Add Item" 10 || die "category menu did not close"
 }
-settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
+# settle: nothing is loading on the page the journey is on.
+settle() {
+  wait_dialogs "" 20
+  case "$(js location.pathname)" in
+    /) wait_js "$JS_DASHBOARD_READY" 20 ;;
+    /categories) wait_js "$JS_CATEGORIES_READY" 20 ;;
+    /items/*) wait_js "$JS_ITEM_READY" 20 ;;
+  esac
+}
 sealed() { # sealed <table> <col> <needle-sql-literal>: no row holds the plaintext
   [[ "$(db "select count(*) from $1 where $2 = $3")" == 0 ]]
 }
@@ -61,10 +64,9 @@ ITEMA="fe-a-item-$E-verify"; ITEMF="fe-partial-$E-verify"; ITEMF2="fe-partial-fi
 NEEDLES=("$CAT" "$ITEM" "$REC" "$CAT2" "$ITEM2" "$REC2" "$ITEMF" "$ITEMF2" "$ITEMA")
 
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
-[[ "$(db "select count(*) from items where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has items or categories; run down.sh and up.sh for a fresh database"
+[[ "$(db "select count(*) from items where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has items or categories; run reset.sh"
 
 log "== A signs in and finishes key setup"
-"$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
 "$S/setup.sh" a | tee -a "$OUT" || die "key setup for A"
 wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
@@ -73,26 +75,26 @@ reload_unlock
 
 log "== A creates a category through Profile > Categories"
 go_dashboard; go_categories; settle
-ab click 'div.absolute button' >/dev/null; modal_open "Add Category"
-ab fill 'input' "$CAT" >/dev/null; shot a-03-add-category >/dev/null
+click button "Add category"; modal_open "Add Category"
+fill_label Name "$CAT"; shot a-03-add-category >/dev/null
 save; waitfor_text "$CAT"; settle
 check "the new category is listed" 'body_text | grep -qF "$CAT"'
 check "DB: category stored as ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where clerk_user_id='"'$UA'"' and deleted_at is null and enc_version=2")" == 2 ]] && sealed categories name "'"'$CAT'"'"'
 
 log "== A creates an item in that category"
 go_dashboard
-ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
-ab fill 'form input' "$ITEM" >/dev/null
+click button "Add item"; modal_open "Add Item"
+fill_label Name "$ITEM"
 pick_category "$CAT"
-wait_js "[...document.querySelectorAll('button')].some(b => b.innerText.trim() === $(jq -Rn --arg t "$CAT" '$t'))" 10 || die "category was not selected"
+wait_control button "Category $CAT" 10 || die "category was not selected"
 shot a-04-add-item >/dev/null
 save; waitfor_text "$ITEM"; settle
 check "dashboard lists the item" '[[ "$(tile_names)" == *"$ITEM"* ]]'
 check "DB: item stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from items where deleted_at is null and clerk_user_id='"'$UA'"'")" == 2 ]] && sealed items name "'"'$ITEM'"'"'
 
 log "== A creates a second item in the Default category, so sort and filter have two to order"
-ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
-ab fill 'form input' "$ITEMA" >/dev/null
+click button "Add item"; modal_open "Add Item"
+fill_label Name "$ITEMA"
 pick_category "Default"
 save; waitfor_text "$ITEMA"; settle
 check "dashboard lists both items" '[[ "$(tile_names)" == *"$ITEM"* && "$(tile_names)" == *"$ITEMA"* ]]'
@@ -102,27 +104,27 @@ log "== sort and filter run in the browser, with no request"
 ab network requests --clear >/dev/null
 check "Name (asc) orders the two items" '[[ "$(tile_names)" == "$ITEMA|$ITEM" ]]'
 chip Sort "Name (desc)" x x
-wait_js "[...document.querySelectorAll('div.grid[class*=\"h-[80px]\"] .font-semibold')].map(p => p.innerText)[0] === $(jq -Rn --arg t "$ITEM" '$t')" 10 || { log "  FAIL: Name (desc) did not reorder"; fail=1; }
+wait_names "$ITEM|$ITEMA" 10 || { log "  FAIL: Name (desc) did not reorder"; fail=1; }
 check "Name (desc) reverses them" '[[ "$(tile_names)" == "$ITEM|$ITEMA" ]]'
 chip Sort "Name (asc)" x x
 chip All "$CAT" x
-wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1" 10 || { log "  FAIL: category filter did not narrow"; fail=1; }
+wait_edit_count 1 10 || { log "  FAIL: category filter did not narrow"; fail=1; }
 check "category filter keeps only the new item" '[[ "$(tile_names)" == "$ITEM" ]]'
 chip "$CAT" All "" x
-ab click 'div[class*="h-[92px]"] button' >/dev/null; ab fill 'div[class*="h-[92px]"] input' "b-item-$E" >/dev/null
-wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1" 10 || { log "  FAIL: search did not narrow"; fail=1; }
+click button Search; ab find label "Search items" fill "b-item-$E" >/dev/null
+wait_edit_count 1 10 || { log "  FAIL: search did not narrow"; fail=1; }
 check "search by a fragment of the decrypted name finds the item" '[[ "$(tile_names)" == "$ITEM" ]]'
 check "sort, filter and search sent no /protected/items request" '! ab network requests --filter /protected/items | grep -q /protected/items'
 shot a-05-search >/dev/null
-ab fill 'div[class*="h-[92px]"] input' "no-such-$E" >/dev/null
+ab find label "Search items" fill "no-such-$E" >/dev/null
 waitfor_text "No search results found for no-such-$E" 10
-ab click 'div[class*="h-[92px]"] button' >/dev/null
-wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 2" 10 || { log "  FAIL: closing search did not restore the list"; fail=1; }
+click button "Close search"
+wait_edit_count 2 10 || { log "  FAIL: closing search did not restore the list"; fail=1; }
 
 log "== A adds a record to the item"
-ab find text "$ITEM" click >/dev/null; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
-ab click 'div.absolute button' >/dev/null; modal_open "Add Record"
-ab fill 'form input' "$REC" >/dev/null; shot a-06-add-record >/dev/null
+click button "$ITEM"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
+click button "Add record"; modal_open "Add Record"
+fill_label Value "$REC"; shot a-06-add-record >/dev/null
 save; waitfor_text "Password"; settle
 check "the record is listed (value hidden for a password)" 'body_text | grep -qF "Password"'
 check "DB: record stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from records where item_id in (select id from items where clerk_user_id='"'$UA'"' and deleted_at is null)")" == 2 ]] && sealed records value "'"'$REC'"'" && sealed records name "'"'Password'"'"'
@@ -130,15 +132,14 @@ check "DB: record stored as ciphertext, enc_version 2" '[[ "$(db "select enc_ver
 log "== reload and unlock: plaintext comes back from the API's ciphertext"
 reload_unlock
 check "dashboard shows the item name" '[[ "$(tile_names)" == *"$ITEM"* ]]'
-ab find text "$ITEM" click >/dev/null; settle
+click button "$ITEM"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
 check "item page shows the Password record" 'body_text | grep -qF "Password"'
 shot a-07-after-reload >/dev/null
 
 log "== A edits the record, the item and the category"
-ab eval "document.querySelector('button.font-semibold')?.closest('div.rounded-md')?.setAttribute('data-vt','rec')" >/dev/null
-ab click '[data-vt=rec]' >/dev/null; modal_open "Update Record"
-ab fill 'form input' "$REC2" >/dev/null
-ab find role button click --name "Type Password" --exact >/dev/null; sleep 0.8; ab find role option click --name Username --exact >/dev/null
+click button Password; modal_open "Update Record"
+fill_label Value "$REC2"
+click button "Type Password"; wait_dialogs "Update Record|Type" 10; click option Username; wait_dialogs "Update Record" 10
 shot a-08-edit-record >/dev/null
 save; waitfor_text "Username"; settle
 check "the record shows its new type" 'body_text | grep -qF "Username" && ! body_text | grep -qF "Password"'
@@ -146,27 +147,27 @@ check "the edited value is on screen" 'body_text | grep -qF "$REC2"'
 check "DB: edited record is ciphertext, enc_version 2" '[[ "$(db "select count(*) from records where enc_version=2 and item_id in (select id from items where clerk_user_id='"'$UA'"' and deleted_at is null)")" == 1 ]] && sealed records value "'"'$REC2'"'"'
 go_dashboard
 click_edit_for "$ITEM"; modal_open "Update Item"
-ab fill 'form input' "$ITEM2" >/dev/null; shot a-09-edit-item >/dev/null
+fill_label Name "$ITEM2"; shot a-09-edit-item >/dev/null
 save; waitfor_text "$ITEM2"; settle
 check "DB: edited item is ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed items name "'"'$ITEM2'"'"'
 go_categories; settle
 click_edit_for "$CAT"; modal_open "Update Category"
-ab fill 'input' "$CAT2" >/dev/null; shot a-10-edit-category >/dev/null
+fill_label Name "$CAT2"; shot a-10-edit-category >/dev/null
 save; waitfor_text "$CAT2"; settle
 check "DB: edited category is ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed categories name "'"'$CAT2'"'"'
 reload_unlock
 check "after reload and unlock the item shows its edited name" 'body_text | grep -qF "$ITEM2"'
 go_categories; settle
 check "after reload and unlock the category shows its edited name" 'body_text | grep -qF "$CAT2"'
-go_dashboard; ab find text "$ITEM2" click >/dev/null; settle
+go_dashboard; click button "$ITEM2"; settle
 check "after reload and unlock the record shows its edited value" 'body_text | grep -qF "$REC2"'
 ab network requests --clear >/dev/null
 
 log "== a create whose second step fails shows Couldn't decrypt and can be saved again"
 go_dashboard
 ab network route '**/protected/items/*' --abort >/dev/null
-ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
-ab fill 'form input' "$ITEMF" >/dev/null
+click button "Add item"; modal_open "Add Item"
+fill_label Name "$ITEMF"
 pick_category "$CAT2"
 save; waitfor_text "Couldn't decrypt" 20; settle
 ab network unroute >/dev/null
@@ -176,8 +177,8 @@ check "the plaintext is nowhere on screen" '! body_text | grep -qF "$ITEMF"'
 shot a-12-couldnt-decrypt >/dev/null
 check "DB: the half-created row holds ciphertext" 'sealed items name "'"'$ITEMF'"'" && [[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 3 ]]'
 click_edit_for "Couldn't decrypt"; modal_open "Update Item"
-check "the modal opens with an empty name" '[[ -z "$(js "document.querySelector(\"form input\").value")" ]]'
-ab fill 'form input' "$ITEMF2" >/dev/null; save; waitfor_text "$ITEMF2"; settle
+check "the modal opens with an empty name" '[[ -z "$(js "document.querySelector(\"[role=dialog] input\").value")" ]]'
+fill_label Name "$ITEMF2"; save; waitfor_text "$ITEMF2"; settle
 check "saving it again fixes it" '[[ "$(tile_names)" != *"Couldn'"'"'t decrypt"* ]]'
 reload_unlock
 check "after reload and unlock the fixed item reads correctly" '[[ "$(tile_names)" == *"$ITEMF2"* ]] && [[ "$(tile_names)" != *"Couldn'"'"'t decrypt"* ]]'

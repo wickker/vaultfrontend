@@ -13,7 +13,7 @@
 
 ## Driving it with agent-browser
 
-Preconditions: `up.sh` printed `up:` with `vault-owned=yes`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`, before any journey that signs in as A). With `vault-owned=no` the API kept its old database, and A may already have a bundle. The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
+Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (`reset.sh` deletes it, and `run-all.sh` runs it first). The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
 
 ```bash
 .claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]
@@ -26,5 +26,5 @@ Preconditions: `up.sh` printed `up:` with `vault-owned=yes`, `doctor.sh` exits 0
 ## Gotchas
 
 - The perf import loads `/src/crypto/index.ts` through vite. The first load can trigger a vite dependency reload of the page. Run the script again.
-- A second run needs a fresh API database, because `POST /keys` gets 409 once A has a bundle.
+- A second run needs `reset.sh` first, because `POST /keys` gets 409 once A has a bundle.
 - `hash-wasm` takes no associated data, so the RFC 9106 vector runs through `@noble/hashes` and `hash-wasm` is compared against it.

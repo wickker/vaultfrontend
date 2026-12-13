@@ -5,9 +5,9 @@
 # localStorage, sessionStorage, IndexedDB and cookies finds no key material. Signing out and
 # in again asks for the password again. B then hits the 409 path: a bundle made in another
 # tab during setup sends B to /unlock with a note and no toast. Needs a fresh API database
-# (down.sh, up.sh), because A and B must have no key bundle.
+# (reset.sh), because A and B must have no key bundle.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-unlock.txt"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }
@@ -21,7 +21,7 @@ PW="$VERIFY_THROWAWAY_MASTER_PASSWORD"
 db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
 
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"; UB="$(sed 's/.*b=\([^ ]*\).*/\1/' <<<"$ids")"
-[[ "$(db "select count(*) from user_keys where clerk_user_id in ('$UA','$UB')")" == 0 ]] || die "A or B already has a key bundle; run down.sh and up.sh for a fresh database"
+[[ "$(db "select count(*) from user_keys where clerk_user_id in ('$UA','$UB')")" == 0 ]] || die "A or B already has a key bundle; run reset.sh"
 
 STORAGE_JS='(async () => {
   const out = { localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage }, cookie: document.cookie, indexedDB: [] }
@@ -40,7 +40,6 @@ STORAGE_JS='(async () => {
 })()'
 
 log "== A signs in and finishes setup: the new vault key goes straight into memory"
-"$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a | tee -a "$OUT" || die "sign-in as A"
 check "A is on the dashboard and was never asked to unlock" '[[ "$(js location.pathname)" == / ]] && ! body_text | grep -qF "Unlock your vault"'
 shot a-01-dashboard-after-setup >/dev/null
@@ -142,7 +141,7 @@ check "tab 1 is still on step 3" '[[ "$(h1)" == "Confirm your recovery key" ]]'
 ab network requests --clear >/dev/null
 ab find role button click --name "Finish setup" --exact >/dev/null
 wait_js 'location.pathname === "/unlock"' 30 || die "B was not sent to /unlock after the 409 (at $(ab get url), h1 $(h1))"
-sleep 1
+wait_js 'document.body.innerText.includes("This account already has a vault")' 10
 log "[net] POST /protected/keys from tab 1:"; ab network requests --method POST --filter /protected/keys | sed 's/^/     /' | tee -a "$OUT"
 check "the POST got 409" 'ab network requests --method POST --filter /protected/keys | grep -q " 409"'
 check "note reads 'This account already has a vault...' in role=status" '[[ "$(status_text)" == "This account already has a vault, probably set up in another tab."* ]]'
@@ -154,6 +153,5 @@ check "B's dashboard opened" '[[ "$(js location.pathname)" == / ]]'
 check "B has exactly one bundle" '[[ "$(db "select count(*) from user_keys where clerk_user_id='"'$UB'"'")" == 1 ]]'
 shot b-03-dashboard-after-409 >/dev/null
 
-"$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"
 exit $fail

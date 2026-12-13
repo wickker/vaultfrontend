@@ -5,7 +5,7 @@ This directory is the maintained source for verifying what a user of the Vault P
 ## Baseline preconditions
 
 - `up.sh` has printed `up: app=http://localhost:5173 ...` and `doctor.sh` exits 0.
-- The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. A reused API may already hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
+- The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. `scripts/reset.sh` puts it back to that state for both test users without restarting anything, and `scripts/run-all.sh` runs it before every journey. A reused API may hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
 - Test users: A is `vault-verify-a+clerk_test@example.com`, B is `vault-verify-b+clerk_test@example.com`. The verification code is always `424242`.
 - The browser starts signed out on `/`.
 - A user with no key bundle lands on `/setup` after sign-in, and one with a bundle lands on `/unlock`. `scripts/signin.sh` finishes setup or unlocks through the real screens, unless it gets `--no-setup`.

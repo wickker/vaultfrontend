@@ -8,9 +8,9 @@
 # shows a new kdf_salt and password copy, an unchanged recovery copy, and unchanged rows.
 # check-rows.ts opens every row with the new password and with the old recovery key. The HAR,
 # console, URL and storage hold neither password nor the recovery key. Needs a fresh API
-# database (down.sh, up.sh), because A must have no key bundle.
+# database (reset.sh), because A must have no key bundle.
 source "$(dirname "$0")/../lib.sh"
-S="$(dirname "$0")/.."
+S="$(cd "$(dirname "$0")/.." && pwd)"
 EV="$(evidence_dir)"; OUT="$EV/keys-recover.txt"; HAR="$EV/keys-recover.har"; : > "$OUT"
 fail=0
 log() { echo "$*" | tee -a "$OUT"; }
@@ -23,13 +23,19 @@ alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerTe
 status_text() { js '[...document.querySelectorAll("[role=status]:not(#modal-toasts)")].map(e => e.innerText).join("|")'; }
 buttons() { js '[...document.querySelectorAll("button")].map(b => (b.innerText || b.getAttribute("aria-label")) + (b.disabled ? "!" : "")).join("|")'; }
 waitfor_text() { wait_js "document.body.innerText.includes($(jq -Rn --arg t "$1" '$t'))" "${2:-20}" || die "text never showed: $1"; }
-settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
+settle() {
+  wait_dialogs "" 20
+  case "$(js location.pathname)" in
+    /) wait_js "$JS_DASHBOARD_READY" 20 ;;
+    /items/*) wait_js "$JS_ITEM_READY" 20 ;;
+  esac
+}
 nprotected() { ab network requests --filter /protected | grep -c 'protected' || true; }
 bundle_hex() { db "select encode($1, 'hex') from user_keys where clerk_user_id='$UA'"; }
 rows_digest() { echo "$(db "select md5(string_agg(name || value || enc_version::text, ',' order by id)) from records"):$(db "select md5(string_agg(name || enc_version::text, ',' order by id)) from items")"; }
 check_rows() { (cd "$REPO" && "$@" npx vite-node "$S/keys-recover/check-rows.ts" a "$STATE/manifest-recover.json" 2>&1 | { grep -v '🍀' || true; }) | tee -a "$OUT"; }
 to_dashboard() {
-  ab eval 'document.querySelector("h1").parentElement.querySelector("button").click()' >/dev/null
+  click button Back
   wait_js "$JS_DASHBOARD_READY" 20 || die "dashboard did not open from the item page"
 }
 OLD="$VERIFY_THROWAWAY_MASTER_PASSWORD"
@@ -40,7 +46,7 @@ SAVE_DISABLED='[...document.querySelectorAll("button")].find(b => b.innerText ==
 METER='Number(document.querySelector("[role=meter]").getAttribute("aria-valuenow"))'
 
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
-[[ "$(db "select count(*) from user_keys where clerk_user_id='$UA'")" == 0 ]] || die "A already has a key bundle; run down.sh and up.sh for a fresh database"
+[[ "$(db "select count(*) from user_keys where clerk_user_id='$UA'")" == 0 ]] || die "A already has a key bundle; run reset.sh"
 
 STORAGE_JS='(async () => {
   const out = { localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage }, cookie: document.cookie, url: location.href, indexedDB: [] }
@@ -59,22 +65,21 @@ STORAGE_JS='(async () => {
 })()'
 
 log "== A signs in and finishes setup, then saves an item and a record"
-"$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a | tee -a "$OUT" || die "sign-in as A"
 wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
 KEY="$(cat "$STATE/recovery-a.txt")"
 [[ -n "$KEY" ]] || die "setup did not save A's recovery key"
-ab click 'button.rounded-full' >/dev/null
-wait_js "document.body.innerText.includes('Add Item') && !!document.querySelector('form input')" 10 || die "Add Item modal did not open"; sleep 0.8
-ab fill 'form input' "$ITEM" >/dev/null
-sleep 0.8; ab find role button click --name Save --exact >/dev/null
+click button "Add item"
+wait_dialogs "Add Item" 10 || die "Add Item modal did not open"
+fill_label Name "$ITEM"
+click button Save
 waitfor_text "$ITEM"; settle
-ab find text "$ITEM" click >/dev/null; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
-ab click 'div.absolute button' >/dev/null
-wait_js "document.body.innerText.includes('Add Record') && !!document.querySelector('form input')" 10 || die "Add Record modal did not open"; sleep 0.8
-ab fill 'form input' "$REC" >/dev/null
-ab find role button click --name "Type Password" --exact >/dev/null; sleep 0.8; ab find role option click --name Username --exact >/dev/null
-sleep 0.8; ab find role button click --name Save --exact >/dev/null
+click button "$ITEM"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
+click button "Add record"
+wait_dialogs "Add Record" 10 || die "Add Record modal did not open"
+fill_label Value "$REC"
+click button "Type Password"; wait_dialogs "Add Record|Type" 10; click option Username; wait_dialogs "Add Record" 10
+click button Save
 waitfor_text "$REC"; settle
 check "the record shows on the item page" 'body_text | grep -qF "$REC"'
 check "DB: A's item and record are version 2 and hold no plaintext" '[[ "$(db "select count(*) from items where clerk_user_id='"'$UA'"' and enc_version=2")" == 1 && "$(db "select count(*) from records where enc_version=2 and value = '"'$REC'"'")" == 0 && "$(db "select count(*) from records where enc_version=2")" == 1 ]]'
@@ -180,7 +185,7 @@ check "old password: 'Wrong master password.', still on /unlock, no /protected r
 shot a-07-old-password-refused >/dev/null
 "$S/unlock.sh" a "$NEW" | tee -a "$OUT" || die "the new password did not unlock"
 wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not open with the new password"
-ab find text "$ITEM" click >/dev/null; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
+click button "$ITEM"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "item did not open"; settle
 check "after unlocking with the new password the record decrypts in the UI" 'body_text | grep -qF "$REC" && ! body_text | grep -qF "Couldn'"'"'t decrypt"'
 shot a-08-record-after >/dev/null
 
@@ -203,6 +208,5 @@ check "the HAR holds one PUT /protected/keys/password" '[[ "$nput" == 1 ]]'
 check "its body has exactly kdf_params, kdf_salt, verifier, wrapped_key_password" '[[ "$(jq -r "[.log.entries[] | select(.request.method == \"PUT\" and (.request.url | test(\"/protected/keys/password\"))) | .request.postData.text | fromjson | keys | join(\",\")] | .[0]" "$HAR")" == "kdf_params,kdf_salt,verifier,wrapped_key_password" ]]'
 
 to_dashboard
-"$S/signout.sh" >/dev/null
 log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"
 exit $fail

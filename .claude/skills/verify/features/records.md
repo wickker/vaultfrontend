@@ -22,7 +22,7 @@ Preconditions:
 
 - Signed in as A with at least one item (add one per `items.md`). You are on that item's page.
 
-- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Click `+` with `ab find role button click --name 'Add record'`. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`) or press Enter in Value. Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
+- **Add.** On the item page click `ab find role button click --name 'Add record'` (the page's other round button is `Back`). `Add Record` opens. Pick a Type, fill Value (`ab find label Value fill ...`) with a unique secret, and click `Save` (`--exact`) or press Enter in Value. Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
 - **Stored encrypted.** Run `docker exec vault-verify-pg psql -U vault -d vault -tAc "select enc_version, name, value from records order by id desc limit 1"`. `enc_version` is 2, and neither the record type nor the value equals what you typed.
 - **Read-back.** Run `ab reload`, then `scripts/unlock.sh <a|b>`. The record still shows its value.
 - **Show and copy.** A tile has three kinds of button, each named for its record: `<type>` opens Update Record, `Show <type>` (a toggle with `aria-pressed`, Password and Pin only) reveals the value, and `Copy <type>` copies it. An unreadable tile has only the open button, named `Couldn't decrypt`. Two records of one type share names, so pick by `ab snapshot -i` ref. Copy shows the toast "Content copied to clipboard!".

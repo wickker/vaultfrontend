@@ -10,21 +10,21 @@ source "$(dirname "$0")/lib.sh"
 u="${1:-}"; [[ "$u" == a || "$u" == b ]] || { sed -n '2,7p' "$0"; exit 1; }
 
 wait_js "$JS_DASHBOARD_READY || location.pathname === \"/setup\" || location.pathname === \"/unlock\"" 30 || { echo "neither the dashboard nor /setup showed" >&2; exit 1; }
-if [[ "$(ab eval 'location.pathname' | jq -r .)" != /setup ]]; then echo "setup not needed for $(email_for "$u")"; exit 0; fi
+if [[ "$(js location.pathname)" != /setup ]]; then echo "setup not needed for $(email_for "$u")"; exit 0; fi
 
 mkdir -p "$STATE"
-ab find label "Master password" fill "$VERIFY_THROWAWAY_MASTER_PASSWORD" --exact >/dev/null
-ab find label "Confirm master password" fill "$VERIFY_THROWAWAY_MASTER_PASSWORD" --exact >/dev/null
+fill_label "Master password" "$VERIFY_THROWAWAY_MASTER_PASSWORD"
+fill_label "Confirm master password" "$VERIFY_THROWAWAY_MASTER_PASSWORD"
 wait_js '[...document.querySelectorAll("button")].some(b => b.innerText === "Continue" && !b.disabled)' 10
-ab find role button click --name Continue --exact >/dev/null
+click button Continue
 wait_js 'document.querySelector("[data-testid=recovery-key]")' 20
-key="$(ab eval 'document.querySelector("[data-testid=recovery-key]").innerText' | jq -r .)"
+key="$(js 'document.querySelector("[data-testid=recovery-key]").innerText')"
 printf '%s\n' "$key" > "$STATE/recovery-$u.txt"
 ab find label "I've saved my recovery key" check --exact >/dev/null
-ab find role button click --name Continue --exact >/dev/null
+click button Continue
 wait_js 'document.querySelector("h1")?.innerText === "Confirm your recovery key"' 10
-ab find label "Recovery key" fill "$key" --exact >/dev/null
-ab find role button click --name "Finish setup" --exact >/dev/null
+fill_label "Recovery key" "$key"
+click button "Finish setup"
 [[ "${2:-}" == --no-wait ]] && { echo "setup submitted for $(email_for "$u")"; exit 0; }
 wait_js "$JS_DASHBOARD_READY" 60 || { echo "dashboard did not open after setup" >&2; exit 1; }
 echo "setup done for $(email_for "$u")"
