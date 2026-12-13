@@ -46,7 +46,7 @@ const RecordModal = () => {
   const navigate = useNavigate()
   const defaultValues =
     record && !record.unreadable
-      ? { name: record.name as RecordType, value: record.value }
+      ? { name: record.name, value: record.value }
       : {
           name: RecordType.PASSWORD,
           value: '',

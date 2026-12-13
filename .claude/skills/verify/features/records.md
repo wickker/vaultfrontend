@@ -33,6 +33,7 @@ Preconditions:
 
 - Create and edit send `enc_version: 2` with `name` (the record type) and `value` sealed by the browser. A create is `POST /protected/records` sealed for row `pending`, then `PUT /protected/records/<id>` sealed for the real id. The UI reports success only after the PUT.
 - A record that fails to decrypt (a failed second step, or a wrong key) shows "Couldn't decrypt" with no value, no show or copy buttons, and a hint to open it and enter it again. The tile is styled as an error: a red-50 background with a red-200 ring, a warning icon, and the label and hint in red. Saving it re-seals it.
+- A record whose decrypted name is outside `RecordType` (only another client writes one) stays in the list and opens as a `Secret`: `openRecord` in `src/utils/functions/rows.ts` parses the name with a fallback, so the row is neither hidden nor a crash. `src/utils/functions/rows.test.ts` covers it. `GET /protected/records` returns only the item's `id`, `name` and `enc_version` beside its `records`, and `WireRecordsByItemSchema` says so.
 - A version 1 record fails to unseal and shows as "Couldn't decrypt", like any other record that won't open.
 - `journeys/records.sh` drives add, edit, reload and unlock.
 

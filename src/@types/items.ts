@@ -25,6 +25,8 @@ export const ItemSchema = WireItemSchema.omit({ enc_version: true }).merge(
   z.object({ unreadable: z.boolean() })
 )
 
+export const WireItemsSchema = z.array(WireItemSchema)
+
 export type CreateItemRequest = z.infer<typeof ItemFormSchema>
 export type Item = z.infer<typeof ItemSchema>
 export type UpdateItemRequest = z.infer<typeof UpdateItemRequestSchema>

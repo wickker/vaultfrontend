@@ -11,10 +11,6 @@ import {
   parseUpdateCheckSeconds,
 } from './utils/functions/pwaUpdate'
 
-if (!Config.VITE_CLERK_PUBLISHABLE_KEY) {
-  throw new Error('Missing Clerk publishable key')
-}
-
 const updates = createUpdateChecker(
   parseUpdateCheckSeconds(Config.VITE_UPDATE_CHECK_SECONDS),
   browserUpdateEnv()

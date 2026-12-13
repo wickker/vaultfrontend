@@ -30,7 +30,7 @@ Preconditions:
 
 ## Encryption
 
-- Create and edit send `enc_version: 2` and a `name` sealed by the browser. The colour stays plain. A create is `POST /protected/categories` sealed for row `pending`, then `PUT /protected/categories/<id>` sealed for the real id, and the modal closes after the PUT.
+- Create and edit send `enc_version: 2` and a `name` sealed by the browser. The colour stays plain. The API stores any colour string, so `WireCategorySchema` shows a stored colour outside `CategoryColor` as the default yellow instead of failing the whole list (`src/services/responses.test.ts`). A create is `POST /protected/categories` sealed for row `pending`, then `PUT /protected/categories/<id>` sealed for the real id, and the modal closes after the PUT.
 - A category that fails to decrypt is listed as "Couldn't decrypt", and its dashboard badge reads `?`. Opening it shows an empty name, and saving it again fixes it.
 - A version 1 category fails to unseal and shows as "Couldn't decrypt", like any other category that won't open.
 - `journeys/records.sh` drives create, edit, reload and unlock.

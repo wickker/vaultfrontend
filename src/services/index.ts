@@ -1,20 +1,28 @@
 import axios from 'axios'
-import { WireCategory, WireCategoryRequest } from '@/@types/categories'
-import { WireItem, WireItemRequest } from '@/@types/items'
+import {
+  WireCategoriesSchema,
+  WireCategoryRequest,
+  WireCategorySchema,
+} from '@/@types/categories'
+import {
+  WireItemRequest,
+  WireItemSchema,
+  WireItemsSchema,
+} from '@/@types/items'
 import {
   CreateKeysRequest,
   KeyBundleSchema,
   SetKeyVerifierRequest,
-  StoredKeyBundle,
   UpdatePasswordRequest,
 } from '@/@types/keys'
 import {
   WireCreateRecordRequest,
-  WireRecord,
   WireRecordRequest,
-  WireRecordsByItem,
+  WireRecordSchema,
+  WireRecordsByItemSchema,
 } from '@/@types/records'
 import Config from '@/configs'
+import { parse } from '@/services/parse'
 import { GetItemsOrderBy } from '@/utils/constants/enums'
 
 const vaultApi = axios.create({
@@ -38,102 +46,99 @@ export const installTokenInterceptor = (
 }
 
 // GET
-const getCategories = async (): Promise<Array<WireCategory>> =>
-  vaultApi.get('/categories').then((res) => res.data)
+const getCategories = async () =>
+  parse(WireCategoriesSchema, (await vaultApi.get('/categories')).data)
 
-const getItems = async (orderBy: GetItemsOrderBy): Promise<Array<WireItem>> =>
-  vaultApi
-    .get('/items', { params: { order_by: orderBy } })
-    .then((res) => res.data)
+const getItems = async (orderBy: GetItemsOrderBy) =>
+  parse(
+    WireItemsSchema,
+    (await vaultApi.get('/items', { params: { order_by: orderBy } })).data
+  )
 
-const getKeys = async (): Promise<StoredKeyBundle | null> => {
+const getKeys = async () => {
   try {
-    const res = await vaultApi.get('/keys')
-    return KeyBundleSchema.parse(res.data)
+    return parse(KeyBundleSchema, (await vaultApi.get('/keys')).data)
   } catch (err) {
     if (axios.isAxiosError(err) && err.response?.status === 404) return null
     throw err
   }
 }
 
-const getRecordsByItem = async (itemId: number): Promise<WireRecordsByItem> =>
-  vaultApi.get('/records', { params: { itemId } }).then((res) => res.data)
+const getRecordsByItem = async (itemId: number) =>
+  parse(
+    WireRecordsByItemSchema,
+    (await vaultApi.get('/records', { params: { itemId } })).data
+  )
 
 // POST
-const createCategory = async (
-  request: WireCategoryRequest
-): Promise<WireCategory> =>
-  vaultApi.post('/categories', request).then((res) => res.data)
+const createCategory = async (request: WireCategoryRequest) =>
+  parse(WireCategorySchema, (await vaultApi.post('/categories', request)).data)
 
-const createItem = async (request: WireItemRequest): Promise<WireItem> =>
-  vaultApi.post('/items', request).then((res) => res.data)
+const createItem = async (request: WireItemRequest) =>
+  parse(WireItemSchema, (await vaultApi.post('/items', request)).data)
 
-const createKeys = async (
-  request: CreateKeysRequest
-): Promise<StoredKeyBundle> =>
-  vaultApi.post('/keys', request).then((res) => KeyBundleSchema.parse(res.data))
+const createKeys = async (request: CreateKeysRequest) =>
+  parse(KeyBundleSchema, (await vaultApi.post('/keys', request)).data)
 
-const createRecord = async (
-  request: WireCreateRecordRequest
-): Promise<WireRecord> =>
-  vaultApi.post('/records', request).then((res) => res.data)
+const createRecord = async (request: WireCreateRecordRequest) =>
+  parse(WireRecordSchema, (await vaultApi.post('/records', request)).data)
 
 // PUT
-const updatePassword = async (
-  request: UpdatePasswordRequest
-): Promise<StoredKeyBundle> =>
-  vaultApi
-    .put('/keys/password', request)
-    .then((res) => KeyBundleSchema.parse(res.data))
+const updatePassword = async (request: UpdatePasswordRequest) =>
+  parse(KeyBundleSchema, (await vaultApi.put('/keys/password', request)).data)
 
-const setKeyVerifier = async (
-  request: SetKeyVerifierRequest
-): Promise<void> => {
+const setKeyVerifier = async (request: SetKeyVerifierRequest) => {
   await vaultApi.put('/keys/verifier', request)
 }
 
-const updateCategory = async (
-  request: WireCategoryRequest & { id: number }
-): Promise<WireCategory> =>
-  vaultApi
-    .put(`/categories/${request.id}`, {
-      name: request.name,
-      color: request.color,
-      enc_version: request.enc_version,
-    })
-    .then((res) => res.data)
+const updateCategory = async (request: WireCategoryRequest & { id: number }) =>
+  parse(
+    WireCategorySchema,
+    (
+      await vaultApi.put(`/categories/${request.id}`, {
+        name: request.name,
+        color: request.color,
+        enc_version: request.enc_version,
+      })
+    ).data
+  )
 
-const updateItem = async (
-  request: WireItemRequest & { id: number }
-): Promise<WireItem> =>
-  vaultApi
-    .put(`/items/${request.id}`, {
-      name: request.name,
-      category_id: request.category_id,
-      enc_version: request.enc_version,
-    })
-    .then((res) => res.data)
+const updateItem = async (request: WireItemRequest & { id: number }) =>
+  parse(
+    WireItemSchema,
+    (
+      await vaultApi.put(`/items/${request.id}`, {
+        name: request.name,
+        category_id: request.category_id,
+        enc_version: request.enc_version,
+      })
+    ).data
+  )
 
-const updateRecord = async (
-  request: WireRecordRequest & { id: number }
-): Promise<WireRecord> =>
-  vaultApi
-    .put(`/records/${request.id}`, {
-      name: request.name,
-      value: request.value,
-      enc_version: request.enc_version,
-    })
-    .then((res) => res.data)
+const updateRecord = async (request: WireRecordRequest & { id: number }) =>
+  parse(
+    WireRecordSchema,
+    (
+      await vaultApi.put(`/records/${request.id}`, {
+        name: request.name,
+        value: request.value,
+        enc_version: request.enc_version,
+      })
+    ).data
+  )
 
 // DELETE
-const deleteCategory = async (id: number): Promise<null> =>
-  vaultApi.delete(`/categories/${id}`).then((res) => res.data)
+const deleteCategory = async (id: number) => {
+  await vaultApi.delete(`/categories/${id}`)
+}
 
-const deleteItem = async (id: number): Promise<null> =>
-  vaultApi.delete(`/items/${id}`).then((res) => res.data)
+const deleteItem = async (id: number) => {
+  await vaultApi.delete(`/items/${id}`)
+}
 
-const deleteRecord = async (id: number): Promise<null> =>
-  vaultApi.delete(`/records/${id}`).then((res) => res.data)
+const deleteRecord = async (id: number) => {
+  await vaultApi.delete(`/records/${id}`)
+}
 
 export default {
   createCategory,

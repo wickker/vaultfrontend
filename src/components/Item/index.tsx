@@ -69,7 +69,7 @@ const Item = () => {
             record={record}
             showValue={!recordIdsToHide.has(record.id)}
             onToggleValueDisplay={toggleValueDisplay}
-            onCopy={() => copyToClipboard(record.value, toast)}
+            onCopy={(text) => copyToClipboard(text, toast)}
             itemId={itemId}
             key={record.id}
           />
@@ -82,7 +82,9 @@ const Item = () => {
     if (hasRecords) {
       const idsToHide = getRecords.data.records
         .filter(
-          (r) => r.name === RecordType.PASSWORD || r.name === RecordType.PIN
+          (r) =>
+            !r.unreadable &&
+            (r.name === RecordType.PASSWORD || r.name === RecordType.PIN)
         )
         .map((r) => r.id)
       setRecordIdsToHide(new Set(idsToHide))
