@@ -2,6 +2,8 @@
 
 An item's page lists its records, the actual secrets (password, PIN, username and so on). Users add records with a type and value, generate a password, show or hide and copy a value, and edit or delete records.
 
+Unit tests: `src/utils/functions/rows.test.ts` (sealing, an unreadable record, a type outside `RecordType`) and `src/services/responses.test.ts`. End to end: `journeys/smoke.sh`.
+
 ## Sub-features
 
 - `records-list` lists the item's records, or "No records yet!".
@@ -36,11 +38,11 @@ Preconditions:
 - A record that fails to decrypt (a failed second step, or a wrong key) shows "Couldn't decrypt" with no value, no show or copy buttons, and a hint to open it and enter it again. To force the failed second step, run `ab network route '**/protected/records/*' --abort` before a create (the list's `GET /protected/records?itemId=` doesn't match it), then `ab network unroute`. The tile is styled as an error: a red-50 background with a red-200 ring, a warning icon, and the label and hint in red. Saving it re-seals it.
 - A record whose decrypted name is outside `RecordType` (only another client writes one) stays in the list and opens as a `Secret`: `openRecord` in `src/utils/functions/rows.ts` parses the name with a fallback, so the row is neither hidden nor a crash. `src/utils/functions/rows.test.ts` covers it. `GET /protected/records` returns only the item's `id`, `name` and `enc_version` beside its `records`, and `WireRecordsByItemSchema` says so.
 - A version 1 record fails to unseal and shows as "Couldn't decrypt", like any other record that won't open.
-- `journeys/records.sh` drives add, edit, reload and unlock.
+- `journeys/smoke.sh` drives add, edit, delete, reload and unlock.
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock. No journey deletes a record, shows, copies or generates a value, fails a record's second step, or opens another user's item page. Each was driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
+- Driven by `journeys/smoke.sh`: add, edit, delete, the failed second step, read-back after reload and unlock. No journey shows, copies or generates a value, or opens another user's item page. Each was driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
 - The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1. `itemPath` and `parseItemId` in `src/utils/functions/items.ts` build and read it, and the record modal takes the item id from it too. A param that isn't the base64 of a positive integer, such as `/items/%25%25` or `/items/YWJj`, shows the "Page not found" screen. Vite's dev server answers a raw `/items/%%` with its own "URI malformed" page before the app loads, so drive the encoded form.
 - The Update Record modal's `history.state.usr` is `{ previousLocation: { pathname, search, hash }, modal: { kind: 'edit', id } }`, and Add Record's `modal` is `{ kind: 'create' }`. The modal reads the record from the query cache by id. A modal entry whose record isn't cached, or whose `modal` doesn't parse, closes to the page under it instead of showing an empty form. One whose `previousLocation` doesn't parse shows "Page not found".
 - The API answers B with `404 {"message":"not found"}` for A's item (checked on 2026-12-08 with `api.sh b good GET "/records?itemId=<A's item>"`). The frontend shows a global error toast.

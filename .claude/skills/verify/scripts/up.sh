@@ -20,7 +20,7 @@ if lsof -nP -iTCP:"$APP_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 
 export VERIFY_LABEL="${1:-}"
-[[ -n "$VERIFY_LABEL" ]] || { echo "usage: up.sh <feature>, such as keys-unlock or hifi-screens; it names the evidence folder" >&2; exit 2; }
+[[ -n "$VERIFY_LABEL" ]] || { echo "usage: up.sh <feature>, such as auth or hifi-screens; it names the evidence folder" >&2; exit 2; }
 
 mkdir -p "$STATE"
 EV="$(evidence_dir)"
@@ -33,7 +33,7 @@ else
   echo yes > "$STATE/vault_owned"
 fi
 
-# 2. Frontend. Process env beats .env.local, so a variable passed here (see keys-autolock.sh) never
+# 2. Frontend. Process env beats .env.local, so a variable passed here (see the idle-lock phase of auth.sh) never
 #    touches the tracked file. Extra variables come from the VITE_* names in this script's env.
 vite_start vite.log || exit 1
 

@@ -57,13 +57,13 @@ Run `yarn build` before you call a change done.
 
 ## Env
 
-`src/configs/index.ts` parses `import.meta.env` with zod when the app starts. A missing or invalid `VITE_BE_BASE_URL` (a URL) or `VITE_CLERK_PUBLISHABLE_KEY` stops the app with an error that names it. `.env.local` and `.env.production` hold those two and `VITE_BASE_URL`, which nothing reads. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are optional, read from the same env, and aren't in either file. The verify skill passes both as process env, never through `.env.local`: `journeys/keys-autolock.sh` starts vite with the first set to 5, and `journeys/pwa-update.sh` builds with the second set to 2.
+`src/configs/index.ts` parses `import.meta.env` with zod when the app starts. A missing or invalid `VITE_BE_BASE_URL` (a URL) or `VITE_CLERK_PUBLISHABLE_KEY` stops the app with an error that names it. `.env.local` and `.env.production` hold those two and `VITE_BASE_URL`, which nothing reads. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are optional, read from the same env, and aren't in either file. The verify skill passes both as process env, never through `.env.local`: `journeys/auth.sh` starts vite with the first set to 5 for its idle-lock phase, and `journeys/pwa-update.sh` builds with the second set to 2.
 
 ## Verify
 
 A change that should not move a pixel proves it with `.claude/skills/verify/scripts/screens/capture.sh` on the base branch and on the branch, then `screens/pngdiff.mjs` on the two folders.
 
-Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs every journey against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. Evidence goes to `.verify/evidence/`, which is gitignored.
+Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs the three journeys (`smoke`, `auth`, `pwa-update`) against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. `.claude/skills/verify/coverage.md` says where each check of the earlier eleven journeys went. Evidence goes to `.verify/evidence/`, which is gitignored.
 
 ## Docs
 

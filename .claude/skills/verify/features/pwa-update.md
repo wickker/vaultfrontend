@@ -1,6 +1,6 @@
 # PWA update
 
-An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, as on main. `c0eff9f`, the journey's older client, relied on the plugin's injected register script instead of an explicit `registerSW` call. `src/utils/functions/pwaUpdate.ts` holds the check timing.
+An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, as on main. `src/utils/functions/pwaUpdate.ts` holds the check timing, and `src/utils/functions/pwaUpdate.test.ts` proves it: a check every hour and on becoming visible, none while hidden, none while an input holds text, and one that fails does not stop the next. `journeys/pwa-update.sh` drives it end to end in a real browser.
 
 ## Sub-features
 
@@ -26,14 +26,14 @@ Needs no API, no sign-in and no `up.sh`. It picks a free port, so `:5173` and an
 .claude/skills/verify/scripts/journeys/pwa-update.sh
 ```
 
-It builds `c0eff9f` (`git archive`, no checkout change, installed from its own `yarn.lock` because it still imports `react-camera-pro`, which this branch removed) once and keeps the result in `.verify/cache/pwa-base-c0eff9f`, so only the first run pays for the install and build. It builds v1, v2 and v3 of this branch in parallel with `VITE_BUILD_MARKER` and a 2 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file), and copies one into the served dir whenever the check needs a new release. It serves the dir with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is a check), `pwa-NN-*.png` from its own `vaultfe-pwa` session, and the build, install and preview logs to the evidence folder. The marker is read from the entry script the page loaded.
+It builds v1 and v2 of this branch in parallel with `VITE_BUILD_MARKER` and a 2 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file), and copies one into the served dir whenever the check needs a new release. It serves the dir with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is a check), `pwa-NN-*.png` from its own `vaultfe-pwa` session, and the build, install and preview logs to the evidence folder. The marker is read from the entry script the page loaded.
 
-- **(a) Rollout.** The `c0eff9f` client is open and controlled, v1 is published into the same dir, and one plain reload ends on v1.
-- **(b) Typed input.** With text in the email field, v2 is published and 8.5 s of ticks (2 s each) plus a hide and show send no `GET /sw.js`. The page, its sentinel and its text stay. With the field emptied, a hide and show finds v2 and reloads into it.
-- **(c) Two tabs.** Tab A holds text on v2, v3 is published (once the `sw.js` request count has settled, so a load-time check can't take it early), and tab B opens. Tab A reloads into v3 and its text is gone. This is recorded as main's behavior.
+- **Typed input.** v1 is open and controlled. With text in the email field, v2 is published and 8.5 s of ticks (2 s each) plus a hide and show send no `GET /sw.js`. The page, its sentinel and its text stay. With the field emptied, a hide and show finds v2 and reloads into it.
 
 ## Gotchas
 
 - The harness can't hide a tab, so `hide` and `show` override `document.visibilityState` and dispatch `visibilitychange`. The listener, `registration.update()` and the reload are real.
 - The page must be under service worker control for the reload to fire. The journey reloads once before it starts, as an installed app would have.
+- The journey no longer drives the one-time rollout from `c0eff9f`, a client from before the explicit `registerSW` call, or the two-tab reload that the Limits section describes. The plan dropped the first, and the second is main's behavior, not a rule. A hand drive of two tabs: load v3 in a second tab while the first holds typed text, and the first reloads and loses it.
+- `publish` copies with `cp`. macOS's `rsync` skips a file whose size and second of mtime match, and two builds made together can match, so `sw.js` stayed the old one and no update ever landed.
 - A tab with no typed text reloads when an update lands, for example when it stays visible for hours. The idle lock drops the key after `VITE_AUTO_LOCK_SECONDS` of the same inactivity.

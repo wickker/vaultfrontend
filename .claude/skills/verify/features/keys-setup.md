@@ -17,15 +17,17 @@ A signed-in user with no key bundle can't reach the dashboard. Every signed-in r
 
 ## Driving it with agent-browser
 
+Proven by unit tests: `src/components/Keys/Setup/strength.test.ts` (which passwords score 3 or more), `src/components/Keys/Setup/confirm.test.ts` (the retype rule) and `src/crypto/crypto.test.ts` (the bundle's shape, the verifier and the recovery key's format). Driven end to end by `journeys/auth.sh`, phase 1 (the setup screens) and the start of phase 2.
+
 Preconditions:
 
 - `up.sh` printed `up:` on a fresh API database (`reset.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
 
 ```bash
-.claude/skills/verify/scripts/journeys/keys-setup.sh
+.claude/skills/verify/scripts/journeys/auth.sh
 ```
 
-It exits 0 when every check passes, and writes `keys-setup.txt`, `keys-setup.har` and `a-NN-*.png` to the evidence folder. Handles it drives:
+It exits 0 when every check passes, and writes `auth.txt`, `auth-setup.har` and `auth-a-NN-*.png` to the evidence folder. Handles it drives:
 
 | Handle                  | Value                                                                                                                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -39,7 +41,7 @@ It exits 0 when every check passes, and writes `keys-setup.txt`, `keys-setup.har
 | Buttons                 | `Continue`, `Copy`, `Download .txt`, `Back` (the round chevron on step 3, named by its aria-label), `Finish setup`, `Sign out`, with `find role button click --name <n> --exact`                             |
 | Alerts (`[role=alert]`) | `Too weak. Add more words or characters.`, `Passwords don't match.`, `That doesn't match. Go back to see the key again.`. A failed save is a toast in `#modal-toasts`: `Couldn't save your keys. Try again.` |
 
-Steps the journey runs:
+Steps `auth.sh` runs for setup:
 
 - **Unreachable.** Signed in as A with `signin.sh a --no-setup`, it opens `/`, `/profile` and `/categories`. Each ends on `/setup`.
 - **Weak.** `password1` gives a meter below 3, the "Too weak" alert, and a disabled Continue.
@@ -54,8 +56,7 @@ To finish setup for any journey that needs a user on the dashboard, run `scripts
 ## Gotchas
 
 - A second run needs a fresh database, because A keeps its bundle. `reset.sh` deletes both test users' rows in a second, without restarting the API, Postgres or vite.
-- `crypto.sh` also needs a user with no bundle, so run `reset.sh` between it and `keys-setup.sh`.
-- Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which the journey's reload and `/setup` steps now unlock through.
-- A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `keys-unlock.md` drives it.
+- Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which `auth.sh`'s reload and `/setup` steps unlock through.
+- A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `auth.sh` drives it (`keys-unlock.md`).
 - If `GET /keys` fails (not 404), `/setup` shows the global error toast, then the failed-load screen with Retry and Sign out (`keys-unlock.md`). `doctor.sh` tells you whether the API is up.
 - `Copy` and `Download .txt` aren't driven. Their effects are the clipboard and a file download.
