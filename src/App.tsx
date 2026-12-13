@@ -15,9 +15,8 @@ import {
   Location,
 } from 'react-router'
 import { AppError, AppLocation } from './@types/commons'
-import Camera from './components/Camera'
 import Categories from './components/Categories'
-import CategoryModal from './components/Categories/CatgeoryModal'
+import CategoryModal from './components/Categories/CategoryModal'
 import { AuthRequired, Toast } from './components/commons'
 import Fallback from './components/Fallback'
 import Item from './components/Item'
@@ -36,22 +35,13 @@ import { Route as AppRoute, RelativeRoute } from './utils/constants/enums'
 const AppRoutes = () => {
   const location: Location<AppLocation> = useLocation()
   const previousLocation = location.state?.previousLocation
-  const {
-    DASHBOARD,
-    ITEMS,
-    PROFILE,
-    CATEGORIES,
-    CAMERA,
-    RECOVER,
-    SETUP,
-    UNLOCK,
-  } = AppRoute
+  const { DASHBOARD, ITEMS, PROFILE, CATEGORIES, RECOVER, SETUP, UNLOCK } =
+    AppRoute
 
   return (
     <>
       <Routes location={previousLocation || location}>
         <Route path={DASHBOARD} element={<Main />} />
-        <Route path={CAMERA} element={<Camera />} />
         <Route path={SETUP} element={<Setup />} />
         <Route path={UNLOCK} element={<Unlock />} />
         <Route path={RECOVER} element={<Recover />} />

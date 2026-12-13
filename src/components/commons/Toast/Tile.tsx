@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { motion } from 'motion/react'
 import { FaInfoCircle } from 'react-icons/fa'
 import { FaCircleCheck } from 'react-icons/fa6'
 import { PiWarningCircleFill } from 'react-icons/pi'
