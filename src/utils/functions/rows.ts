@@ -63,11 +63,10 @@ const unsealField = (
 const openField = async (
   scope: Scope,
   table: Table,
-  row: { id: number; enc_version: number },
+  row: { id: number },
   field: Field,
   stored: string
 ): Promise<string | null> => {
-  if (row.enc_version === 1) return stored
   try {
     return await unsealField(scope, table, row.id, field, stored)
   } catch (err) {

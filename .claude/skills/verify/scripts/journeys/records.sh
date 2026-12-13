@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# PR 12 live check. User A creates a category, an item and a record in the UI, then edits
-# each. Every request body must hold ciphertext with enc_version 2, the DB rows must hold
+# PR 12 live check. User A creates a category, items and a record in the UI, then edits each.
+# Every request body must hold ciphertext with enc_version 2, the DB rows must hold
 # ciphertext with enc_version 2, a reload plus unlock must show the plaintext, and search,
-# sort and the category filter must run without a request. A version 1 category, item and
-# record inserted with psql stay version 1 (nothing upgrades them), must display as stored, and
-# become version 2 when edited. A create whose second step fails must show "Couldn't decrypt" and be fixable by saving it again.
-# Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. A's version 1
-# category exists before setup, so no Default is created for A here (default-category.sh covers that).
+# sort and the category filter must run without a request. A create whose second step fails must
+# show "Couldn't decrypt" and be fixable by saving it again.
+# Needs a fresh API database (down.sh, up.sh), because the DB checks count A's rows. Setup gives
+# A a Default category, so the counts below include it.
 source "$(dirname "$0")/../lib.sh"
 S="$(dirname "$0")/.."
 EV="$(evidence_dir)"; OUT="$EV/records.txt"; HAR="$EV/records.har"; : > "$OUT"
@@ -59,39 +58,21 @@ sealed() { # sealed <table> <col> <needle-sql-literal>: no row holds the plainte
 }
 
 E="$(date +%s)"
-V1CAT="fe-v1-cat-$E-verify"; V1ITEM="fe-a-v1-item-$E-verify"; V1REC="fe-v1-rec-$E-verify"
-V1CAT2="fe-v1-cat-edited-$E-verify"; V1ITEM2="fe-v1-item-edited-$E-verify"; V1REC2="fe-v1-rec-edited-$E-verify"
 CAT="fe-cat-$E-verify"; ITEM="fe-b-item-$E-verify"; REC="hunter2-$E-verify"
 CAT2="fe-cat-edited-$E-verify"; ITEM2="fe-b-item-edited-$E-verify"; REC2="hunter3-$E-verify"
-ITEMF="fe-partial-$E-verify"; ITEMF2="fe-partial-fixed-$E-verify"
-NEEDLES=("$CAT" "$ITEM" "$REC" "$CAT2" "$ITEM2" "$REC2" "$ITEMF" "$ITEMF2" "$V1CAT2" "$V1ITEM2" "$V1REC2")
+ITEMA="fe-a-item-$E-verify"; ITEMF="fe-partial-$E-verify"; ITEMF2="fe-partial-fixed-$E-verify"
+NEEDLES=("$CAT" "$ITEM" "$REC" "$CAT2" "$ITEM2" "$REC2" "$ITEMF" "$ITEMF2" "$ITEMA")
 
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"
 [[ "$(db "select count(*) from items where clerk_user_id='$UA'")$(db "select count(*) from categories where clerk_user_id='$UA'")" == 00 ]] || die "A already has items or categories; run down.sh and up.sh for a fresh database"
 
-log "== A signs in, a version 1 category, item and record are inserted with psql (the API refuses version 1 writes), then A finishes key setup"
+log "== A signs in and finishes key setup"
 "$S/signout.sh" | tee -a "$OUT"
 "$S/signin.sh" a --no-setup | tee -a "$OUT" || die "sign-in as A"
-sql_seed() { db "insert into $1 ($2) values ($3) returning id" | sed -n 1p; }
-V1CATID="$(sql_seed categories 'name, color, clerk_user_id, enc_version' "'$V1CAT', '#BF5268', '$UA', 1")"; log "[sql] v1 category id: $V1CATID"
-V1ITEMID="$(sql_seed items 'name, clerk_user_id, category_id, enc_version' "'$V1ITEM', '$UA', $V1CATID, 1")"; log "[sql] v1 item id: $V1ITEMID"
-V1RECID="$(sql_seed records 'name, value, item_id, enc_version' "'Username', '$V1REC', $V1ITEMID, 1")"; log "[sql] v1 record id: $V1RECID"
-[[ "$V1CATID" =~ ^[0-9]+$ && "$V1ITEMID" =~ ^[0-9]+$ && "$V1RECID" =~ ^[0-9]+$ ]] || die "version 1 seed failed"
 "$S/setup.sh" a | tee -a "$OUT" || die "key setup for A"
 wait_js "$JS_DASHBOARD_READY" 30 || die "dashboard did not load"
 ab network har start --content text >/dev/null
 reload_unlock
-
-log "== rows seeded as version 1 stay version 1 after setup, and display as stored"
-check "DB: the seeded category, item and record are still version 1 and still hold their stored names" '[[ "$(db "select enc_version from categories where id=$V1CATID")$(db "select enc_version from items where id=$V1ITEMID")$(db "select enc_version from records where id=$V1RECID")" == 111 ]] && [[ "$(db "select name from items where id=$V1ITEMID")" == "$V1ITEM" ]]'
-check "dashboard shows the version 1 item" 'body_text | grep -qF "$V1ITEM"'
-shot a-01-v1-item >/dev/null
-go_categories; settle
-check "categories page shows the version 1 category" 'body_text | grep -qF "$V1CAT"'
-go_dashboard
-ab find text "$V1ITEM" click >/dev/null; waitfor_text "$V1REC"
-check "the item page shows the version 1 record value" 'body_text | grep -qF "$V1REC"'
-shot a-02-v1-record >/dev/null
 
 log "== A creates a category through Profile > Categories"
 go_dashboard; go_categories; settle
@@ -99,7 +80,7 @@ ab click 'div.absolute button' >/dev/null; modal_open "Add Category"
 ab fill 'input' "$CAT" >/dev/null; shot a-03-add-category >/dev/null
 save; waitfor_text "$CAT"; settle
 check "the new category is listed" 'body_text | grep -qF "$CAT"'
-check "DB: category stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from categories where clerk_user_id='"'$UA'"' and id <> $V1CATID and deleted_at is null")" == 2 ]] && sealed categories name "'"'$CAT'"'"'
+check "DB: category stored as ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where clerk_user_id='"'$UA'"' and deleted_at is null and enc_version=2")" == 2 ]] && sealed categories name "'"'$CAT'"'"'
 
 log "== A creates an item in that category"
 go_dashboard
@@ -110,14 +91,22 @@ wait_js "[...document.querySelectorAll('button')].some(b => b.innerText.trim() =
 shot a-04-add-item >/dev/null
 save; waitfor_text "$ITEM"; settle
 check "dashboard lists the item" '[[ "$(tile_names)" == *"$ITEM"* ]]'
-check "DB: item stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from items where id <> $V1ITEMID and deleted_at is null and clerk_user_id='"'$UA'"'")" == 2 ]] && sealed items name "'"'$ITEM'"'"'
+check "DB: item stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from items where deleted_at is null and clerk_user_id='"'$UA'"'")" == 2 ]] && sealed items name "'"'$ITEM'"'"'
+
+log "== A creates a second item in the Default category, so sort and filter have two to order"
+ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
+ab fill 'form input' "$ITEMA" >/dev/null
+pick_category "Default"
+save; waitfor_text "$ITEMA"; settle
+check "dashboard lists both items" '[[ "$(tile_names)" == *"$ITEM"* && "$(tile_names)" == *"$ITEMA"* ]]'
+check "DB: both items are ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and deleted_at is null and clerk_user_id='"'$UA'"'")" == 2 ]] && sealed items name "'"'$ITEMA'"'"'
 
 log "== sort and filter run in the browser, with no request"
 ab network requests --clear >/dev/null
-check "Name (asc): version 1 item, then the new one" '[[ "$(tile_names)" == "$V1ITEM|$ITEM" ]]'
+check "Name (asc) orders the two items" '[[ "$(tile_names)" == "$ITEMA|$ITEM" ]]'
 chip Sort "Name (desc)" x x
 wait_js "[...document.querySelectorAll('div.grid[class*=\"h-[80px]\"] p.font-semibold')].map(p => p.innerText)[0] === $(jq -Rn --arg t "$ITEM" '$t')" 10 || { log "  FAIL: Name (desc) did not reorder"; fail=1; }
-check "Name (desc) puts the new item first" '[[ "$(tile_names)" == "$ITEM|$V1ITEM" ]]'
+check "Name (desc) reverses them" '[[ "$(tile_names)" == "$ITEM|$ITEMA" ]]'
 chip Sort "Name (asc)" x x
 chip All "$CAT" x
 wait_js "document.querySelectorAll('div.grid[class*=\"h-[80px]\"]').length === 1" 10 || { log "  FAIL: category filter did not narrow"; fail=1; }
@@ -139,7 +128,7 @@ ab click 'div.absolute button' >/dev/null; modal_open "Add Record"
 ab fill 'form input' "$REC" >/dev/null; shot a-06-add-record >/dev/null
 save; waitfor_text "Password"; settle
 check "the record is listed (value hidden for a password)" 'body_text | grep -qF "Password"'
-check "DB: record stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from records where item_id=(select id from items where id <> $V1ITEMID and clerk_user_id='"'$UA'"' and deleted_at is null)")" == 2 ]] && sealed records value "'"'$REC'"'" && sealed records name "'"'Password'"'"'
+check "DB: record stored as ciphertext, enc_version 2" '[[ "$(db "select enc_version from records where item_id in (select id from items where clerk_user_id='"'$UA'"' and deleted_at is null)")" == 2 ]] && sealed records value "'"'$REC'"'" && sealed records name "'"'Password'"'"'
 
 log "== reload and unlock: plaintext comes back from the API's ciphertext"
 reload_unlock
@@ -157,17 +146,17 @@ shot a-08-edit-record >/dev/null
 save; waitfor_text "Username"; settle
 check "the record shows its new type" 'body_text | grep -qF "Username" && ! body_text | grep -qF "Password"'
 check "the edited value is on screen" 'body_text | grep -qF "$REC2"'
-check "DB: edited record is ciphertext, enc_version 2" '[[ "$(db "select count(*) from records where enc_version=2 and item_id=(select id from items where id <> $V1ITEMID and clerk_user_id='"'$UA'"' and deleted_at is null)")" == 1 ]] && sealed records value "'"'$REC2'"'"'
+check "DB: edited record is ciphertext, enc_version 2" '[[ "$(db "select count(*) from records where enc_version=2 and item_id in (select id from items where clerk_user_id='"'$UA'"' and deleted_at is null)")" == 1 ]] && sealed records value "'"'$REC2'"'"'
 go_dashboard
 click_edit_for "$ITEM"; modal_open "Update Item"
 ab fill 'form input' "$ITEM2" >/dev/null; shot a-09-edit-item >/dev/null
 save; waitfor_text "$ITEM2"; settle
-check "DB: edited item is ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]] && sealed items name "'"'$ITEM2'"'"'
+check "DB: edited item is ciphertext, enc_version 2" '[[ "$(db "select count(*) from items where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed items name "'"'$ITEM2'"'"'
 go_categories; settle
 click_edit_for "$CAT"; modal_open "Update Category"
 ab fill 'input' "$CAT2" >/dev/null; shot a-10-edit-category >/dev/null
 save; waitfor_text "$CAT2"; settle
-check "DB: edited category is ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 1 ]] && sealed categories name "'"'$CAT2'"'"'
+check "DB: edited category is ciphertext, enc_version 2" '[[ "$(db "select count(*) from categories where enc_version=2 and clerk_user_id='"'$UA'"' and deleted_at is null")" == 2 ]] && sealed categories name "'"'$CAT2'"'"'
 reload_unlock
 check "after reload and unlock the item shows its edited name" 'body_text | grep -qF "$ITEM2"'
 go_categories; settle
@@ -176,25 +165,8 @@ go_dashboard; ab find text "$ITEM2" click >/dev/null; settle
 check "after reload and unlock the record shows its edited value" 'body_text | grep -qF "$REC2"'
 ab network requests --clear >/dev/null
 
-log "== the rows seeded as version 1 can be edited, and are version 2 after"
-go_dashboard
-click_edit_for "$V1ITEM"; modal_open "Update Item"
-check "the Update Item modal is filled with the version 1 name" '[[ "$(js "document.querySelector(\"form input\").value")" == "$V1ITEM" ]]'
-ab fill 'form input' "$V1ITEM2" >/dev/null; save; waitfor_text "$V1ITEM2"; settle
-ab find text "$V1ITEM2" click >/dev/null; settle
-ab eval "document.querySelector('p.font-semibold')?.closest('div.rounded-md')?.setAttribute('data-vt','rec')" >/dev/null
-ab click '[data-vt=rec]' >/dev/null; modal_open "Update Record"
-check "the Update Record modal is filled with the version 1 value" '[[ "$(js "document.querySelector(\"form input\").value")" == "$V1REC" ]]'
-ab fill 'form input' "$V1REC2" >/dev/null; save; waitfor_text "$V1REC2"; settle
-go_dashboard; go_categories; settle
-click_edit_for "$V1CAT"; modal_open "Update Category"
-ab fill 'input' "$V1CAT2" >/dev/null; save; waitfor_text "$V1CAT2"; settle
-check "DB after: the three rows are version 2 and hold no plaintext" '[[ "$(db "select enc_version from categories where id=$V1CATID")$(db "select enc_version from items where id=$V1ITEMID")$(db "select enc_version from records where id=$V1RECID")" == 222 ]] && sealed categories name "'"'$V1CAT2'"'" && sealed items name "'"'$V1ITEM2'"'" && sealed records value "'"'$V1REC2'"'"'
-reload_unlock
-check "after reload and unlock the edited version 1 item shows" 'body_text | grep -qF "$V1ITEM2"'
-shot a-11-v1-now-v2 >/dev/null
-
 log "== a create whose second step fails shows Couldn't decrypt and can be saved again"
+go_dashboard
 ab network route '**/protected/items/*' --abort >/dev/null
 ab click 'button.rounded-full' >/dev/null; modal_open "Add Item"
 ab fill 'form input' "$ITEMF" >/dev/null
@@ -230,7 +202,7 @@ for n in "${NEEDLES[@]}"; do grep -qF -- "$n" <<<"$store" && { log "  FAIL: stor
 log "  storage checked: $(jq -c '{local: (.l | keys), session: (.s | keys), idb: .i}' <<<"$store")"
 check "the page URL carries no plaintext" '[[ "$(ab get url)" != *verify* ]]'
 srv="$(vault api.sh a good GET /items?order_by=name_asc)"
-check "the API's own listing of A's items holds no plaintext for version 2 rows" '! grep -qF -e "$ITEM2" -e "$ITEMF2" -e "$V1ITEM2" <<<"$srv"'
+check "the API's own listing of A's items holds no plaintext for version 2 rows" '! grep -qF -e "$ITEM2" -e "$ITEMF2" -e "$ITEMA" <<<"$srv"'
 
 [[ $fail == 0 ]] && log "== result: PASS" || log "== result: FAIL"
 exit $fail

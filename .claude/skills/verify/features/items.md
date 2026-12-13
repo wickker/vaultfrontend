@@ -33,13 +33,13 @@ Preconditions:
 
 - Every create and edit sends `enc_version: 2` and a `name` sealed with the in-memory vault key (`src/utils/functions/rows.ts`). The DB column holds ciphertext, never the typed name.
 - A create is two requests. `POST /protected/items` carries the name sealed for row `pending`, then `PUT /protected/items/<id>` carries it sealed for the real id. The UI reports success only after the PUT. If the PUT fails, an error toast says "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again." and the tile reads "Couldn't decrypt". Opening that tile shows an empty name, and saving it again fixes it.
-- Reads decrypt version 2 rows in the browser. Version 1 rows show as stored and become version 2 on their next edit. Nothing upgrades them in bulk. Production holds none, and the API answers 409 to a version 1 write.
+- Reads decrypt version 2 rows in the browser. A version 1 row, whose name is plaintext, fails to unseal and shows as "Couldn't decrypt" like any other row that won't open. Production holds none, and the API answers 409 to a version 1 write. `src/utils/functions/rows.test.ts` covers the unreadable case.
 - Search, sort and the category filter run on the decrypted list in the browser. They send no request, so a check for them is "no `/protected/items` line after the action".
 - `journeys/records.sh` drives all of this, including the failed second step (`ab network route '**/protected/items/*' --abort`).
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, search, sort, filter, version 1 display, the failed second step. Delete is still mapped from source and unproven.
+- Driven by `journeys/records.sh`: add, edit, search, sort, filter, the failed second step. Delete is still mapped from source and unproven.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
 - A new item takes the category the dashboard filter is on. With the filter on `All` it takes the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
