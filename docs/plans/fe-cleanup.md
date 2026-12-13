@@ -51,6 +51,7 @@ Review-gated: PR 9 changes how the app behaves from the keyboard. On 2026-12-13 
 ## Owner tasks outside the PRs
 
 - [ ] After PR 1 merges, turn on branch protection for `main` and `release/fe-cleanup` in `wickker/vaultfrontend`, with the CI job and `docs-check` as required checks. Claude can do this with `gh api` on your yes.
+- [ ] Review PR 9's keyboard behaviour in the R-FE PR.
 - [ ] Say go for R-FE, because it deploys.
 
 ## PR 1: CI on every PR
@@ -189,7 +190,7 @@ Merged as [wickker/vaultfrontend#50](https://github.com/wickker/vaultfrontend/pu
 - [x] Result: no pixel changes, so no new hifis frame. A screen reader names every control. Escape closes a modal.
 - [x] Unit: CI passes, with `jsx-a11y` on.
 - [x] Live: an `ab snapshot -i` of the dashboard, an item page, each modal and the categories page lists no unnamed button or input. Screenshots at 390x844 match the base branch.
-- [x] Review: the owner reviews it in the R-FE PR, before the release merge.
+- [ ] Review: the owner reviews it in the R-FE PR, before the release merge.
 - [x] Perf: none.
 
 ## PR 10: role locators, real waits, reset between journeys
@@ -203,7 +204,7 @@ Merged as [wickker/vaultfrontend#51](https://github.com/wickker/vaultfrontend/pu
   - The browser runs with reduced motion. About 40 fixed sleeps become `wait --fn`, `wait --text` or a wait for `role=dialog`.
   - `reset.sh` deletes both test users' rows with `psql`, replacing `down.sh` and `up.sh` between journeys.
   - `up.sh` passes `VITE_AUTO_LOCK_SECONDS` to Vite as process env, so `keys-autolock.sh` no longer edits the tracked `.env.local`.
-  - `keys-verifier.sh` aborts `**/protected/keys` with `ab network route` instead of killing the API on port 9000, which other sessions share.
+  - `keys-verifier.sh` fails `**/protected/keys` without killing the API on port 9000, which other sessions share. The plan named `ab network route`; the work used a CDP interceptor (see above).
 - [x] Result: the journeys give the same results in less time, and no journey reads a Tailwind class.
 - [x] Unit: none, shell only.
 - [x] Live: every journey in the documented order, on the release branch head and then on the PR branch. Pass: every journey exits 0 on both.
@@ -246,3 +247,6 @@ Opened as [wickker/vaultfrontend#53](https://github.com/wickker/vaultfrontend/pu
 - PR 4's stale-token failure is inferred from the code and Clerk's 60 s token life. PR 4's live check is the first time anyone reproduces it. Proven by PR 4: a 401 on the base after a 70 s wait.
 - The Enter-key bug in PR 7 is inferred from HTML's implicit-submission rule, not observed. Proven by PR 7: its verifier reproduced it on the base.
 - The journey timings in PR 10 come from evidence-folder times, not from `time`. Proven by PR 10: timed full runs gave 592.8 s on the base and 280.5 s on the branch.
+- Still unproven: a swipe on a real touch device. The verifiers used mouse drags and touch-type pointer events, because touch events hang in headless Chrome.
+- Still unproven: that no production record name or category colour falls outside the enums. PR 5's verifier inferred it from the app code and git history, and nobody queried the production database. An off-palette colour would show as yellow.
+- Known and left alone: grey text fails colour contrast, and the focus ring (`slate-300`) is 1.49:1 on white tiles against WCAG's 3:1. Both are on main already, and fixing them changes pixels, so they need a hifis decision.
