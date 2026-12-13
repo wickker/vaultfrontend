@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
 import { useNavigate, useParams } from 'react-router'
 import RecordTile from './RecordTile'
 import { RecordModalState } from '@/@types/commons'
+import { Record } from '@/@types/records'
 import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import Fallback from '@/components/Fallback'
@@ -16,6 +17,9 @@ import { RecordType, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
 import { parseItemId } from '@/utils/functions/items'
 
+const isSecret = (r: Record) =>
+  !r.unreadable && (r.name === RecordType.PASSWORD || r.name === RecordType.PIN)
+
 const Item = () => {
   const itemId = parseItemId(useParams().id)
   if (itemId === undefined) return <Fallback />
@@ -23,7 +27,7 @@ const Item = () => {
 }
 
 const ItemPage = ({ itemId }: { itemId: number }) => {
-  const [recordIdsToHide, setRecordIdsToHide] = useState(new Set<number>([]))
+  const [revealedIds, setRevealedIds] = useState(new Set<number>())
   const { toast } = useToastContext()
   const navigate = useNavigate()
   const openModal = useOpenModal<RecordModalState>()
@@ -32,21 +36,12 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
 
   const handleGoBack = () => navigate(Route.DASHBOARD)
 
-  const toggleValueDisplay = (id: number) => {
-    if (recordIdsToHide.has(id)) {
-      setRecordIdsToHide((prev) => {
-        const copy = new Set(prev)
-        copy.delete(id)
-        return copy
-      })
-      return
-    }
-    setRecordIdsToHide((prev) => {
-      const copy = new Set(prev)
-      copy.add(id)
-      return copy
+  const toggleValueDisplay = (id: number) =>
+    setRevealedIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
     })
-  }
 
   const handleAddRecord = () => openModal({ kind: 'create' })
 
@@ -65,7 +60,7 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
         {getRecords.data.records.map((record) => (
           <RecordTile
             record={record}
-            showValue={!recordIdsToHide.has(record.id)}
+            showValue={!isSecret(record) || revealedIds.has(record.id)}
             onToggleValueDisplay={toggleValueDisplay}
             onCopy={(text) => copyToClipboard(text, toast)}
             key={record.id}
@@ -74,20 +69,6 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
       </div>
     )
   }
-
-  useEffect(() => {
-    if (hasRecords) {
-      const idsToHide = getRecords.data.records
-        .filter(
-          (r) =>
-            !r.unreadable &&
-            (r.name === RecordType.PASSWORD || r.name === RecordType.PIN)
-        )
-        .map((r) => r.id)
-      setRecordIdsToHide(new Set(idsToHide))
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getRecords.data?.records])
 
   return (
     <Page
