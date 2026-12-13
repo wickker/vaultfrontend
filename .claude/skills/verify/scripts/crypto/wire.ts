@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs'
+import { KeyBundleSchema } from '../../../../../src/@types/keys'
 import {
   createKeyBundle,
   decryptField,
@@ -28,7 +29,9 @@ if (process.argv[2] === 'gen') {
     await encryptField(vaultKey, 'wire-check-plaintext', ctx)
   )
 } else {
-  const got = JSON.parse(readFileSync(`${dir}/get.json`, 'utf8'))
+  const got = KeyBundleSchema.omit({ has_verifier: true }).parse(
+    JSON.parse(readFileSync(`${dir}/get.json`, 'utf8'))
+  )
   const ct = readFileSync(`${dir}/ct.txt`, 'utf8')
   const { vaultKey: a } = await unwrapWithPassword(got, 'wire-check-password')
   const { vaultKey: b } = await unwrapWithRecoveryKey(

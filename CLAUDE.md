@@ -44,6 +44,7 @@ Run `yarn build` before you call a change done.
 ## Conventions
 
 - Use the `@/` alias for imports from `src/`.
+- ESLint runs type-checked (`recommendedTypeChecked`, through `parserOptions.projectService`), and `noUncheckedIndexedAccess` is on. Narrow types instead of casting: `consistent-type-assertions` bans `as` and `<T>x` except `as const`, and an unused `eslint-disable` fails lint. For an effect that calls the latest callback, use `useLatest` from `src/hooks/useLatest.ts`. Mark a promise you do not await with `void`.
 - Imports are ordered and alphabetized by ESLint `import/order`. Run `yarn lint` instead of sorting by hand.
 - Prettier: no semicolons, single quotes, JSX single quotes.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.

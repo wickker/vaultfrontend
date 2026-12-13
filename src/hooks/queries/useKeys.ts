@@ -35,7 +35,7 @@ export const useCreateKeys = () => {
     },
     onError: (err) => {
       if (axios.isAxiosError(err) && err.response?.status === 409)
-        queryClient.invalidateQueries({ queryKey })
+        void queryClient.invalidateQueries({ queryKey })
     },
   })
 }

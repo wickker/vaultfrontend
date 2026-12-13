@@ -41,7 +41,7 @@ const NewPasswordStep = ({ onSubmit, onBack }: NewPasswordStepProps) => {
         Your recovery key stays the same. Your items aren&apos;t touched.
       </p>
 
-      <form onSubmit={handleSubmit} className='flex flex-col'>
+      <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
         <FormItem
           label='New master password'
           htmlFor='recover-new-password'

@@ -37,7 +37,7 @@ const PasswordStep = ({ onContinue }: PasswordStepProps) => {
         and Vault never sees it.
       </p>
 
-      <form onSubmit={handleSubmit} className='flex flex-col'>
+      <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
         <FormItem
           label='Master password'
           htmlFor='master-password'

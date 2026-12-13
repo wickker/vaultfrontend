@@ -51,7 +51,8 @@ const Setup = () => {
       />
     )
   }
-  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
+  if (keys.isError)
+    return <KeysLoadFailed onRetry={() => void keys.refetch()} />
   if (!keys.isSuccess) {
     return (
       <div className='bg-app-background flex h-[100dvh] w-full items-center justify-center'>

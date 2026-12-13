@@ -34,7 +34,7 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
   const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
 
-  const handleGoBack = () => navigate(Route.DASHBOARD)
+  const handleGoBack = () => void navigate(Route.DASHBOARD)
 
   const toggleValueDisplay = (id: number) =>
     setRevealedIds((prev) => {
@@ -62,7 +62,7 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
             record={record}
             showValue={!isSecret(record) || revealedIds.has(record.id)}
             onToggleValueDisplay={toggleValueDisplay}
-            onCopy={(text) => copyToClipboard(text, toast)}
+            onCopy={(text) => void copyToClipboard(text, toast)}
             key={record.id}
           />
         ))}

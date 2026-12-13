@@ -14,7 +14,7 @@ const Options = <T,>({ options, value, onSelect }: OptionsProps<T>) =>
     const isSelected = o.value === value
 
     return (
-      <Fragment key={`${o.value}`}>
+      <Fragment key={String(o.value)}>
         <button
           className='grid w-full grid-cols-[1fr_auto] items-center gap-x-2 py-3'
           onClick={() => onSelect(o.value)}

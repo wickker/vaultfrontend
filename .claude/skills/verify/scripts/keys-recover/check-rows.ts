@@ -6,6 +6,8 @@
 // With UNWRAP_PASSWORD set the vault key comes from the password copy instead of the recovery copy.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { z } from 'zod'
+import { KeyBundleSchema } from '../../../../../src/@types/keys'
 import {
   decryptField,
   parseRecoveryKey,
@@ -13,17 +15,31 @@ import {
   unwrapWithRecoveryKey,
 } from '../../../../../src/crypto'
 
-type Manifest = {
-  categories: Array<{ name: string; color: string }>
-  items: Array<{
-    name: string
-    category: string
-    records: Array<{ name: string; value: string }>
-  }>
-}
+const ManifestSchema = z.object({
+  categories: z.array(z.object({ name: z.string(), color: z.string() })),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      category: z.string(),
+      records: z.array(z.object({ name: z.string(), value: z.string() })),
+    })
+  ),
+})
+const RowSchema = z.object({ id: z.number(), enc_version: z.number() })
+const CategoryRowsSchema = z.array(
+  RowSchema.extend({ name: z.string(), color: z.string() })
+)
+const ItemRowsSchema = z.array(
+  RowSchema.extend({ name: z.string(), category_id: z.number() })
+)
+const RecordGroupSchema = z.object({
+  records: z.array(RowSchema.extend({ name: z.string(), value: z.string() })),
+})
 
 const [user, manifestPath] = process.argv.slice(2)
-const manifest: Manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+const manifest = ManifestSchema.parse(
+  JSON.parse(readFileSync(manifestPath, 'utf8'))
+)
 const repo = new URL('../../../../..', import.meta.url).pathname
 const tokenSh = `${repo}../vault/.claude/skills/verify/scripts/token.sh`
 const api = 'http://localhost:9000/protected'
@@ -36,12 +52,13 @@ const call = async (path: string) => {
     },
   })
   if (!res.ok) throw new Error(`GET ${path} ${res.status}`)
-  return res.json()
+  const body: unknown = await res.json()
+  return body
 }
 const userId = new RegExp(`${user}=(\\S+)`).exec(
   execFileSync(tokenSh, ['ensure-users']).toString()
 )![1]
-const bundle = await call('/keys')
+const bundle = KeyBundleSchema.parse(await call('/keys'))
 const { vaultKey: key } = process.env.UNWRAP_PASSWORD
   ? await unwrapWithPassword(bundle, process.env.UNWRAP_PASSWORD)
   : await unwrapWithRecoveryKey(
@@ -51,7 +68,7 @@ const { vaultKey: key } = process.env.UNWRAP_PASSWORD
       )
     )
 
-type Wire = { id: number; enc_version: number }
+type Wire = z.infer<typeof RowSchema>
 let bad = 0
 const fail = (msg: string) => {
   bad += 1
@@ -76,11 +93,8 @@ const open = async (
   })
 }
 
-const cats: Array<Wire & { name: string; color: string }> =
-  await call('/categories')
-const items: Array<Wire & { name: string; category_id: number }> = await call(
-  '/items?order_by=name_asc'
-)
+const cats = CategoryRowsSchema.parse(await call('/categories'))
+const items = ItemRowsSchema.parse(await call('/items?order_by=name_asc'))
 const catName = new Map<number, string>()
 const seenCats: Array<string> = []
 for (const c of cats) {
@@ -112,8 +126,7 @@ for (const it of items) {
   }
   if (catName.get(it.category_id) !== want.category)
     fail(`item ${it.id} moved category`)
-  const group: { records: Array<Wire & { name: string; value: string }> } =
-    await call(`/records?itemId=${it.id}`)
+  const group = RecordGroupSchema.parse(await call(`/records?itemId=${it.id}`))
   const seen: Array<string> = []
   for (const r of group.records) {
     nRecords += 1

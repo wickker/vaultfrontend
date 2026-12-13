@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -91,17 +91,23 @@ const RecordForm = ({
     handleCancel()
   })
 
-  const handleSave = handleSubmit((d) => {
-    if (target.kind === 'create') {
-      createRecord.mutate({ name: d.name, value: d.value, item_id: itemId })
-      return
-    }
-    updateRecord.mutate({ id: target.record.id, name: d.name, value: d.value })
-  })
+  const handleSave = (e?: BaseSyntheticEvent) => {
+    void handleSubmit((d) => {
+      if (target.kind === 'create') {
+        createRecord.mutate({ name: d.name, value: d.value, item_id: itemId })
+        return
+      }
+      updateRecord.mutate({
+        id: target.record.id,
+        name: d.name,
+        value: d.value,
+      })
+    })(e)
+  }
 
   function handleCancel() {
     reset(defaultValues)
-    navigate(-1)
+    void navigate(-1)
   }
 
   const handleAutofill = (v: string) => setValue('value', v)

@@ -10,13 +10,15 @@ import { CategoryColor } from '@/utils/constants/enums'
 
 // Real responses from the local API, captured by
 // .claude/skills/verify/scripts/capture-fixtures.sh.
-const fixture = (name: string): unknown =>
-  JSON.parse(
+const fixture = (name: string): unknown => {
+  const json: unknown = JSON.parse(
     readFileSync(
       new URL(`../@types/fixtures/${name}.json`, import.meta.url),
       'utf8'
     )
   )
+  return json
+}
 
 describe('wire schemas parse real API responses', () => {
   const cases: Array<[string, ZodType]> = [
@@ -35,7 +37,9 @@ describe('wire schemas parse real API responses', () => {
   ]
 
   it.each(cases)('%s', (name, schema) => {
-    expect(() => parse(schema, fixture(name))).not.toThrow()
+    expect(() => {
+      parse(schema, fixture(name))
+    }).not.toThrow()
   })
 
   it('keeps a category whose stored color is outside the palette, shown as the default color', () => {
@@ -60,7 +64,10 @@ describe('wire schemas parse real API responses', () => {
 
 describe('parse', () => {
   it('throws a ResponseError with a readable message when a response has the wrong shape', () => {
-    const wrong = { ...(fixture('item-created') as object), category_id: 'x' }
+    const wrong = {
+      ...WireItemSchema.parse(fixture('item-created')),
+      category_id: 'x',
+    }
     expect(() => parse(WireItemSchema, wrong)).toThrow(ResponseError)
     expect(() => parse(WireItemSchema, wrong)).toThrow(
       'The server sent a response Vault could not read. Reload the app.'

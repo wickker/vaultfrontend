@@ -50,7 +50,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
       })
       return password
     } catch (e) {
-      toast.error(`${e}`)
+      toast.error(String(e))
     }
   }
 
@@ -108,7 +108,7 @@ const GeneratePassword = ({ onAutofill }: GeneratePasswordProps) => {
           />
           <button
             className='hover:cursor-pointer'
-            onClick={() => copyToClipboard(passwordDisplay, toast)}
+            onClick={() => void copyToClipboard(passwordDisplay, toast)}
           >
             <BsCopy className='h-6 w-6 text-slate-500' />
           </button>

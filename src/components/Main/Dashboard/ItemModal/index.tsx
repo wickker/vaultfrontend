@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useEffect, useRef, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -90,21 +90,23 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
     value: c.id,
   }))
 
-  const handleSave = handleSubmit((d) => {
-    if (target.kind === 'create') {
-      createItem.mutate(d)
-      return
-    }
-    updateItem.mutate({
-      id: target.item.id,
-      name: d.name,
-      category_id: d.category_id,
-    })
-  })
+  const handleSave = (e?: BaseSyntheticEvent) => {
+    void handleSubmit((d) => {
+      if (target.kind === 'create') {
+        createItem.mutate(d)
+        return
+      }
+      updateItem.mutate({
+        id: target.item.id,
+        name: d.name,
+        category_id: d.category_id,
+      })
+    })(e)
+  }
 
   function handleCancel() {
     reset(defaultValues)
-    navigate(-1)
+    void navigate(-1)
   }
 
   useEffect(() => {
