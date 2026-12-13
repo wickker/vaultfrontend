@@ -14,7 +14,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 - `yarn build`: `tsc -b`, then `vite build`
 - `yarn vitest run`: unit tests, configured in `vitest.config.ts`, not `vite.config.ts`
 - `yarn lint`: `eslint --fix` and `prettier --write`
-- The husky pre-commit hook runs `yarn tsc` and lint-staged.
+- The husky pre-commit hook runs `yarn tsc -b && npx lint-staged`, so a type error stops the commit.
 
 Run `yarn build` before you call a change done.
 

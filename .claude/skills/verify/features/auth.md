@@ -23,7 +23,7 @@ Preconditions:
 - `doctor.sh` exits 0, and the browser is on `/` and signed out.
 
 - **Sign in.** Run `scripts/signin.sh a`. It prints `signed in as vault-verify-a+clerk_test@example.com`, then finishes key setup if A has no bundle (`keys-setup.md`; pass `--no-setup` to stop at `/setup`) or unlocks if A has one (`keys-unlock.md`), and `ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress'` returns that email. The dashboard header `Vault` shows.
-- **Sign out.** Run `scripts/signout.sh` (on `/setup` and `/unlock` it clicks that screen's Sign out). The path passes through `/profile` (the page shows A's email and `Logout`) and ends on `/` with `input[name=identifier]` present and `window.Clerk.user` null.
+- **Sign out.** Run `scripts/signout.sh` (on `/setup` and `/unlock` it clicks that screen's Sign out, and on `/items/<id>` and `/categories`, which have no footer, it presses Back first). The path passes through `/profile` (the page shows A's email and `Logout`) and ends on `/` with `input[name=identifier]` present and `window.Clerk.user` null.
 - **Guard.** While signed out, run `ab open http://localhost:5173/profile`. The URL ends at `/` with the sign-in form.
 - **Proof.** Screenshot after each step (`ab screenshot <evidence>/auth-<step>.png`).
 
@@ -34,5 +34,5 @@ Preconditions:
 - Clerk rate-limits sign-in attempts on dev instances. Signing in dozens of times in a minute can start failing with a Clerk error on the form.
 - The app keeps one `QueryClient` for its whole life (it used to build a new one on every render). Locking the vault or signing out removes every cached query except the key-bundle one and clears the mutation cache, so decrypted names and values are not kept in memory after a lock. `journeys/records.sh` reloads and unlocks to prove reads come from the API, not the cache.
 - `App` no longer registers the service worker. `src/main.tsx` does, once at module level, so a render never registers it again. See `pwa-update.md`.
-- `signout.sh` can't sign out from the failed-load screen on `/` or from `/recover` (no footer, and its Sign out shortcut is only for `/setup` and `/unlock`). Click `Sign out` with `find role button click --name 'Sign out' --exact`. `/recover` has no Sign out button, so press Back to `/unlock` first.
+- `signout.sh` can't sign out from the failed-load screen (on `/`, `/profile`, `/categories` or `/items/:id`) or from `/recover` (no footer, and its Sign out shortcut is only for `/setup` and `/unlock`). Click `Sign out` with `find role button click --name 'Sign out' --exact`. `/recover` has no Sign out button, so press Back to `/unlock` first.
 - `auth-google` is not covered. Don't report it as verified.

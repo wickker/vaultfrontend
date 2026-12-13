@@ -1,6 +1,6 @@
 # Vault frontend cleanup plan
 
-## Status: planned 2026-12-13
+## Status: phase 1 done 2026-12-13
 
 ## What changes
 
@@ -55,37 +55,45 @@ Review-gated: PR 9 changes how the app behaves from the keyboard. On 2026-12-13 
 
 ## PR 1: CI on every PR
 
-- [ ] Depends on: nothing.
-- [ ] Files: `.github/workflows/ci.yml` (new), `.husky/pre-commit`, `.claude/skills/verify/features/keys-unlock.md` (Prettier's one warning on `main`).
-- [ ] Change: one workflow on `pull_request` and on push to `main` runs `yarn install --frozen-lockfile`, `tsc -b`, `vite build`, `eslint .`, `prettier --check .` and `vitest run`. The hook becomes `yarn tsc -b && npx lint-staged`. Today it is `yarn tsc & npx lint-staged`, which ignores tsc's exit code, and plain `tsc` checks no files because `tsconfig.json` has `"files": []`.
-- [ ] Result: every PR shows a CI check next to `docs-check`. A commit with a type error is refused locally.
-- [ ] Unit: the workflow's commands pass locally on the branch.
-- [ ] Live: the PR's own CI run is green. Two throwaway commits, dropped before merge, prove it can fail: a type error fails the type check, and a flipped assertion in `src/utils/functions/items.test.ts` fails the tests. A local commit with a type error is refused by the hook.
-- [ ] Perf: none. Record the job's wall time in the PR body.
+Merged as [wickker/vaultfrontend#40](https://github.com/wickker/vaultfrontend/pull/40) on 2026-12-13. Verifier: PASS+NOTES at cb62a6a; the note was that `CLAUDE.md` still named the old hook, fixed in S1.
+
+- [x] Depends on: nothing.
+- [x] Files: `.github/workflows/ci.yml` (new), `.husky/pre-commit`, `.claude/skills/verify/features/keys-unlock.md` (Prettier's one warning on `main`).
+- [x] Change: one workflow on `pull_request` and on push to `main` runs `yarn install --frozen-lockfile`, `tsc -b`, `vite build`, `eslint .`, `prettier --check .` and `vitest run`. The hook becomes `yarn tsc -b && npx lint-staged`. Today it is `yarn tsc & npx lint-staged`, which ignores tsc's exit code, and plain `tsc` checks no files because `tsconfig.json` has `"files": []`.
+- [x] Result: every PR shows a CI check next to `docs-check`. A commit with a type error is refused locally.
+- [x] Unit: the workflow's commands pass locally on the branch.
+- [x] Live: the PR's own CI run is green. Two throwaway commits, dropped before merge, prove it can fail: a type error fails the type check, and a flipped assertion in `src/utils/functions/items.test.ts` fails the tests. A local commit with a type error is refused by the hook.
+- [x] Perf: none. Record the job's wall time in the PR body.
 
 ## PR 2: delete the Camera screen and unused packages
 
-- [ ] Depends on: nothing.
-- [ ] Files: `src/components/Camera/` (delete), `src/App.tsx` and `src/utils/constants/enums.ts` (drop the `CAMERA` route), `src/components/Profile/index.tsx` (drop the commented-out entry), `package.json` and `yarn.lock`, `src/components/commons/Toast/Tile.tsx`, `src/components/Categories/CatgeoryModal/` (rename to `CategoryModal/`), `src/@types/items.ts`.
-- [ ] Change: remove `react-camera-pro` and `styled-components`, which has no imports. `Tile.tsx` imports `motion/react` instead of the unlisted `framer-motion`. `clsx`, `tailwind-merge` and `react-icons` move from `devDependencies` to `dependencies`, because the app bundles them. Delete the unused `GetItemsRequestSchema` and `GetItemsRequest`.
-- [ ] Result: `/camera` shows the unknown-route screen. Every other screen is unchanged.
-- [ ] Unit: CI passes.
-- [ ] Live: the verify skill signs in as A and unlocks. Pass: the dashboard, an item's records, the categories page and the profile page render as before, and `/camera` shows `Page not found`.
-- [ ] Perf: none, removal only.
+Merged as [wickker/vaultfrontend#41](https://github.com/wickker/vaultfrontend/pull/41) on 2026-12-13. Verifier: PASS+NOTES at f98b3d9. `records.sh` passed 50 of 50 checks, and the toast fade-in works.
+
+- [x] Depends on: nothing.
+- [x] Files: `src/components/Camera/` (delete), `src/App.tsx` and `src/utils/constants/enums.ts` (drop the `CAMERA` route), `src/components/Profile/index.tsx` (drop the commented-out entry), `package.json` and `yarn.lock`, `src/components/commons/Toast/Tile.tsx`, `src/components/Categories/CatgeoryModal/` (rename to `CategoryModal/`), `src/@types/items.ts`.
+- [x] Change: remove `react-camera-pro` and `styled-components`, which has no imports. `Tile.tsx` imports `motion/react` instead of the unlisted `framer-motion`. `clsx`, `tailwind-merge` and `react-icons` move from `devDependencies` to `dependencies`, because the app bundles them. Delete the unused `GetItemsRequestSchema` and `GetItemsRequest`.
+- [x] Result: `/camera` shows the unknown-route screen. Every other screen is unchanged.
+- [x] Unit: CI passes.
+- [x] Live: the verify skill signs in as A and unlocks. Pass: the dashboard, an item's records, the categories page and the profile page render as before, and `/camera` shows `Page not found`.
+- [x] Perf: none, removal only.
 
 ## PR 3: remove the version 1 read path
 
-- [ ] Depends on: PR 2.
-- [ ] Files: `src/utils/functions/rows.ts` and `rows.test.ts`, `.claude/skills/verify/scripts/journeys/records.sh` (drop the version 1 seeding and checks), `.claude/skills/verify/features/records.md`, `features/items.md`, `CLAUDE.md` if it names version 1 reads.
-- [ ] Change: `openField` drops its `enc_version === 1` branch, which returns the stored text as plaintext. A version 1 row then fails to unseal and shows the "Couldn't decrypt" tile, like any other row that fails to open. The backend's 409 for version 1 writes stays.
-- [ ] Result: no change for any account. A read-only count on Neon `main` on 2026-12-08 found 3 categories, 60 items and 80 records, all version 2.
-- [ ] Unit: `rows.test.ts` drops its version 1 cases and checks that a version 1 row opens as unreadable.
-- [ ] Live: `journeys/records.sh` passes on a fresh database without the version 1 steps.
-- [ ] Perf: none.
+Merged as [wickker/vaultfrontend#42](https://github.com/wickker/vaultfrontend/pull/42) on 2026-12-13. Verifier: PASS+NOTES at 98e27a3. The verifier seeded version 1 rows with `psql`, and every one showed "Couldn't decrypt" with no console error.
+
+- [x] Depends on: PR 2.
+- [x] Files: `src/utils/functions/rows.ts` and `rows.test.ts`, `.claude/skills/verify/scripts/journeys/records.sh` (drop the version 1 seeding and checks), `.claude/skills/verify/features/records.md`, `features/items.md`, `CLAUDE.md` if it names version 1 reads.
+- [x] Change: `openField` drops its `enc_version === 1` branch, which returns the stored text as plaintext. A version 1 row then fails to unseal and shows the "Couldn't decrypt" tile, like any other row that fails to open. The backend's 409 for version 1 writes stays.
+- [x] Result: no change for any account. A read-only count on Neon `main` on 2026-12-08 found 3 categories, 60 items and 80 records, all version 2.
+- [x] Unit: `rows.test.ts` drops its version 1 cases and checks that a version 1 row opens as unreadable.
+- [x] Live: `journeys/records.sh` passes on a fresh database without the version 1 steps.
+- [x] Perf: none.
 
 ## PR S1: end-of-phase sync
 
-- [ ] Run `/maintain-verification-skill` and land its fixes as their own PR. Its known targets: rename `scripts/migration/` to match its one remaining user, `keys-recover.sh`. Delete `scripts/records/seed-v2.ts` and `scripts/perf/` if nothing uses them. Turn the "Known baseline" in `SKILL.md` from a changelog back into the current baseline, without the deleted `migration` and `keys-recover-v1` journeys.
+Opened as [wickker/vaultfrontend#43](https://github.com/wickker/vaultfrontend/pull/43) on 2026-12-13.
+
+- [x] Run `/maintain-verification-skill` and land its fixes as their own PR. Its known targets: rename `scripts/migration/` to match its one remaining user, `keys-recover.sh`. Delete `scripts/records/seed-v2.ts` and `scripts/perf/` if nothing uses them. Turn the "Known baseline" in `SKILL.md` from a changelog back into the current baseline, without the deleted `migration` and `keys-recover-v1` journeys.
 
 ## PR 4: token per request, flat query hooks
 

@@ -23,6 +23,7 @@ Preconditions:
 
 - **Open.** Run `ab find role button click --name Categories`. The path becomes `/categories` and `Default` is listed once.
 - **Add.** Two `button.rounded-full` (back, then `+`). Click the `+` ref from `ab snapshot -i -c`. `Add Category` opens. Fill Name with `fe-verify-cat-<epoch>`, pick a colour, and Save (`--exact`). Expect `POST /protected/categories 201`, and the row is listed.
+- **Delete.** Click the row's edit button, and in Update Category click the trash icon (`ab click 'button:has(> svg.text-app-danger)'`), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. An empty category gets `DELETE /protected/categories/<id> 204`, and both the dialog and the modal close. A category with a live item gets 409, the toast reads "category still has items associated with it", and the dialog stays open. Its `Cancel` has the same name as the modal's `Cancel` behind it, so click it inside `#modal-confirm-delete`.
 - **Used on dashboard.** Go home, open the `All` chip, and confirm the new category is an option.
 - **Other user.** Sign out, sign in as B, and open `/categories`. Only B's own `Default` (and B's other categories) are listed.
 - **Proof.** Screenshots plus `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,color,clerk_user_id from categories"`.
@@ -42,6 +43,6 @@ Preconditions:
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, read-back. Delete is mapped from source and unproven.
-- "Default" is an ordinary category row. It can be renamed or deleted like any other. A user who deletes every category gets a new "Default" on the next load.
+- Driven by `journeys/records.sh`: add, edit, read-back. No journey deletes. Delete and the 409 were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
+- "Default" is an ordinary category row. It can be renamed or deleted like any other. A user who deletes every category gets a new "Default" the next time the dashboard or any modal opens, or on a reload. Moving between `/categories` and `/profile` doesn't create it, because they share one layout route.
 - The colour picker swatches have no labels. Pick one by ref from the snapshot.

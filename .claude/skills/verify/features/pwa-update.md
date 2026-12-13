@@ -1,6 +1,6 @@
 # PWA update
 
-An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, as on main. The explicit `registerSW` call is new here: main relies on the plugin's injected register script. `src/utils/functions/pwaUpdate.ts` holds the check timing.
+An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`, as on main. `c0eff9f`, the journey's older client, relied on the plugin's injected register script instead of an explicit `registerSW` call. `src/utils/functions/pwaUpdate.ts` holds the check timing.
 
 ## Sub-features
 
@@ -26,7 +26,7 @@ Needs no API, no sign-in and no `up.sh`. It picks a free port, so `:5173` and an
 .claude/skills/verify/scripts/journeys/pwa-update.sh
 ```
 
-It builds main's `c0eff9f` (`git archive`, no checkout change) and then v1, v2 and v3 of this branch into one scratch dir with `VITE_BUILD_MARKER` and a 5 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file). It serves the dir with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is a check) and `pwa-NN-*.png` to the evidence folder. The marker is read from the entry script the page loaded.
+It builds `c0eff9f` (`git archive`, no checkout change, installed from its own `yarn.lock` because it still imports `react-camera-pro`, which this branch removed) and then v1, v2 and v3 of this branch into one scratch dir with `VITE_BUILD_MARKER` and a 5 s `VITE_UPDATE_CHECK_SECONDS` (process env at build time, never written to a file). It serves the dir with `vite preview` through `scripts/pwa/preview.config.mjs`, and writes `pwa-update.txt`, `pwa-requests.log` (one line per request, so `GET /sw.js` is a check) and `pwa-NN-*.png` to the evidence folder. The marker is read from the entry script the page loaded.
 
 - **(a) Rollout.** The `c0eff9f` client is open and controlled, v1 is built into the same dir, and one plain reload ends on v1.
 - **(b) Typed input.** With text in the email field, v2 is built and 16 s of ticks plus a hide and show send no `GET /sw.js`. The page, its sentinel and its text stay. With the field emptied, a hide and show finds v2 and reloads into it.

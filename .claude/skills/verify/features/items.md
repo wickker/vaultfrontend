@@ -25,9 +25,10 @@ Preconditions:
 
 - **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
 - **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload` and `scripts/unlock.sh a`.
-- **Delete.** In Update Item, click the trash icon, then click `Delete` (`find role button click --name Delete --exact`) in the `Are you sure?` dialog. Expect `DELETE /protected/items/<id>`, the tile is gone after reload and unlock, and the DB row has `deleted_at` set.
+- **Delete (trash).** In Update Item, click the trash icon (`ab click 'button:has(> svg.text-app-danger)'`, the only such button in any Update modal), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. Expect `DELETE /protected/items/<id> 204`, the tile gone at once and after reload and unlock, and `deleted_at` set on the item row.
+- **Delete (swipe).** Drag the tile left more than 140 px with `ab mouse move <center>`, `ab mouse down`, a few `ab mouse move` steps to about 220 px left, `ab mouse up`. `Are you sure?` opens about 500 ms later. Confirm as above, with the same request and result.
 - **Search.** Click the header search icon (first button in the header), type part of a name, and wait more than 1 second (the debounce is 1000 ms). Only matching tiles remain. A miss shows `No search results found for <phrase>`.
-- **Proof.** Screenshot before and after each step, plus a DB read: `docker exec vault-verify-pg psql -U vault -d vault -c "select id,name,category_id,deleted_at from items where name like 'fe-verify-%'"`.
+- **Proof.** Screenshot before and after each step, plus a DB read: `docker exec vault-verify-pg psql -U vault -d vault -c "select id,enc_version,category_id,deleted_at from items where clerk_user_id='<A>'"`. Names are ciphertext, so filter by owner, not by name.
 
 ## Encryption
 
@@ -35,12 +36,13 @@ Preconditions:
 - A create is two requests. `POST /protected/items` carries the name sealed for row `pending`, then `PUT /protected/items/<id>` carries it sealed for the real id. The UI reports success only after the PUT. If the PUT fails, an error toast says "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again." and the tile reads "Couldn't decrypt". Opening that tile shows an empty name, and saving it again fixes it.
 - Reads decrypt version 2 rows in the browser. A version 1 row, whose name is plaintext, fails to unseal and shows as "Couldn't decrypt" like any other row that won't open. Production holds none, and the API answers 409 to a version 1 write. `src/utils/functions/rows.test.ts` covers the unreadable case.
 - Search, sort and the category filter run on the decrypted list in the browser. They send no request, so a check for them is "no `/protected/items` line after the action".
-- `journeys/records.sh` drives all of this, including the failed second step (`ab network route '**/protected/items/*' --abort`).
+- `journeys/records.sh` drives all of this except the version 1 row, including the failed second step (`ab network route '**/protected/items/*' --abort`).
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, search, sort, filter, the failed second step. Delete is still mapped from source and unproven.
+- Driven by `journeys/records.sh`: add, edit, search, sort, filter, the failed second step. No journey deletes. Both delete paths were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
+- Every tile has a "Delete" label behind it (the swipe background), so `find text Delete` matches every tile. Use `find role button click --name Delete --exact`, which only matches the dialog's button.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
 - A new item takes the category the dashboard filter is on. With the filter on `All` it takes the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
-- The edit and search icons have no accessible names.
+- The edit, search and Update Item trash icons have no accessible names.

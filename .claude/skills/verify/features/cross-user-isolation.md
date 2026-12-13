@@ -18,10 +18,10 @@ Each user sees only their own items, records and categories. This must still hol
 
 Preconditions:
 
-- `doctor.sh` exits 0 and the browser is on `/`.
+- `doctor.sh` exits 0 and the browser is on `/`, on a fresh API database (`down.sh`, then `up.sh`).
 
 - **Run the journey.** Run `scripts/journeys/cross-user.sh`. Exit 0 and a last line of `== result: PASS` mean every check passed.
-- **What it does.** A signs in and finishes key setup (`signin.sh` runs `setup.sh`), A clicks `+` → types `fe-verify-<epoch>` → Save, with the modal's preselected "Default". Network shows `POST /protected/items 201`, and the tile appears. The DB row's `clerk_user_id` is A's id, and its category is A's own version 2 "Default". After a reload and an unlock A still sees the item. Logout, then B signs in in the same tab (and finishes its own setup) while the script samples the page text every 0.2s. The name must never appear, the settled dashboard must not show it, and `api.sh b good GET /items` must not list it while `api.sh a ...` does.
+- **What it does.** A signs in and finishes key setup (`signin.sh` runs `setup.sh`), A clicks `+` → types `fe-verify-<epoch>` → Save, with the modal's preselected "Default". Network shows `POST /protected/items 201` then `PUT /protected/items/<id> 200`, and the tile appears. The DB row's `clerk_user_id` is A's id, and its category is A's own version 2 "Default". After a reload and an unlock A still sees the item. Logout, then B signs in in the same tab (and finishes its own setup) while the script samples the page text every 0.2s. The name must never appear, the settled dashboard must not show it, and `api.sh a good GET '/items?order_by=name_asc'` must return exactly one row with no plaintext name while B's returns `[]`.
 - **Proof.** `<evidence>/cross-user.txt` and `a-01..03`, `b-01..02` screenshots. `b-02-dashboard.png` shows "No items yet!" when B has no items.
 
 ## Gotchas
@@ -30,4 +30,4 @@ Preconditions:
 - Items and categories use one query key each (`['items']`, `['categories']`). The browser filters, sorts and searches the full decrypted list, so the key no longer carries a search phrase. Records are keyed by item id. Locking or signing out clears these queries (`src/contexts/useVaultKeyContext/`), so B never sees A's decrypted rows in the cache. Because every browser row is ciphertext until the vault key opens it, an A row on B's screen would also need A's key.
 - Every user gets a real "Default" category when setup finishes (see [Categories](./categories.md)), so the journey saves to it without creating one. The key-bundle query is keyed by Clerk user id, so B never inherits A's "has keys" answer from the cache.
 - Frame sampling is best effort: a flash shorter than about 0.2s can slip between samples. The settled-dashboard and API checks are the hard assertions.
-- If the vault API is reused and B already has items, the "No items yet!" screenshot won't appear. The name-based checks still hold.
+- The DB and API checks count rows: A must have exactly one item and B none. On a reused API with older rows for A or B they fail, so run it on a fresh database.
