@@ -1,6 +1,6 @@
 # Vault frontend cleanup plan
 
-## Status: phase 2 done 2026-12-13
+## Status: phase 3 done 2026-12-14; release PR next
 
 ## What changes
 
@@ -51,6 +51,7 @@ Review-gated: PR 9 changes how the app behaves from the keyboard. On 2026-12-13 
 ## Owner tasks outside the PRs
 
 - [ ] After PR 1 merges, turn on branch protection for `main` and `release/fe-cleanup` in `wickker/vaultfrontend`, with the CI job and `docs-check` as required checks. Claude can do this with `gh api` on your yes.
+- [ ] Review PR 9's keyboard behaviour in the R-FE PR.
 - [ ] Say go for R-FE, because it deploys.
 
 ## PR 1: CI on every PR
@@ -166,15 +167,17 @@ Merged as [wickker/vaultfrontend#48](https://github.com/wickker/vaultfrontend/pu
 
 ## PR S2: end-of-phase sync
 
-Opened as [wickker/vaultfrontend#49](https://github.com/wickker/vaultfrontend/pull/49) on 2026-12-13.
+Merged as [wickker/vaultfrontend#49](https://github.com/wickker/vaultfrontend/pull/49) on 2026-12-13. Verifier: PASS+NOTES at 69966fb; two baseline sentences corrected in 73f989c.
 
 - [x] Run `/maintain-verification-skill` and land its fixes as their own PR.
 
 ## PR 9: accessible names and roles
 
-- [ ] Depends on: S2.
-- [ ] Files: `src/components/commons/` (new `IconButton`, plus `FormItem`, `Input`, `Modal`, `ModalConfirmDelete`, `Menu`, `Options`, `Select`, `FilterChip`, `Switch`, `Toast`, `SwipeX`, `Page`, `FooterNavigation`), the 23 icon-only buttons outside `commons/`, `src/main.tsx`, `eslint.config.js`, `package.json`.
-- [ ] Change:
+Merged as [wickker/vaultfrontend#50](https://github.com/wickker/vaultfrontend/pull/50) on 2026-12-14 at d747bf7. The first verifier failed at ec5fafc, because `SwipeX` clipped the item tile's focus ring. After the fix the re-verifier gave PASS+NOTES: all 106 Tab stops show a ring, 51 of 51 screenshots match the base, and unnamed controls went from 265 to 0. The owner reviews the keyboard behaviour at the release PR.
+
+- [x] Depends on: S2.
+- [x] Files: `src/components/commons/` (new `IconButton`, plus `FormItem`, `Input`, `Modal`, `ModalConfirmDelete`, `Menu`, `Options`, `Select`, `FilterChip`, `Switch`, `Toast`, `SwipeX`, `Page`, `FooterNavigation`), the 23 icon-only buttons outside `commons/`, `src/main.tsx`, `eslint.config.js`, `package.json`.
+- [x] Change:
   - `IconButton` takes a required `label`. A button in a repeated row names its row, such as `Edit ${item.name}`.
   - `FormItem` makes an id with `useId` and links its label, error, `aria-describedby` and `aria-invalid` to the input.
   - `Modal`, `ModalConfirmDelete` and `Menu` get `role="dialog"`, `aria-modal` and `aria-labelledby`, close on Escape, and move focus in and back out.
@@ -184,44 +187,50 @@ Opened as [wickker/vaultfrontend#49](https://github.com/wickker/vaultfrontend/pu
   - The "Delete" text behind each `SwipeX` row gets `aria-hidden`, so a text search for "Delete" finds one control.
   - `<MotionConfig reducedMotion="user">` wraps the app.
   - Add `eslint-plugin-jsx-a11y` at its recommended level.
-- [ ] Result: no pixel changes, so no new hifis frame. A screen reader names every control. Escape closes a modal.
-- [ ] Unit: CI passes, with `jsx-a11y` on.
-- [ ] Live: an `ab snapshot -i` of the dashboard, an item page, each modal and the categories page lists no unnamed button or input. Screenshots at 390x844 match the base branch.
+- [x] Result: no pixel changes, so no new hifis frame. A screen reader names every control. Escape closes a modal.
+- [x] Unit: CI passes, with `jsx-a11y` on.
+- [x] Live: an `ab snapshot -i` of the dashboard, an item page, each modal and the categories page lists no unnamed button or input. Screenshots at 390x844 match the base branch.
 - [ ] Review: the owner reviews it in the R-FE PR, before the release merge.
-- [ ] Perf: none.
+- [x] Perf: none.
 
 ## PR 10: role locators, real waits, reset between journeys
 
-- [ ] Depends on: PR 9.
-- [ ] Files: `.claude/skills/verify/scripts/lib.sh`, `journeys/*.sh`, `up.sh`, `reset.sh` (new), `SKILL.md`, `features/*.md`.
-- [ ] Change:
+Merged as [wickker/vaultfrontend#51](https://github.com/wickker/vaultfrontend/pull/51) on 2026-12-14 at 401f861. The verifier failed at 62bfeb3: the keys-verifier PUT step sent no PUT, and the swipe-label check couldn't fail. It failed again at 7bf214f, where a failed snapshot passed an absence check. It passed at 401f861. The full run took 280.5 s against 592.8 s on the base, 47.3%. It aborts requests with a CDP interceptor (`cdp/fail-requests.mjs`), not `ab network route`, which misses GETs and requests while the service worker controls the page.
+
+- [x] Depends on: PR 9.
+- [x] Files: `.claude/skills/verify/scripts/lib.sh`, `journeys/*.sh`, `up.sh`, `reset.sh` (new), `SKILL.md`, `features/*.md`.
+- [x] Change:
   - Every CSS locator based on a class or structure becomes `find role` with a name. That covers `lib.sh`'s `JS_DASHBOARD_READY`, `signout.sh`, and the `h-[52px]`, `h-[80px]`, `h-[92px]` and `div.absolute` selectors in `records.sh` and `default-category.sh`. Page-JS clicks and `setAttribute('data-vt')` tagging go.
   - The browser runs with reduced motion. About 40 fixed sleeps become `wait --fn`, `wait --text` or a wait for `role=dialog`.
   - `reset.sh` deletes both test users' rows with `psql`, replacing `down.sh` and `up.sh` between journeys.
   - `up.sh` passes `VITE_AUTO_LOCK_SECONDS` to Vite as process env, so `keys-autolock.sh` no longer edits the tracked `.env.local`.
-  - `keys-verifier.sh` aborts `**/protected/keys` with `ab network route` instead of killing the API on port 9000, which other sessions share.
-- [ ] Result: the journeys give the same results in less time, and no journey reads a Tailwind class.
-- [ ] Unit: none, shell only.
-- [ ] Live: every journey in the documented order, on the release branch head and then on the PR branch. Pass: every journey exits 0 on both.
-- [ ] Perf: metric is the wall time of the full journey run. Measure the release branch head first, 3 runs, and take the median. Fails if the branch's median is not at most half the baseline. The audit estimated about 12 minutes from evidence-folder times, which is unmeasured.
+  - `keys-verifier.sh` fails `**/protected/keys` without killing the API on port 9000, which other sessions share. The plan named `ab network route`; the work used a CDP interceptor (see above).
+- [x] Result: the journeys give the same results in less time, and no journey reads a Tailwind class.
+- [x] Unit: none, shell only.
+- [x] Live: every journey in the documented order, on the release branch head and then on the PR branch. Pass: every journey exits 0 on both.
+- [x] Perf: metric is the wall time of the full journey run. Measure the release branch head first, 3 runs, and take the median. Fails if the branch's median is not at most half the baseline. The audit estimated about 12 minutes from evidence-folder times, which is unmeasured.
 
 ## PR 11: shrink the journeys
 
-- [ ] Depends on: PR 10.
-- [ ] Files: `.claude/skills/verify/scripts/journeys/` (add `auth.sh` and `smoke.sh`, keep `pwa-update.sh`, delete the rest), `SKILL.md`, `features/*.md`, new `src/**/*.test.ts` for any rule only a deleted journey proves.
-- [ ] Change:
+Merged as [wickker/vaultfrontend#52](https://github.com/wickker/vaultfrontend/pull/52) on 2026-12-14 at e984e10. Verifier: PASS+NOTES. All 228 old checks are mapped in `coverage.md`, 4 dropped with reasons, and the run took 222.5 s against 283.5 s. It also dropped `pwa-update.sh` part (c), and deleted `crypto.sh`, whose wire check moved into `auth.sh`.
+
+- [x] Depends on: PR 10.
+- [x] Files: `.claude/skills/verify/scripts/journeys/` (add `auth.sh` and `smoke.sh`, keep `pwa-update.sh`, delete the rest), `SKILL.md`, `features/*.md`, new `src/**/*.test.ts` for any rule only a deleted journey proves.
+- [x] Change:
   - `auth.sh` covers sign-in, setup, unlock, autolock, recover, the key-load failure screen and sign-out, plus the storage and HAR secret checks.
   - `smoke.sh` creates, edits and deletes a category, an item and a record as A, reloads and unlocks, then signs in as B and sees none of it.
   - `pwa-update.sh` keeps part (b) and drops part (a), the one-time rollout from `c0eff9f`.
   - Each feature file points to the unit test that proves its rules, and to the journey that drives it end to end.
-- [ ] Result: the verify skill runs three journeys.
-- [ ] Unit: CI passes, including any moved rule.
-- [ ] Live: `up.sh`, then `auth.sh`, `smoke.sh` and `pwa-update.sh`. Pass: all three exit 0, and the HAR, console and storage hold none of the needles.
-- [ ] Perf: metric is the wall time from `up.sh` to the end of `pwa-update.sh`. Fails if it is slower than PR 10's median.
+- [x] Result: the verify skill runs three journeys.
+- [x] Unit: CI passes, including any moved rule.
+- [x] Live: `up.sh`, then `auth.sh`, `smoke.sh` and `pwa-update.sh`. Pass: all three exit 0, and the HAR, console and storage hold none of the needles.
+- [x] Perf: metric is the wall time from `up.sh` to the end of `pwa-update.sh`. Fails if it is slower than PR 10's median.
 
 ## PR S3: end-of-phase sync
 
-- [ ] Run `/maintain-verification-skill` and land its fixes as their own PR.
+Opened as [wickker/vaultfrontend#53](https://github.com/wickker/vaultfrontend/pull/53) on 2026-12-14.
+
+- [x] Run `/maintain-verification-skill` and land its fixes as their own PR.
 
 ## Decisions
 
@@ -235,6 +244,9 @@ Opened as [wickker/vaultfrontend#49](https://github.com/wickker/vaultfrontend/pu
 
 ## What stays unproven
 
-- PR 4's stale-token failure is inferred from the code and Clerk's 60 s token life. PR 4's live check is the first time anyone reproduces it.
-- The Enter-key bug in PR 7 is inferred from HTML's implicit-submission rule, not observed.
-- The journey timings in PR 10 come from evidence-folder times, not from `time`.
+- PR 4's stale-token failure is inferred from the code and Clerk's 60 s token life. PR 4's live check is the first time anyone reproduces it. Proven by PR 4: a 401 on the base after a 70 s wait.
+- The Enter-key bug in PR 7 is inferred from HTML's implicit-submission rule, not observed. Proven by PR 7: its verifier reproduced it on the base.
+- The journey timings in PR 10 come from evidence-folder times, not from `time`. Proven by PR 10: timed full runs gave 592.8 s on the base and 280.5 s on the branch.
+- Still unproven: a swipe on a real touch device. The verifiers used mouse drags and touch-type pointer events, because touch events hang in headless Chrome.
+- Still unproven: that no production record name or category colour falls outside the enums. PR 5's verifier inferred it from the app code and git history, and nobody queried the production database. An off-palette colour would show as yellow.
+- Known and left alone: grey text fails colour contrast, and the focus ring (`slate-300`) is 1.49:1 on white tiles against WCAG's 3:1. Both are on main already, and fixing them changes pixels, so they need a hifis decision.

@@ -3,7 +3,8 @@
 //   node coverage.mjs list     print every old check as a coverage.md row, with the destination filled in
 //                              where the new journeys hold the same title word for word
 //   node coverage.mjs verify   check ../coverage.md against the scripts: every old check has one row, no
-//                              row is invented, and each destination holds the text its row names
+//                              row is invented, and each destination holds the text its row names exactly
+//                              once, outside a comment
 //
 // The old checks are read from git (`git show 1dea175:...`), so the list does not move when the scripts do.
 import { execFileSync } from 'node:child_process'
@@ -78,13 +79,21 @@ export const oldChecks = () => {
   return out
 }
 
-const readNew = (file) => readFileSync(join(repo, JOURNEY_DIR, file), 'utf8')
+// A new journey's text without its comment lines, so a commented-out check no longer counts.
+const readNew = (file) =>
+  readFileSync(join(repo, JOURNEY_DIR, file), 'utf8')
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n')
 
-// The raw text a title would have in a new journey: as a check title, or after `ok: ` / `control: `.
-const holds = (text, title) =>
-  text.includes(`check "${title}"`) ||
-  text.includes(`ok: ${title}"`) ||
-  text.includes(`log "  ${title}"`)
+const count = (text, s) => text.split(s).length - 1
+
+// How often a title appears in a new journey: as a check title, or after `ok: ` / `control: `.
+const titleCount = (text, title) =>
+  count(text, `check "${title}"`) +
+  count(text, `ok: ${title}"`) +
+  count(text, `log "  ${title}"`)
+const holds = (text, title) => titleCount(text, title) > 0
 
 const cell = (s) => s.replaceAll('|', '\\|')
 
@@ -150,8 +159,14 @@ const verify = () => {
       if (!r.marker) problems.push(`${r.id} is dropped with no reason`)
     } else if (NEW.includes(r.after)) {
       const text = readNew(r.after)
-      if (!(r.marker ? text.includes(marker) : holds(text, marker)))
+      const n = r.marker ? count(text, marker) : titleCount(text, marker)
+      if (n === 0)
         problems.push(`${r.id}: ${r.after} does not hold "${marker}"`)
+      // A second copy would let one be deleted unnoticed, so each destination's text names one check.
+      else if (n > 1)
+        problems.push(
+          `${r.id}: ${r.after} holds "${marker}" ${n} times; give each check its own title`
+        )
     } else if (/^src\/.*\.test\.ts$/.test(r.after)) {
       const f = join(repo, r.after)
       if (!existsSync(f)) problems.push(`${r.id}: ${r.after} does not exist`)

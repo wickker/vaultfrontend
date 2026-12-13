@@ -172,7 +172,7 @@ open_dialog_button "Add item"; wait_dialogs_or_die "Add Item"
 fill_label Name "$ITEMA"
 # The category select's accessible name is its label plus its value, so this proves Default is chosen.
 wait_control button "Category Default" 10 || die "the modal did not preselect Default: the Category control reads $(ab snapshot -i | grep -o 'button "Category[^"]*"')"
-check "the modal preselects Default (the Category control reads \"Category Default\")" 'has_control button "Category Default"'
+check "A's Add Item preselects Default (the Category control reads \"Category Default\")" 'has_control button "Category Default"'
 check "the category select names itself from its label and shows its value" '[[ "$(js "$JS_BYNAME byName(\"Category Default\")?.getAttribute(\"aria-haspopup\") + \"|\" + byName(\"Category Default\")?.getAttribute(\"aria-expanded\")")" == "dialog|false" ]]'
 shot a-02-add-item-modal >/dev/null
 ab press Tab >/dev/null; frames

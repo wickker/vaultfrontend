@@ -17,11 +17,11 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 ## Driving it with agent-browser
 
-Proven by unit tests: `src/components/Keys/Recover/recoveryKey.test.ts` (the key is accepted however it is typed, a wrong one is refused, the rewrap changes the salt and leaves the recovery copy alone), `src/components/Keys/Setup/strength.test.ts` and `src/crypto/crypto.test.ts` (`resetPasswordWithRecoveryKey`, the verifier). Driven end to end by `journeys/auth.sh`, phase 6.
+Proven by unit tests: `src/components/Keys/Recover/recoveryKey.test.ts` (the key is accepted however it is typed, a wrong one is refused, the rewrap changes the salt and leaves the recovery copy alone), `src/components/Keys/Setup/strength.test.ts` and `src/crypto/crypto.test.ts` (`resetPasswordWithRecoveryKey`, the verifier). Driven end to end by `journeys/auth.sh`: phase 6, and phase 4 for the failed load on `/recover`.
 
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (run `reset.sh` before the journey), `doctor.sh` exits 0, and A has no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (run `reset.sh` before the journey), `doctor.sh` exits 0, and A and B have no `user_keys` row (`auth.sh` refuses to start otherwise).
 
 ```bash
 .claude/skills/verify/scripts/journeys/auth.sh
@@ -52,7 +52,7 @@ Steps `auth.sh` runs for recovery:
 - **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, `verifier_hash` is unchanged, and the row digest is unchanged.
 - **Decrypt.** `check-rows.ts` opens every row with the vault key from the new password (`UNWRAP_PASSWORD`) and again from the old recovery key.
 - **Reload.** The old password shows `Wrong master password.` with no `/protected` request. The new one unlocks, and the record's value is on the item page.
-- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt`, `verifier` and `wrapped_key_password`.
+- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase, lowercase without dashes), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt`, `verifier` and `wrapped_key_password`.
 
 ## Gotchas
 
