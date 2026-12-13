@@ -2,6 +2,8 @@
 
 The dashboard lists the signed-in user's items (for example a site or an account) as tiles with a category badge and created date. Users add, rename, re-categorise and delete items, search by name, sort, and filter by category.
 
+Unit tests: `src/utils/functions/items.test.ts` (sorting, searching, filtering, the item path) and `src/utils/functions/rows.test.ts` (sealing). End to end: `journeys/smoke.sh`.
+
 ## Sub-features
 
 - `items-list` shows the user's items, or "No items yet!" when there are none.
@@ -37,11 +39,11 @@ Preconditions:
 - A create is two requests. `POST /protected/items` carries the name sealed for row `pending`, then `PUT /protected/items/<id>` carries it sealed for the real id. The UI reports success only after the PUT. If the PUT fails, an error toast says "Not fully saved. Find “Couldn't decrypt” in the list, open it and save again." and the tile reads "Couldn't decrypt". Clicking that tile opens its page with the `h1` "Couldn't decrypt". Its edit icon opens Update Item with an empty name, and saving it again fixes it.
 - Reads decrypt version 2 rows in the browser. A version 1 row, whose name is plaintext, fails to unseal and shows as "Couldn't decrypt" like any other row that won't open. Production holds none, and the API answers 409 to a version 1 write. `src/utils/functions/rows.test.ts` covers the unreadable case.
 - Search, sort and the category filter run on the decrypted list in the browser. They send no request, so a check for them is "no `/protected/items` line after the action".
-- `journeys/records.sh` drives all of this except the version 1 row, including the failed second step (`ab network route '**/protected/items/*' --abort`).
+- `journeys/smoke.sh` drives all of this except the version 1 row, including the failed second step (`ab network route '**/protected/items/*' --abort`) and deleting an item from Update Item.
 
 ## Gotchas
 
-- Driven by `journeys/records.sh`: add, edit, search, sort, filter, the failed second step. No journey deletes. Both delete paths and the 70 s delete were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
+- Driven by `journeys/smoke.sh`: add, edit, search, sort, filter, the failed second step and delete from the trash icon. The swipe delete and the 70 s delete are hand drives (SKILL.md's Known baseline).
 - Every tile has a "Delete" label behind it (the swipe background). It is `aria-hidden`, so it is not in the accessibility tree and no role locator finds it, but `find text Delete` still matches the DOM text. Use `find role button click --name Delete --exact`, which only matches the dialog's button.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`) with `aria-haspopup=dialog` and `aria-expanded`. Their menu is a dialog named `Sort` or `Category` holding a listbox, and its options are `role=option` (`find role option click --name 'Name (desc)' --exact`), not buttons. The menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
 - The Update Item modal's `history.state.usr` is `{ previousLocation: { pathname, search, hash }, modal: { kind: 'edit', id } }`. The modal reads the item from the query cache by id. A modal entry whose item isn't cached, or whose `modal` doesn't parse, closes to the page under it instead of showing an empty form. One whose `previousLocation` doesn't parse shows "Page not found". Add Item's `modal` is `{ kind: 'create', categoryId }`, and both read the category list from the cache.

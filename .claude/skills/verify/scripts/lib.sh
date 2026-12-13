@@ -179,3 +179,50 @@ net_fail_stop() {
   local i; for ((i = 0; i < 20; i++)); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
   rm -f "$STATE/netfail.pid"
 }
+
+# --- Journey helpers: auth.sh and smoke.sh share these. A journey calls `begin <name>` first and
+# `finish` last, so its checks print as `  ok: ...` or `  FAIL: ...` and the exit code is 1 on any FAIL.
+begin() { EV="$(evidence_dir)"; OUT="$EV/$1.txt"; : > "$OUT"; fail=0; }
+log() { echo "$*" | tee -a "$OUT"; }
+die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
+check() { if eval "$2"; then log "  ok: $1"; else log "  FAIL: $1"; fail=1; fi; }
+finish() { log "== result: $([[ $fail == 0 ]] && echo PASS || echo FAIL)"; exit "$fail"; }
+db() { docker exec vault-verify-pg psql -U vault -d vault -tAc "$1"; }
+h1() { js 'document.querySelector("h1")?.innerText'; }
+alerts() { js '[...document.querySelectorAll("[role=alert]")].map(e => e.innerText).join("|")'; }
+status_text() { js '[...document.querySelectorAll("[role=status]:not(#modal-toasts)")].map(e => e.innerText).join("|")'; }
+buttons() { js '[...document.querySelectorAll("button")].map(b => (b.innerText || b.getAttribute("aria-label")) + (b.disabled ? "!" : "")).join("|")'; }
+
+# A negative check passes only when the thing it reads came back. A failed or empty read is not proof of absence,
+# so no_text, no_line and net_count fail on a tool error, as no_control does.
+# has_text <text> / no_text <text>: the page text holds / lacks that text. no_line <text>: no line of it is exactly that.
+has_text() { local t; t="$(body_text)" && grep -qF -- "$1" <<<"$t"; }
+no_text() { local t; t="$(body_text)" && [[ -n "$t" ]] || return 1; ! grep -qF -- "$1" <<<"$t"; }
+no_line() { local t; t="$(body_text)" && [[ -n "$t" ]] || return 1; ! grep -qxF -- "$1" <<<"$t"; }
+# net_lines <args of ab network requests>: the matching request lines. "No requests captured" is a real answer (nothing
+# matched); an error from agent-browser or an empty reply is not.
+net_lines() { local out; out="$(ab network requests "$@")" || return 1; [[ -n "$out" ]] || return 1; grep -v '^No requests captured' <<<"$out" || true; }
+# net_count <args>: how many requests match, or a failure when the list could not be read.
+net_count() { local l; l="$(net_lines "$@")" || return 1; if [[ -z "$l" ]]; then echo 0; else grep -c . <<<"$l"; fi; }
+
+# JS_STORAGE reads everything a page could keep: local and session storage, cookies, the URL and every IndexedDB store.
+JS_STORAGE='(async () => {
+  const out = { localStorage: { ...localStorage }, sessionStorage: { ...sessionStorage }, cookie: document.cookie, url: location.href, indexedDB: [] }
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
+    const stores = {}
+    for (const s of db.objectStoreNames) {
+      const st = db.transaction(s, "readonly").objectStore(s)
+      const get = (m) => new Promise((res) => { const r = st[m](); r.onsuccess = () => res(r.result) })
+      stores[s] = { keys: await get("getAllKeys"), values: await get("getAll") }
+    }
+    db.close()
+    out.indexedDB.push({ name, stores })
+  }
+  return JSON.stringify(out)
+})()'
+# dump_storage <file>: write the page's storage as JSON; fails when nothing readable came back.
+dump_storage() { ab eval "$JS_STORAGE" | jq -r . > "$1" && jq -e '.localStorage' "$1" >/dev/null; }
+
+# har_entries <har>: the number of requests in a HAR, so a needle search over an empty or missing file cannot pass.
+har_entries() { jq '.log.entries | length' "$1" 2>/dev/null || echo 0; }

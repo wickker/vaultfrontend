@@ -1,6 +1,6 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records and categories use it. This file's proof is a run against the API and a timing in the browser.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records and categories use it. Its rules are proven by `src/crypto/crypto.test.ts`. `journeys/auth.sh` drives the module through the real setup, unlock and recovery screens against the API, and `scripts/crypto/perf.mjs` times the unwrap by hand.
 
 ## Sub-features
 
@@ -13,18 +13,13 @@
 
 ## Driving it with agent-browser
 
-Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (`reset.sh` deletes it, and `run-all.sh` runs it first). The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
+Preconditions: `up.sh` printed `up:` and `doctor.sh` exits 0. The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
 
-```bash
-.claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]
-```
-
-- Generates a bundle with the module and POSTs it as A with a `verifier`. It logs the POST's status (expect 201) without asserting it. Passes when the GET reports `has_verifier: true` and, with that key dropped, returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
-- Times `unwrapWithPassword` (Argon2id plus AES-GCM) in the page with CDP `Emulation.setCPUThrottlingRate` at 1 and 4, seven runs each. The script asserts nothing about time: it prints both medians and ends `result: done`. Read the 4x median against the 3000 ms limit.
+- **Wire.** `auth.sh` checks the real `POST /protected/keys` body (the bundle fields and a `verifier` of the API's pattern), that `GET /protected/keys` returns that bundle with `has_verifier: true`, and that `verifier_hash` is the SHA-256 of the verifier sent. Its recovery phase opens every row with the new password and with the old recovery key (`keys-recover/check-rows.ts`).
+- **Timing, by hand.** `node .claude/skills/verify/scripts/crypto/perf.mjs "$(agent-browser --session vaultfe-verify get cdp-url | sed 's#.*:\([0-9]*\)/devtools.*#\1#')" [memory_kib]` times `unwrapWithPassword` (Argon2id plus AES-GCM) in the page with CDP `Emulation.setCPUThrottlingRate` at 1 and 4, seven runs each. It asserts nothing about time: it prints both medians. Read the 4x median against the 3000 ms limit. It needs no API.
 - `yarn vitest run` covers the rest: round trips, wrong password, swapped additional data, the RFC 9106 vector and the bundle shape rules.
 
 ## Gotchas
 
 - The perf import loads `/src/crypto/index.ts` through vite. The first load can trigger a vite dependency reload of the page. Run the script again.
-- A second run needs `reset.sh` first, because `POST /keys` gets 409 once A has a bundle.
 - `hash-wasm` takes no associated data, so the RFC 9106 vector runs through `@noble/hashes` and `hash-wasm` is compared against it.
