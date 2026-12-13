@@ -24,6 +24,10 @@ else
   ab fill 'input[name=identifier]' "$(email_for "$u")" >/dev/null
   click button Continue
   wait_js '!!document.querySelector("input[autocomplete=one-time-code], input[name=code]") || document.body.innerText.includes("Enter verification code")' 20
+  # The code field shows about 400 ms before Clerk has sent the code. A code typed in that gap is
+  # refused ("You need to send a verification code before attempting to verify"), and under load
+  # the gap was hit, so the sign-in never finished. Wait until Clerk reports the code as sent.
+  wait_js 'window.Clerk?.client?.signIn?.firstFactorVerification?.status === "unverified"' 20
   ab find label "Enter verification code" click >/dev/null
   ab keyboard type "$CLERK_TEST_CODE" >/dev/null
   wait_js "$(js_signed_in_as "$u")" 30
