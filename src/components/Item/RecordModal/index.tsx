@@ -20,7 +20,11 @@ import {
   ModalFooter,
 } from '@/components/commons'
 import GeneratePassword from '@/components/Item/GeneratePassword'
-import useRecord from '@/hooks/queries/useRecord'
+import {
+  useCreateRecord,
+  useDeleteRecord,
+  useUpdateRecord,
+} from '@/hooks/queries/useRecord'
 import { RecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import { sortRecords } from '@/utils/functions/rows'
@@ -66,16 +70,11 @@ const RecordModal = () => {
 
   // query
   const queryClient = useQueryClient()
-  const {
-    useCreateRecordMutation,
-    useUpdateRecordMutation,
-    useDeleteRecordMutation,
-  } = useRecord()
-  const createRecord = useCreateRecordMutation(createRecordSuccessCb, () =>
+  const createRecord = useCreateRecord(createRecordSuccessCb, () =>
     handleCancel()
   )
-  const updateRecord = useUpdateRecordMutation(updateRecordSuccessCb)
-  const deleteRecord = useDeleteRecordMutation(deleteRecordSuccessCb)
+  const updateRecord = useUpdateRecord(updateRecordSuccessCb)
+  const deleteRecord = useDeleteRecord(deleteRecordSuccessCb)
 
   function deleteRecordSuccessCb() {
     queryClient.setQueryData(

@@ -17,7 +17,7 @@ import { AUTO_LOCK_SECONDS } from '@/contexts/useVaultKeyContext/config'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { describeIdle } from '@/contexts/useVaultKeyContext/idle'
 import { VaultCryptoError, unwrapWithPassword } from '@/crypto'
-import useKeys from '@/hooks/queries/useKeys'
+import { useKeysQuery, useSetKeyVerifier } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const Spinner = () => (
@@ -32,9 +32,8 @@ const Unlock = () => {
   const { signOut } = useClerk()
   const { toast } = useToastContext()
   const { vaultKey, lockedByIdle, unlock } = useVaultKeyContext()
-  const { useGetKeysQuery, useSetVerifierMutation } = useKeys()
-  const keys = useGetKeysQuery()
-  const setVerifier = useSetVerifierMutation()
+  const keys = useKeysQuery()
+  const setVerifier = useSetKeyVerifier()
   const navigate = useNavigate()
   const location: Location<AppLocation | undefined> = useLocation()
   const [params] = useSearchParams()

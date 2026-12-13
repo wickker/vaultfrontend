@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router'
 import { Item } from '@/@types/items'
 import { ModalConfirmDelete, SwipeX } from '@/components/commons'
 import { SwipeXRef } from '@/components/commons/SwipeX'
-import useItem from '@/hooks/queries/useItem'
+import { useDeleteItem } from '@/hooks/queries/useItem'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { CategoryColor, Route } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
@@ -29,8 +29,7 @@ const ItemTile = ({
   const navigate = useNavigate()
   const swipeRef = useRef<SwipeXRef>(null)
   const queryClient = useQueryClient()
-  const { useDeleteItemMutation } = useItem()
-  const deleteItem = useDeleteItemMutation(deleteItemSuccessCb)
+  const deleteItem = useDeleteItem(deleteItemSuccessCb)
 
   function deleteItemSuccessCb() {
     swipeRef.current?.reset()

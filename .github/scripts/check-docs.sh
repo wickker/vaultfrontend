@@ -21,7 +21,7 @@ rule() {
 rule "^src/(@types/|services/index\.ts$)" "^$FEATURES_RE/" "API calls or shapes changed: update the feature files for the resources you changed ($FEATURES_DIR/)"
 rule "^src/utils/constants/enums\.ts$" "^$FEATURES_RE/" "Routes or enums changed: update the feature files whose paths change ($FEATURES_DIR/)"
 rule "^src/(components/Main/(index\.tsx|Login/)|components/Profile/|components/commons/AuthRequired/|App\.tsx$)" "^$FEATURES_RE/auth\.md$" "Sign-in, sign-out or route guards changed: update $FEATURES_DIR/auth.md"
-rule "^src/(hooks/useAxiosConfig\.ts|utils/constants/queryKeys\.ts)$" "^$FEATURES_RE/cross-user-isolation\.md$" "Auth header or query keys changed: update $FEATURES_DIR/cross-user-isolation.md"
+rule "^src/(hooks/useTokenInterceptor\.ts|utils/constants/queryKeys\.ts)$" "^$FEATURES_RE/cross-user-isolation\.md$" "Auth header or query keys changed: update $FEATURES_DIR/cross-user-isolation.md"
 rule "^src/(components/Main/Dashboard/|hooks/queries/useItem\.ts$)" "^$FEATURES_RE/items\.md$" "Items changed: update $FEATURES_DIR/items.md"
 rule "^src/(components/Item/|hooks/queries/useRecord\.ts$)" "^$FEATURES_RE/records\.md$" "Records changed: update $FEATURES_DIR/records.md"
 rule "^src/(components/Categories/|hooks/queries/useCategory\.ts$)" "^$FEATURES_RE/categories\.md$" "Categories changed: update $FEATURES_DIR/categories.md"

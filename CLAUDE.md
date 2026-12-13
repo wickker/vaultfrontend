@@ -21,8 +21,8 @@ Run `yarn build` before you call a change done.
 ## Layout
 
 - `src/@types/`: zod schemas plus inferred types, one file per resource. These mirror the API's request and response shapes by hand.
-- `src/services/index.ts`: every API call. Each one is curried: `(config) => async (request) => data`.
-- `src/hooks/queries/`: one hook per resource (`useItem`, `useRecord`, `useCategory`) that wraps the services in `useQuery` and `useMutation`.
+- `src/services/index.ts`: every API call, each a plain `async (request) => data`, and `installTokenInterceptor`. An axios request interceptor reads Clerk's token as each request is sent and sets `Authorization`, so a service never sees a token. `src/hooks/useTokenInterceptor.ts` installs it once, in `AppRoutes`, in a layout effect so it is in place before any query's first request.
+- `src/hooks/queries/`: one file per resource (`useItem.ts`, `useRecord.ts`, `useCategory.ts`, `useKeys.ts`) of top-level hooks that wrap the services in `useQuery` and `useMutation`: `useItemsQuery()`, `useDeleteItem(onSuccess)`. Components import the hooks they use by name.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
 - `src/components/Keys/Setup/`: the `/setup` screens (master password, recovery key, confirm). `commons/KeysRequired` sends a signed-in user with no key bundle there. See `.claude/skills/verify/features/keys-setup.md`.
@@ -39,7 +39,7 @@ Run `yarn build` before you call a change done.
 
 1. Update the zod schema in `src/@types/`. JSON fields are snake_case to match the API.
 2. Add or update the function in `src/services/index.ts`.
-3. Expose it through the hook in `src/hooks/queries/` and pass auth with `initConfig()` from `useAxiosConfig`.
+3. Expose it as a top-level hook in `src/hooks/queries/`. Pass query-string values as arguments to the service, which puts them in axios `params`. Don't read or pass a token: the interceptor does.
 
 ## Conventions
 

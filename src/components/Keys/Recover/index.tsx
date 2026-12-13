@@ -9,15 +9,14 @@ import { KeysLoadFailed } from '@/components/commons'
 import { safeNext, unlockPath } from '@/components/Keys/Unlock/next'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { RecoveryKey, resetPasswordWithRecoveryKey } from '@/crypto'
-import useKeys from '@/hooks/queries/useKeys'
+import { useKeysQuery, useUpdatePassword } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const Recover = () => {
   const { isLoaded, isSignedIn } = useAuth()
   const { unlock, vaultKey } = useVaultKeyContext()
-  const { useGetKeysQuery, useUpdatePasswordMutation } = useKeys()
-  const keys = useGetKeysQuery()
-  const updatePassword = useUpdatePasswordMutation()
+  const keys = useKeysQuery()
+  const updatePassword = useUpdatePassword()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const [recoveryKey, setRecoveryKey] = useState<RecoveryKey>()

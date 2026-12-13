@@ -17,7 +17,7 @@ import {
   createKeyBundle,
   formatRecoveryKey,
 } from '@/crypto'
-import useKeys from '@/hooks/queries/useKeys'
+import { useCreateKeys, useKeysQuery } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 type Created = {
@@ -31,9 +31,8 @@ type Step = 'password' | 'show' | 'confirm'
 
 const Setup = () => {
   const { isLoaded, isSignedIn } = useAuth()
-  const { useGetKeysQuery, useCreateKeysMutation } = useKeys()
-  const keys = useGetKeysQuery()
-  const createKeys = useCreateKeysMutation()
+  const keys = useKeysQuery()
+  const createKeys = useCreateKeys()
   const { unlock } = useVaultKeyContext()
   const { toast } = useToastContext()
   const [step, setStep] = useState<Step>('password')

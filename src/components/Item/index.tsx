@@ -9,7 +9,7 @@ import { AppLocation } from '@/@types/commons'
 import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
-import useRecord from '@/hooks/queries/useRecord'
+import { useRecordsByItemQuery } from '@/hooks/queries/useRecord'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType, RelativeRoute, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
@@ -21,8 +21,7 @@ const Item = () => {
   const navigate = useNavigate()
   const { id } = useParams()
   const itemId = parseInt(atob(id || ''))
-  const { useGetRecordsByItemQuery } = useRecord()
-  const getRecords = useGetRecordsByItemQuery(itemId)
+  const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
 
   const handleGoBack = () => navigate(Route.DASHBOARD)
