@@ -23,15 +23,16 @@ import {
 import { useModalTarget } from '@/hooks/useModal'
 import { RecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
+import { parseItemId } from '@/utils/functions/items'
 
 type RecordTarget = { kind: 'create' } | { kind: 'edit'; record: Record }
 
 const RecordModal = () => {
-  const { id } = useParams()
-  const itemId = parseInt(atob(id || ''))
+  const itemId = parseItemId(useParams().id)
   const { previousLocation, target } = useModalTarget(
     RecordModalStateSchema,
     (modal, queryClient): RecordTarget | undefined => {
+      if (itemId === undefined) return undefined
       if (modal.kind === 'create') return modal
       const record = queryClient
         .getQueryData(QUERY_KEYS.GET_RECORDS(itemId))
@@ -40,7 +41,8 @@ const RecordModal = () => {
     }
   )
 
-  if (!target) return <Navigate to={previousLocation} replace />
+  if (!target || itemId === undefined)
+    return <Navigate to={previousLocation} replace />
 
   return <RecordForm itemId={itemId} target={target} />
 }

@@ -7,20 +7,26 @@ import RecordTile from './RecordTile'
 import { RecordModalState } from '@/@types/commons'
 import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
+import Fallback from '@/components/Fallback'
 import { useToastContext } from '@/contexts/useToastContext/context'
 import { useRecordsByItemQuery } from '@/hooks/queries/useRecord'
 import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
 import { RecordType, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
+import { parseItemId } from '@/utils/functions/items'
 
 const Item = () => {
+  const itemId = parseItemId(useParams().id)
+  if (itemId === undefined) return <Fallback />
+  return <ItemPage itemId={itemId} />
+}
+
+const ItemPage = ({ itemId }: { itemId: number }) => {
   const [recordIdsToHide, setRecordIdsToHide] = useState(new Set<number>([]))
   const { toast } = useToastContext()
   const navigate = useNavigate()
   const openModal = useOpenModal<RecordModalState>()
-  const { id } = useParams()
-  const itemId = parseInt(atob(id || ''))
   const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
 

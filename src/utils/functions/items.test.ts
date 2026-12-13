@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { viewItems } from './items'
+import { itemPath, parseItemId, viewItems } from './items'
 import { Item } from '@/@types/items'
 import { GetItemsOrderBy } from '@/utils/constants/enums'
 
@@ -57,5 +57,26 @@ describe('viewItems', () => {
     const copy = [...items]
     viewItems(items, { orderBy: GetItemsOrderBy.NAME_DESC })
     expect(items).toEqual(copy)
+  })
+})
+
+describe('parseItemId', () => {
+  const param = (id: number) => itemPath(id).split('/').pop()
+
+  it('reads back the id that itemPath put in the route', () => {
+    expect(itemPath(1)).toBe('/items/MQ==')
+    expect(parseItemId(param(1))).toBe(1)
+    expect(parseItemId(param(4096))).toBe(4096)
+  })
+
+  it('returns undefined for a param that is not base64', () => {
+    expect(parseItemId('%%')).toBeUndefined()
+    expect(parseItemId(undefined)).toBeUndefined()
+    expect(parseItemId('')).toBeUndefined()
+  })
+
+  it('returns undefined when the decoded text is not a positive integer', () => {
+    for (const text of ['abc', '0', '-1', '1.5', '1e3', ' 1', '12abc'])
+      expect(parseItemId(btoa(text))).toBeUndefined()
   })
 })
