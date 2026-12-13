@@ -1,1 +1,1 @@
-yarn tsc & npx lint-staged
+yarn tsc -b && npx lint-staged
