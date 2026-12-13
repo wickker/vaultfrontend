@@ -92,7 +92,7 @@ click() { ab find role "$1" click --name "$2" --exact >/dev/null; }
 click_part() { ab find role "$1" click --name "$2" >/dev/null; }
 # has_control <role> <name>: the page lists a control with that role and exact accessible name
 # (read from the accessibility tree, so it holds what a screen reader announces, value included).
-has_control() { ab snapshot -i | grep -qF -- "$1 \"$2\""; }
+has_control() { local tree; tree="$(ab snapshot -i)"; grep -qF -- "$1 \"$2\"" <<<"$tree"; }
 # wait_control <role> <name> [seconds]
 wait_control() { local i; for ((i = 0; i < ${3:-10} * 4; i++)); do has_control "$1" "$2" && return 0; sleep 0.25; done; echo "timed out waiting for $1 \"$2\"" >&2; return 1; }
 # chip <chip name> <option name> [chip-exact] [option-exact]: open a filter or sort chip's menu,
