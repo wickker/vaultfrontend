@@ -13,13 +13,13 @@
 
 ## Driving it with agent-browser
 
-Preconditions: `up.sh` printed `up:`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`, before any journey that signs in as A). The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
+Preconditions: `up.sh` printed `up:` with `vault-owned=yes`, `doctor.sh` exits 0, and A has no key bundle (a fresh `up.sh`, before any journey that signs in as A). With `vault-owned=no` the API kept its old database, and A may already have a bundle. The timing needs the `vaultfe-verify` browser session on a `localhost:5173` page, which `up.sh` opens.
 
 ```bash
 .claude/skills/verify/scripts/journeys/crypto.sh [memory_kib]
 ```
 
-- Generates a bundle with the module and POSTs it as A, logging the POST's status. Passes when the `POST /keys` body carries the bundle and a `verifier`, the GET reports `has_verifier: true` and, with that key dropped, returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
+- Generates a bundle with the module and POSTs it as A with a `verifier`. It logs the POST's status (expect 201) without asserting it. Passes when the GET reports `has_verifier: true` and, with that key dropped, returns the same JSON, and the GET result unwraps with the password and the recovery key into a key that decrypts a field encrypted before the POST.
 - Times `unwrapWithPassword` (Argon2id plus AES-GCM) in the page with CDP `Emulation.setCPUThrottlingRate` at 1 and 4, seven runs each. The script asserts nothing about time: it prints both medians and ends `result: done`. Read the 4x median against the 3000 ms limit.
 - `yarn vitest run` covers the rest: round trips, wrong password, swapped additional data, the RFC 9106 vector and the bundle shape rules.
 

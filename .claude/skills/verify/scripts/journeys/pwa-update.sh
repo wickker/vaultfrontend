@@ -16,6 +16,7 @@ source "$(dirname "$0")/../lib.sh"
 EV="$(evidence_dir)"; OUT="$EV/pwa-update.txt"; : > "$OUT"
 PWA_SESSION=vaultfe-pwa
 abp() { agent-browser --session "$PWA_SESSION" "$@"; }
+shot() { abp screenshot "$EV/$1.png" >/dev/null && echo "$EV/$1.png"; }
 DIST="$(mktemp -d)/dist"
 BASE_SRC="$(mktemp -d)"
 BASE_REV=c0eff9f

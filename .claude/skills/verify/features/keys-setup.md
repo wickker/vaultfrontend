@@ -4,8 +4,8 @@ A signed-in user with no key bundle can't reach the dashboard. Every signed-in r
 
 ## Sub-features
 
-- `keys-setup-gate`: while `GET /keys` is 404, `/`, `/profile`, `/categories` and `/items/:id` redirect to `/setup`. With a bundle, `/setup` redirects to `/`.
-- `keys-setup-password`: step 1 of 3. Continue needs a zxcvbn-ts score of 3 or more and two matching fields.
+- `keys-setup-gate`: while `GET /keys` is 404, `/`, `/profile`, `/categories` and `/items/:id` redirect to `/setup`. With a bundle, `/setup` redirects to `/`, which goes on to `/unlock` while the vault is locked.
+- `keys-setup-password`: step 1 of 3. Continue needs a zxcvbn-ts score of 3 or more and two matching fields. An accepted password shows `Strong password.` as `role=status`. Steps 1 and 3 are forms, so Enter submits them. Step 2 is not.
 - `keys-setup-recovery-key`: step 2 of 3. Shows the key once, with Copy and Download .txt.
 - `keys-setup-confirm`: step 3 of 3. The retype must match, then `POST /protected/keys` returns 201 and the app goes to `/`.
 - `keys-setup-load-failed`: when `GET /keys` fails (not 404), `/setup` shows the failed-load screen instead of the spinner (hifi L-3): `h1` `Couldn't load your keys`, buttons `Retry` and `Sign out`, nothing else. Retry refetches. The full handle table is in `keys-unlock.md`.
@@ -47,7 +47,7 @@ Steps the journey runs:
 - **Key shown.** Continue on step 2 stays disabled until the box is ticked.
 - **Wrong retype.** Changing the first character gives the "That doesn't match" alert, no `POST /protected/keys`, and no `user_keys` row.
 - **Finish.** After Back (same key), the key typed in lowercase without dashes opens the dashboard with no unlock prompt. `user_keys` has one row for A (version 1, 16-byte salt, two 60-byte copies), a reload shows `/unlock`, `/setup` ends on `/unlock`, and `unlock.sh` opens the dashboard.
-- **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields and `verifier`. `verifier` matches `^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$`, `GET /keys` reports `has_verifier: true` with no hash field, and the DB's `verifier_hash` is the SHA-256 of the value sent. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form.
+- **No leak.** A HAR taken from before the first password is typed holds exactly one `POST /protected/keys`, whose body has only the bundle fields and `verifier`. `verifier` matches `^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$`, `GET /keys` reports `has_verifier: true` with no hash field, and the DB's `verifier_hash` is the SHA-256 of the value sent. It contains neither the master password nor the recovery key in raw, dashless, lowercase or lowercase-dashless form, nor the wrong retype or `password1`.
 
 To finish setup for any journey that needs a user on the dashboard, run `scripts/signin.sh <a|b>`. It runs `scripts/setup.sh` when the user lands on `/setup` and `scripts/unlock.sh` when the user lands on `/unlock`. `setup.sh` types a throwaway master password (`VERIFY_THROWAWAY_MASTER_PASSWORD` in `lib.sh`) and saves the recovery key to `.verify/state/recovery-<user>.txt`.
 

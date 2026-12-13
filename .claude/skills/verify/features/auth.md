@@ -24,7 +24,7 @@ Preconditions:
 
 - **Sign in.** Run `scripts/signin.sh a`. It prints `signed in as vault-verify-a+clerk_test@example.com`, then finishes key setup if A has no bundle (`keys-setup.md`; pass `--no-setup` to stop at `/setup`) or unlocks if A has one (`keys-unlock.md`), and `ab eval 'window.Clerk.user.primaryEmailAddress.emailAddress'` returns that email. The dashboard header `Vault` shows.
 - **Sign out.** Run `scripts/signout.sh` (on `/setup` and `/unlock` it clicks that screen's Sign out, and on `/items/<id>` and `/categories`, which have no footer, it presses Back first). The path passes through `/profile` (the page shows A's email and `Logout`) and ends on `/` with `input[name=identifier]` present and `window.Clerk.user` null.
-- **Guard.** While signed out, run `ab open http://localhost:5173/profile`. The URL ends at `/` with the sign-in form.
+- **Guard.** While signed out, run `ab open http://localhost:5173/profile` (or `/categories`, or `/items/MQ==`). The URL ends at `/` with the sign-in form.
 - **Proof.** Screenshot after each step (`ab screenshot <evidence>/auth-<step>.png`).
 
 ## Gotchas
@@ -33,7 +33,7 @@ Preconditions:
 - The code field is split into boxes. Click its label, then use `keyboard type 424242`. `fill` does not work on it.
 - Clerk rate-limits sign-in attempts on dev instances. Signing in dozens of times in a minute can start failing with a Clerk error on the form.
 - The app keeps one `QueryClient` for its whole life (it used to build a new one on every render). Locking the vault or signing out removes every cached query except the key-bundle one and clears the mutation cache, so decrypted names and values are not kept in memory after a lock. `journeys/records.sh` reloads and unlocks to prove reads come from the API, not the cache.
-- `history.state` outlives a lock and a reload, so modal routes put only `{ kind, id }` and the page path in it. After a lock, no history entry holds a decrypted name or value (PR 6's check). A reload with a modal open unlocks onto the page under it, not the modal.
+- `history.state` outlives a lock and a reload, so modal routes put only ids in it: `history.state.usr` is `{ previousLocation: { pathname, search, hash }, modal }`, where `modal` is `{ kind: 'edit', id }`, `{ kind: 'create' }`, or `{ kind: 'create', categoryId }` for Add Item (`src/hooks/useModal.ts`). After a lock, no history entry holds a decrypted name or value. A reload with a modal open unlocks onto the page under it, not the modal.
 - `App` no longer registers the service worker. `src/main.tsx` does, once at module level, so a render never registers it again. See `pwa-update.md`.
 - `signout.sh` can't sign out from the failed-load screen (on `/`, `/profile`, `/categories` or `/items/:id`) or from `/recover` (no footer, and its Sign out shortcut is only for `/setup` and `/unlock`). Click `Sign out` with `find role button click --name 'Sign out' --exact`. `/recover` has no Sign out button, so press Back to `/unlock` first.
 - The `Authorization` header is set by one axios request interceptor that calls Clerk's `getToken()` as each request is sent, installed in a layout effect in `AppRoutes` so it is in place before any query's first request. Nothing captures a token at render. See `cross-user-isolation.md` for the HAR check.

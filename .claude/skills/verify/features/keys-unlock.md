@@ -4,8 +4,8 @@ After Clerk sign-in, a user with a key bundle must type the master password befo
 
 ## Sub-features
 
-- `keys-unlock-gate`: while the key isn't in memory, `/`, `/profile`, `/categories` and `/items/:id` redirect to `/unlock?next=<path>`. Unlocking returns to `next`. `/setup` with a bundle also ends on `/unlock`.
-- `keys-unlock-password`: a wrong password shows the alert and sends nothing to the server. The right one opens the route.
+- `keys-unlock-gate`: while the key isn't in memory, `/`, `/profile`, `/categories` and `/items/:id` redirect to `/unlock?next=<path>`. Unlocking returns to `next`. Under a modal route, `next` is the page under the modal. `/setup` with a bundle also ends on `/unlock`.
+- `keys-unlock-password`: a wrong password shows the alert and sends nothing to the server. The right one opens the route. Enter in the field submits.
 - `keys-unlock-after-setup`: setup hands its new vault key to memory, so a user who just finished it isn't asked to unlock.
 - `keys-unlock-409`: a `POST /keys` that returns 409 (a bundle made in another tab) sends the user to `/unlock` with a note and no toast. The password typed at setup is not saved.
 - `keys-unlock-autolock`: after `VITE_AUTO_LOCK_SECONDS` of no input the screen reads "Vault locked", with a banner, and unlocking goes back to the route.
@@ -61,14 +61,14 @@ The verifier backfill and the failed-load screen run with `journeys/keys-verifie
 | Buttons  | `find role button click --name Retry --exact`, `--name "Sign out" --exact`                                                                                                         |
 | Retry    | refetches `GET /keys`. The spinner shows while it runs, then the screen or this one again with a fresh toast                                                                       |
 | Sign out | the same handler as the unlock screen's, but `signout.sh` uses it only on `/setup` and `/unlock`. On `/` click `Sign out` directly                                                 |
-| Toast    | `#modal-toasts` holds `Network Error` for the first 5 s                                                                                                                            |
+| Toast    | `#modal-toasts` holds an `Error` tile reading `Network Error`, which fades out after 5 s                                                                                           |
 
 The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` (classes, size, colour, icon). A restarted API takes a few seconds to fetch Clerk's keys, so it warms the API with one call before it presses Retry. Without that a 401 from `GET /keys` also shows the failed-load screen.
 
 Idle lock needs a short limit, which is a second run:
 
 ```bash
-echo 'VITE_AUTO_LOCK_SECONDS=5' >> .env.local   # the file ends without a newline, so add one first if needed
+printf '\nVITE_AUTO_LOCK_SECONDS=5\n' >> .env.local   # the file ends without a newline; a plain echo joins the Clerk key line
 # restart vite (down.sh then up.sh, then keys-unlock.sh for A's bundle), or restart only vite
 .claude/skills/verify/scripts/journeys/keys-autolock.sh
 git checkout .env.local
@@ -79,7 +79,6 @@ git checkout .env.local
 ## Gotchas
 
 - `ab open <url>` is a full reload, so it locks the vault. To visit a page without locking, click through the app.
-- `signout.sh` clicks the footer profile icon, which isn't found on `/categories`. It works from the dashboard, `/profile`, `/setup` and `/unlock`.
 - `keys-unlock.sh` leaves a real bundle for A and B, so run `keys-setup.sh` and `keys-unlock.sh` on separate fresh databases.
 - `.env.local` is tracked and has no trailing newline. Add `VITE_AUTO_LOCK_SECONDS` on a new line and restore the file with `git checkout .env.local`. Never commit it.
 - `Forgot master password?` goes to `/recover`, keeping `next` (see `keys-recover.md`).

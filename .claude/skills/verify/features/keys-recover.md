@@ -4,7 +4,7 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 ## Sub-features
 
-- `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2.
+- `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2. Both steps are forms, so Enter submits them.
 - `keys-recover-password`: step 2 of 2. The strength rule is setup's. Save and unlock needs a score of 3 or more and two matching fields.
 - `keys-recover-save`: one `PUT /protected/keys/password` with `kdf_params`, `kdf_salt`, `wrapped_key_password` and `verifier`. The verifier is the same as at setup (same vault key), so the DB's `verifier_hash` is unchanged, and a bundle that had none gets one from this call.
 - `keys-recover-load-failed`: when `GET /keys` fails (not 404), `/recover` shows the failed-load screen (hifi L-3): `h1` `Couldn't load your keys`, buttons `Retry` and `Sign out`, nothing else. Retry refetches. The full handle table is in `keys-unlock.md`.
@@ -54,7 +54,7 @@ Steps the journey runs:
 
 ## Gotchas
 
-- `ab open <url>` is a full reload, so it locks the vault. `signout.sh` can't find the footer icon on an item page, so the journey clicks back to the dashboard first.
+- `ab open <url>` is a full reload, so it locks the vault.
 - The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
 - `PUT /keys/password` needs the verifier once the bundle has one (403 otherwise), so a stolen session can't replace the password copy. The screen sends it, derived from the vault key the recovery key unwrapped.
-- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced) and keeps the typed key in memory only.
+- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced), stays on step 2 and keeps the typed key in memory only. No journey drives it. By hand, run `ab network route '**/protected/keys/password' --abort` before Save and unlock, then `ab network unroute`.
