@@ -34,8 +34,11 @@ click_switch() {
 focused() { js '(() => { const e = document.activeElement; return e?.getAttribute("aria-label") || e?.innerText?.trim() || e?.tagName })()'; }
 in_dialog() { js '(() => { const d = [...document.querySelectorAll("[role=dialog]")].pop(); return Boolean(d && d.contains(document.activeElement)) })()'; }
 dialogs() { js "$JS_DIALOGS"; }
+# The names of the buttons in the main landmark, in tree order: the tile's own buttons, then the page's + button.
+MAIN_BUTTONS='[...document.querySelectorAll("main button")].map((b) => b.getAttribute("aria-label") || b.innerText.trim()).join("|")'
 # The text "Delete" sits in exactly one element, and that element is inside an aria-hidden subtree.
 DELETE_HIDDEN='(() => { const els = [...document.querySelectorAll("*")].filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim() === "Delete")); return els.length === 1 && els.every((e) => e.closest("[aria-hidden=true]") !== null) })()'
+
 wait_dialogs_or_die() { wait_dialogs "$1" 10 || die "dialogs never read '$1' (now '$(dialogs)')"; frames; }
 open_dialog_button() { ab find role button click --name "$1" --exact >/dev/null; }
 tab_stays_inside() { # tab_stays_inside <Tab|Shift+Tab> <count>
@@ -98,7 +101,7 @@ settle
 check "Enter saved the item and the modal closed" '[[ "$(dialogs)" == "" ]] && body_text | grep -qF "$ITEM"'
 
 log "== the item tile has two named buttons and opens from the keyboard"
-check "the tile has a button for the item and one named Edit <item>" 'has_control button "$ITEM" && has_control button "Edit $ITEM"'
+check "the tile has exactly a button for the item and one named Edit <item>, then the page's + button" '[[ "$(js "$MAIN_BUTTONS")" == "$ITEM|Edit $ITEM|Add item" ]]'
 check "the swipe label Delete is on the page, inside an aria-hidden subtree, and not in the accessibility tree" '[[ "$(js "$DELETE_HIDDEN")" == true && "$(ab snapshot | grep -cF "StaticText \"Delete\"" || true)" == 0 ]] && ! has_control button Delete'
 open_dialog_button "Edit $ITEM"; wait_dialogs_or_die "Update Item"
 check "the Update Item trash button names its item" '[[ "$(js "[...document.querySelectorAll(\"[role=dialog] button\")].map(b => b.getAttribute(\"aria-label\")).filter(Boolean).join(\"|\")")" == "Delete $ITEM" ]]'
@@ -150,7 +153,7 @@ settle
 check "Save closed Add Record, and focus is back on the + button" '[[ "$(dialogs)" == "" && "$(focused)" == "Add record" ]]'
 
 log "== the record tile: named buttons, a keyboard-reachable tile, and a toast announced in a live region"
-check "the tile has buttons Password, Show Password and Copy Password, in that order" '[[ "$(ab snapshot -i | grep -oE "button \"(Password|Show Password|Copy Password)\"" | sed "s/button //; s/\"//g" | paste -sd"|" -)" == "Password|Show Password|Copy Password" ]]'
+check "the tile has exactly the buttons Password, Show Password and Copy Password, in that order, then the page's + button" '[[ "$(js "$MAIN_BUTTONS")" == "Password|Show Password|Copy Password|Add record" ]]'
 check "Show Password is a toggle that starts off, and the value is hidden" '[[ "$(js "document.querySelector(\"[aria-label=\\\"Show Password\\\"]\").getAttribute(\"aria-pressed\")")" == false ]] && ! body_text | grep -qF "hunter2-$E"'
 click button "Show Password"; wait_js 'document.querySelector("[aria-label=\"Show Password\"]").getAttribute("aria-pressed") === "true"' 5
 check "pressing it shows the value and sets aria-pressed" '[[ "$(js "document.querySelector(\"[aria-label=\\\"Show Password\\\"]\").getAttribute(\"aria-pressed\")")" == true ]] && body_text | grep -qF "hunter2-$E"'
