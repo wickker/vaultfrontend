@@ -2,39 +2,26 @@ import { FaPlus } from 'react-icons/fa6'
 import { FiEdit } from 'react-icons/fi'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
-import { useLocation, useNavigate } from 'react-router'
-import { CategoryModalProps } from './CategoryModal'
-import { Category } from '@/@types/categories'
-import { AppLocation } from '@/@types/commons'
+import { useNavigate } from 'react-router'
+import { CategoryModalState } from '@/@types/commons'
 import { Button, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useCategoriesQuery } from '@/hooks/queries/useCategory'
+import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RelativeRoute, Route } from '@/utils/constants/enums'
+import { Route } from '@/utils/constants/enums'
 
 const Categories = () => {
   const navigate = useNavigate()
-  const location = useLocation()
+  const openModal = useOpenModal<CategoryModalState>()
   const getCategories = useCategoriesQuery()
   const categories = getCategories.data ?? []
 
   const handleGoBack = () => navigate(Route.PROFILE)
 
-  const handleAddCategory = () =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: {},
-        previousLocation: location,
-      } satisfies AppLocation<CategoryModalProps>,
-    })
+  const handleAddCategory = () => openModal({ kind: 'create' })
 
-  const handleEditCategory = (category: Category) =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: { category },
-        previousLocation: location,
-      } satisfies AppLocation<CategoryModalProps>,
-    })
+  const handleEditCategory = (id: number) => openModal({ kind: 'edit', id })
 
   const renderCategories = () => {
     if (getCategories.isFetching)
@@ -63,7 +50,7 @@ const Categories = () => {
             </p>
 
             <button
-              onClick={() => handleEditCategory(c)}
+              onClick={() => handleEditCategory(c.id)}
               className='hover:cursor-pointer'
             >
               <FiEdit className='h-6 w-6 text-slate-500' />

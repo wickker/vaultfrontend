@@ -44,6 +44,7 @@ Preconditions:
 - Driven by `journeys/records.sh`: add, edit, search, sort, filter, the failed second step. No journey deletes. Both delete paths were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
 - Every tile has a "Delete" label behind it (the swipe background), so `find text Delete` matches every tile. Use `find role button click --name Delete --exact`, which only matches the dialog's button.
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
+- The Update Item modal's `history.state` is `{ kind: 'edit', id }` and the page path. The modal reads the item from the query cache by id. A modal entry whose item isn't cached, or whose state doesn't parse, closes to the page under it instead of showing an empty form. Add Item's state is `{ kind: 'create', categoryId }`, and both read the category list from the cache.
 - A new item takes the category the dashboard filter is on. With the filter on `All` it takes the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
 - The edit, search and Update Item trash icons have no accessible names.

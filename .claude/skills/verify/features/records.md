@@ -40,6 +40,7 @@ Preconditions:
 ## Gotchas
 
 - Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock. No journey deletes a record or opens another user's item page. Both were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
-- The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1.
+- The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1. The record modal takes the item id from that URL.
+- The Update Record modal's `history.state` is `{ kind: 'edit', id }` and the page path. The modal reads the record from the query cache by id. A modal entry whose record isn't cached, or whose state doesn't parse, closes to the page under it instead of showing an empty form.
 - The API answers B with `404 {"message":"not found"}` for A's item (checked on 2026-12-08 with `api.sh b good GET "/records?itemId=<A's item>"`). The frontend shows a global error toast.
 - Clipboard copy needs page focus in headless mode. Use `ab clipboard read` to check the copied text.

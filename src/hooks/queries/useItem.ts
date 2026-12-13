@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CLIENT_ENC_VERSION } from '@/@types/enc'
-import { CreateItemRequest, Item, UpdateItemRequest } from '@/@types/items'
+import { CreateItemRequest, UpdateItemRequest } from '@/@types/items'
 import useScope from '@/hooks/useScope'
 import vaultApi from '@/services'
 import { GetItemsOrderBy } from '@/utils/constants/enums'
@@ -54,7 +54,10 @@ export const useCreateItem = (
       )
       return openItem(s, bound)
     },
-    onSuccess,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
+      onSuccess()
+    },
     onError: (err) => {
       if (!(err instanceof BindError)) return
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
@@ -63,8 +66,9 @@ export const useCreateItem = (
   })
 }
 
-export const useUpdateItem = (onSuccess: (d: Item) => void) => {
+export const useUpdateItem = (onSuccess: () => void) => {
   const { requireScope } = useScope()
+  const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: UpdateItemRequest) => {
@@ -77,9 +81,25 @@ export const useUpdateItem = (onSuccess: (d: Item) => void) => {
       })
       return openItem(s, wire)
     },
-    onSuccess,
+    onSuccess: (item) => {
+      queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items) =>
+        items?.map((i) => (i.id === item.id ? item : i))
+      )
+      onSuccess()
+    },
   })
 }
 
-export const useDeleteItem = (onSuccess: () => void) =>
-  useMutation({ mutationFn: vaultApi.deleteItem, onSuccess })
+export const useDeleteItem = (onSuccess: () => void) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vaultApi.deleteItem,
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items) =>
+        items?.filter((i) => i.id !== id)
+      )
+      onSuccess()
+    },
+  })
+}

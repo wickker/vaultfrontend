@@ -46,3 +46,4 @@ Preconditions:
 - Driven by `journeys/records.sh`: add, edit, read-back. No journey deletes. Delete and the 409 were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
 - "Default" is an ordinary category row. It can be renamed or deleted like any other. A user who deletes every category gets a new "Default" the next time the dashboard or any modal opens, or on a reload. Moving between `/categories` and `/profile` doesn't create it, because they share one layout route.
 - The colour picker swatches have no labels. Pick one by ref from the snapshot.
+- The Update Category modal's `history.state` is `{ kind: 'edit', id }` and the page path. The modal reads the category from the query cache by id. A modal entry whose category isn't cached, or whose state doesn't parse, closes to the page under it instead of showing an empty form.

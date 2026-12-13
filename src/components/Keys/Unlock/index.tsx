@@ -2,14 +2,13 @@ import { FormEvent, useState } from 'react'
 import { useAuth, useClerk, useUser } from '@clerk/clerk-react'
 import { RiLoader4Line, RiLogoutBoxRLine } from 'react-icons/ri'
 import {
-  Location,
   Navigate,
   useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router'
 import { recoverPath, safeNext } from './next'
-import { AppLocation } from '@/@types/commons'
+import { UnlockNoticeSchema } from '@/@types/commons'
 import { Button, FormItem, Input, KeysLoadFailed } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
@@ -35,13 +34,14 @@ const Unlock = () => {
   const keys = useKeysQuery()
   const setVerifier = useSetKeyVerifier()
   const navigate = useNavigate()
-  const location: Location<AppLocation | undefined> = useLocation()
+  const location = useLocation()
   const [params] = useSearchParams()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [isBusy, setIsBusy] = useState(false)
 
   const next = safeNext(params.get('next'))
+  const keysExist = UnlockNoticeSchema.safeParse(location.state).success
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
   if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
@@ -105,7 +105,7 @@ const Unlock = () => {
             You&apos;re still signed in.
           </p>
         )}
-        {!lockedByIdle && location.state?.notice === 'keys-exist' && (
+        {!lockedByIdle && keysExist && (
           <p
             role='status'
             className='text-app-default rounded-md bg-slate-200 p-3 text-sm'

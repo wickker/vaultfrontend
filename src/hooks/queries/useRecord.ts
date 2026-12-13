@@ -1,10 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CLIENT_ENC_VERSION } from '@/@types/enc'
-import {
-  CreateRecordRequest,
-  Record,
-  UpdateRecordRequest,
-} from '@/@types/records'
+import { CreateRecordRequest, UpdateRecordRequest } from '@/@types/records'
 import useScope from '@/hooks/useScope'
 import vaultApi from '@/services'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
@@ -15,6 +11,7 @@ import {
   openRecordsByItem,
   Scope,
   sealField,
+  sortRecords,
 } from '@/utils/functions/rows'
 
 const sealRecord = async (
@@ -67,7 +64,12 @@ export const useCreateRecord = (
       )
       return openRecord(s, bound)
     },
-    onSuccess,
+    onSuccess: (_record, request) => {
+      queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.GET_RECORDS(request.item_id),
+      })
+      onSuccess()
+    },
     onError: (err) => {
       if (!(err instanceof BindError)) return
       queryClient.invalidateQueries({ queryKey: ['records'] })
@@ -76,8 +78,9 @@ export const useCreateRecord = (
   })
 }
 
-export const useUpdateRecord = (onSuccess: (d: Record) => void) => {
+export const useUpdateRecord = (itemId: number, onSuccess: () => void) => {
   const { requireScope } = useScope()
+  const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: UpdateRecordRequest) => {
@@ -88,9 +91,34 @@ export const useUpdateRecord = (onSuccess: (d: Record) => void) => {
       })
       return openRecord(s, wire)
     },
-    onSuccess,
+    onSuccess: (record) => {
+      queryClient.setQueryData(
+        QUERY_KEYS.GET_RECORDS(itemId),
+        (data) =>
+          data && {
+            ...data,
+            records: sortRecords(
+              data.records.map((r) => (r.id === record.id ? record : r))
+            ),
+          }
+      )
+      onSuccess()
+    },
   })
 }
 
-export const useDeleteRecord = (onSuccess: () => void) =>
-  useMutation({ mutationFn: vaultApi.deleteRecord, onSuccess })
+export const useDeleteRecord = (itemId: number, onSuccess: () => void) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vaultApi.deleteRecord,
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData(
+        QUERY_KEYS.GET_RECORDS(itemId),
+        (data) =>
+          data && { ...data, records: data.records.filter((r) => r.id !== id) }
+      )
+      onSuccess()
+    },
+  })
+}

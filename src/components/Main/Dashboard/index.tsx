@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { RiLoader4Line } from 'react-icons/ri'
-import { useLocation, useNavigate } from 'react-router'
 import Chips from './Chips'
-import { ItemModalProps } from './ItemModal'
 import ItemTile from './ItemTile'
 import { Category } from '@/@types/categories'
-import { AppLocation } from '@/@types/commons'
-import { Item } from '@/@types/items'
+import { ItemModalState } from '@/@types/commons'
 import { Button, NoItemsYet, Page, SearchHeader } from '@/components/commons'
 import { useCategoriesQuery } from '@/hooks/queries/useCategory'
 import { useItemsQuery } from '@/hooks/queries/useItem'
+import { useOpenModal } from '@/hooks/useModal'
 import useScrollToBottom from '@/hooks/useScrollToBottom'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { GetItemsOrderBy, RelativeRoute } from '@/utils/constants/enums'
+import { GetItemsOrderBy } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
 import { DEFAULT_CATEGORY } from '@/utils/functions/defaultCategory'
 import { viewItems } from '@/utils/functions/items'
@@ -27,8 +25,7 @@ const Dashboard = () => {
   const [categoryId, setCategoryId] = useState(0)
 
   // hooks
-  const navigate = useNavigate()
-  const location = useLocation()
+  const openModal = useOpenModal<ItemModalState>()
   const { isBottom, handleScrollToBottom } = useScrollToBottom()
 
   // query
@@ -85,24 +82,13 @@ const Dashboard = () => {
 
   const handleAddItem = () => {
     const fallback = categories.find((c) => c.name === DEFAULT_CATEGORY.name)
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: {
-          dashboardCategoryId: categoryId || (fallback ?? categories[0]).id,
-          categories,
-        },
-        previousLocation: location,
-      } satisfies AppLocation<ItemModalProps>,
+    openModal({
+      kind: 'create',
+      categoryId: categoryId || (fallback ?? categories[0]).id,
     })
   }
 
-  const handleEditItem = (item: Item) =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: { item, dashboardCategoryId: 0, categories },
-        previousLocation: location,
-      } satisfies AppLocation<ItemModalProps>,
-    })
+  const handleEditItem = (id: number) => openModal({ kind: 'edit', id })
 
   const handleOrderByChange = (v: GetItemsOrderBy) => setOrderBy(v)
 
@@ -136,7 +122,7 @@ const Dashboard = () => {
           <ItemTile
             key={item.id}
             item={item}
-            onEdit={() => handleEditItem(item)}
+            onEdit={() => handleEditItem(item.id)}
             categoryInitials={categoryInitialsMap[item.category_id]?.name}
             categoryColor={categoryInitialsMap[item.category_id]?.color}
           />

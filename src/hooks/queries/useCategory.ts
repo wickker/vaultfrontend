@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Category,
   CreateCategoryRequest,
   UpdateCategoryRequest,
 } from '@/@types/categories'
@@ -69,7 +68,10 @@ export const useCreateCategory = (
   return useMutation({
     mutationFn: (request: CreateCategoryRequest) =>
       createCategory(requireScope(), request),
-    onSuccess,
+    onSuccess: () => {
+      invalidateCategories()
+      onSuccess()
+    },
     onError: (err) => {
       if (!(err instanceof BindError)) return
       invalidateCategories()
@@ -98,8 +100,9 @@ export const useEnsureDefaultCategory = () => {
   })
 }
 
-export const useUpdateCategory = (onSuccess: (d: Category) => void) => {
+export const useUpdateCategory = (onSuccess: () => void) => {
   const { requireScope } = useScope()
+  const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: UpdateCategoryRequest) => {
@@ -118,9 +121,25 @@ export const useUpdateCategory = (onSuccess: (d: Category) => void) => {
       })
       return openCategory(s, wire)
     },
-    onSuccess,
+    onSuccess: (category) => {
+      queryClient.setQueryData(QUERY_KEYS.GET_CATEGORIES, (categories) =>
+        categories?.map((c) => (c.id === category.id ? category : c))
+      )
+      onSuccess()
+    },
   })
 }
 
-export const useDeleteCategory = (onSuccess: () => void) =>
-  useMutation({ mutationFn: vaultApi.deleteCategory, onSuccess })
+export const useDeleteCategory = (onSuccess: () => void) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vaultApi.deleteCategory,
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData(QUERY_KEYS.GET_CATEGORIES, (categories) =>
+        categories?.filter((c) => c.id !== id)
+      )
+      onSuccess()
+    },
+  })
+}
