@@ -18,7 +18,7 @@ Bundle size stays out of scope at the owner's request (2026-12-13).
 
 ## Branches and release
 
-Every PR targets `release/fe-cleanup`, never `main`. The release branch starts from `main` at `a75b4d7`. Nothing deploys until R-FE merges `release/fe-cleanup` into `main`, after every PR below is merged and verified. Sevalla deploys that merge, so it waits for the owner's go.
+Every PR targets `release/fe-cleanup`, never `main`. The release branch starts from `main` at `a75b4d7`. This plan lands on it first, so its checkboxes are ticked on the release branch and reach `main` with R-FE. Nothing deploys until R-FE merges `release/fe-cleanup` into `main`, after every PR below is merged and verified. Sevalla deploys that merge, so it waits for the owner's go.
 
 The backend needs no change. Every request and response keeps its shape.
 
@@ -46,7 +46,7 @@ PRs 1 and 2 are independent and can open together. Each later PR waits for the o
 
 Phase 1 is PRs 1 to 3. Phase 2 is PRs 4 to 8. Phase 3 is PRs 9 to 11. Each phase ends with a sync PR, as `CLAUDE.md` asks. A sync with no findings lands no PR.
 
-Review-gated: PR 9 changes how the app behaves from the keyboard, so it waits for the owner's review before merge.
+Review-gated: PR 9 changes how the app behaves from the keyboard. On 2026-12-13 the owner asked to review the whole cleanup once, at the R-FE PR, so PR 9's review happens there, before anything deploys.
 
 ## Owner tasks outside the PRs
 
@@ -167,7 +167,7 @@ Review-gated: PR 9 changes how the app behaves from the keyboard, so it waits fo
 - [ ] Result: no pixel changes, so no new hifis frame. A screen reader names every control. Escape closes a modal.
 - [ ] Unit: CI passes, with `jsx-a11y` on.
 - [ ] Live: an `ab snapshot -i` of the dashboard, an item page, each modal and the categories page lists no unnamed button or input. Screenshots at 390x844 match the base branch.
-- [ ] Review: the owner reviews before merge.
+- [ ] Review: the owner reviews it in the R-FE PR, before the release merge.
 - [ ] Perf: none.
 
 ## PR 10: role locators, real waits, reset between journeys
