@@ -3,7 +3,9 @@
 # A signs in and finishes setup, which saves a bundle with a verifier, and B has none.
 # A bundle without a verifier (verifier_hash set to NULL, as a bundle made before plan PR 19
 # has) gets PUT /protected/keys/verifier at the next password unlock. With that PUT aborted the
-# unlock still opens the dashboard and the next unlock tries again. Once has_verifier is true
+# unlock still opens the dashboard and the next unlock tries again. The hash is set to NULL before
+# the reload that reads GET /keys, because the app caches has_verifier from that read and sends
+# the PUT only when it was false. The journey checks the PUT was sent and aborted. Once has_verifier is true
 # no later unlock sends it. Then with GET /protected/keys failing, /setup, /unlock, /recover and /
 # each show the global toast (hifi L-4), then the failed-load screen (L-3) with its boxes at
 # 390x844. Retry while it still fails shows it again, and once it works loads the screen. Sign
@@ -28,7 +30,8 @@ NF=0
 # fail_keys: GET /protected/keys fails from now on. prove_failed: only that request failed, and
 # the API process is the one that was running, still answering other calls.
 trap net_fail_stop EXIT
-fail_keys() { NF=$((NF + 1)); NFLOG="$EV/net-fail-$NF.log"; net_fail_start GET /protected/keys "$NFLOG" || die "could not intercept GET /protected/keys"; }
+fail_requests() { NF=$((NF + 1)); NFLOG="$EV/net-fail-$NF.log"; net_fail_start "$1" "$2" "$NFLOG" || die "could not intercept $1 $2"; }
+fail_keys() { fail_requests GET /protected/keys; }
 prove_failed() {
   local nfail nother; nfail="$(grep -c '^fail ' "$NFLOG" || true)"; nother="$(grep '^fail ' "$NFLOG" | grep -vc '^fail GET http://localhost:9000/protected/keys$' || true)"
   check "interception failed ${nfail} GET /protected/keys and nothing else (other failed: $nother)" '[[ "$nfail" -ge 1 && "$nother" == 0 ]]'
@@ -39,22 +42,23 @@ FAILED_TEXT='document.body.innerText.trim().split(/\n+/).join("|")'
 ids="$(vault token.sh ensure-users)"; UA="$(sed 's/.*a=\([^ ]*\).*/\1/' <<<"$ids")"; UB="$(sed 's/.*b=\([^ ]*\).*/\1/' <<<"$ids")"
 [[ "$(db "select count(*) from user_keys where clerk_user_id='$UB'")" == 0 ]] || die "B must have no bundle; run reset.sh"
 
-log "== A signs in (finishing setup on a fresh database), then the page reloads, which locks the vault"
+log "== A signs in (finishing setup on a fresh database), then the bundle loses its verifier and the page reloads"
 signin a | tee -a "$OUT"
 [[ "$(db "select count(*) from user_keys where clerk_user_id='$UA' and verifier_hash is not null")" == 1 ]] || die "A has no bundle with a verifier"
-ab reload >/dev/null; wait_js 'location.pathname === "/unlock"' 20
-
 log "== backfill: a bundle with no verifier"
 db "update user_keys set verifier_hash = NULL where clerk_user_id='$UA'" >/dev/null
 check "API reports has_verifier false" '[[ "$(has_verifier)" == false ]]'
+ab reload >/dev/null; wait_js 'location.pathname === "/unlock"' 20
 N0="$(nverifier)"
-ab network route '**/protected/keys/verifier' --abort >/dev/null
+fail_requests PUT /protected/keys/verifier
 "$S/unlock.sh" a | tee -a "$OUT"
 shot b-01-unlocked-with-put-aborted >/dev/null
 check "with the PUT aborted the unlock still opened the dashboard" '[[ "$(js location.pathname)" == / ]]'
-for _ in $(seq 1 20); do ab network requests --method PUT --filter /protected/keys/verifier | grep -q 'PUT' && break; sleep 0.25; done
+for _ in $(seq 1 40); do grep -q '^fail PUT ' "$NFLOG" && break; sleep 0.25; done
+nput="$(grep -c '^fail PUT http://localhost:9000/protected/keys/verifier$' "$NFLOG" || true)"; nother="$(grep '^fail ' "$NFLOG" | grep -vc '^fail PUT http://localhost:9000/protected/keys/verifier$' || true)"
+check "the unlock sent PUT /protected/keys/verifier and the interception aborted it (aborted: $nput, other failed: $nother)" '[[ "$nput" -ge 1 && "$nother" == 0 ]]'
 check "the aborted PUT left the bundle without a verifier" '[[ "$(db "select count(*) from user_keys where verifier_hash is null")" == 1 ]]'
-ab network unroute >/dev/null
+net_fail_stop
 ab reload >/dev/null; wait_js 'location.pathname === "/unlock"' 20
 "$S/unlock.sh" a | tee -a "$OUT"
 for _ in $(seq 1 20); do [[ "$(has_verifier)" == true ]] && break; sleep 0.5; done
