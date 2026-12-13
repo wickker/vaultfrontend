@@ -60,7 +60,7 @@ The verifier backfill and the failed-load screen run with `journeys/keys-verifie
 | Screen   | `Couldn't load your keys` as the `h1` (y 64 to 96), `Retry` (y 112 to 152, full width), `Sign out` (y 788 to 828, centred). `document.body.innerText` is exactly those three lines |
 | Buttons  | `find role button click --name Retry --exact`, `--name "Sign out" --exact`                                                                                                         |
 | Retry    | refetches `GET /keys`. The spinner shows while it runs, then the screen or this one again with a fresh toast                                                                       |
-| Sign out | the same handler as the unlock screen's, but `signout.sh` uses it only on `/setup` and `/unlock`. On `/` click `Sign out` directly                                                                                |
+| Sign out | the same handler as the unlock screen's, but `signout.sh` uses it only on `/setup` and `/unlock`. On `/` click `Sign out` directly                                                 |
 | Toast    | `#modal-toasts` holds `Network Error` for the first 5 s                                                                                                                            |
 
 The journey also compares L-3's `Sign out` with the unlock screen's and `Retry` with Setup step 2's `Continue` (classes, size, colour, icon). A restarted API takes a few seconds to fetch Clerk's keys, so it warms the API with one call before it presses Retry. Without that a 401 from `GET /keys` also shows the failed-load screen.
