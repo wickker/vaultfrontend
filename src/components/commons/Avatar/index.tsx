@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { getRandomPastelColor, mc } from '@/utils/functions/commons'
 
 type AvatarProps = {
@@ -7,6 +8,8 @@ type AvatarProps = {
 }
 
 const Avatar = ({ url = '', email = '', className }: AvatarProps) => {
+  const [bgColor] = useState(getRandomPastelColor)
+
   if (url) {
     return (
       <img
@@ -17,7 +20,6 @@ const Avatar = ({ url = '', email = '', className }: AvatarProps) => {
     )
   }
 
-  const bgColor = getRandomPastelColor()
   return (
     <div
       className={mc(
