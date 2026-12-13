@@ -21,7 +21,7 @@ Run `yarn build` before you call a change done.
 ## Layout
 
 - `src/@types/`: zod schemas plus inferred types, one file per resource. These mirror the API's request and response shapes by hand.
-- `src/services/index.ts`: every API call, each a plain `async (request) => data`, and `installTokenInterceptor`. An axios request interceptor reads Clerk's token as each request is sent and sets `Authorization`, so a service never sees a token. `src/hooks/useTokenInterceptor.ts` installs it once, in `AppRoutes`, in a layout effect so it is in place before any query's first request.
+- `src/services/index.ts`: every API call, each a plain `async (request) => data`, and `installTokenInterceptor`. Each call parses `res.data` with its schema from `src/@types/` through `parse` in `src/services/parse.ts`. A response of the wrong shape throws a `ResponseError`, and the global toast shows its plain message. `src/@types/fixtures/` holds one real response per call, captured from the local API by `.claude/skills/verify/scripts/capture-fixtures.sh` (rerun it when an API shape changes), and `src/services/responses.test.ts` feeds each to its schema. An axios request interceptor reads Clerk's token as each request is sent and sets `Authorization`, so a service never sees a token. `src/hooks/useTokenInterceptor.ts` installs it once, in `AppRoutes`, in a layout effect so it is in place before any query's first request.
 - `src/hooks/queries/`: one file per resource (`useItem.ts`, `useRecord.ts`, `useCategory.ts`, `useKeys.ts`) of top-level hooks that wrap the services in `useQuery` and `useMutation`: `useItemsQuery()`, `useDeleteItem(onSuccess)`. Components import the hooks they use by name.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
@@ -52,7 +52,7 @@ Run `yarn build` before you call a change done.
 
 ## Env
 
-`.env.local` and `.env.production` hold `VITE_BASE_URL`, `VITE_BE_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY`. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are read from the same env but aren't in either file. The verify skill sets the first to 5 in `.env.local` for one run and restores the file after. `journeys/pwa-update.sh` passes the second as process env to `vite build`, so no file changes.
+`src/configs/index.ts` parses `import.meta.env` with zod when the app starts. A missing or invalid `VITE_BE_BASE_URL` (a URL) or `VITE_CLERK_PUBLISHABLE_KEY` stops the app with an error that names it. `.env.local` and `.env.production` hold those two and `VITE_BASE_URL`, which nothing reads. Both files are tracked in git. Only put public values in them. `VITE_AUTO_LOCK_SECONDS` (idle seconds before the vault locks, default 900) and `VITE_UPDATE_CHECK_SECONDS` (seconds between update checks, default 3600) are optional, read from the same env, and aren't in either file. The verify skill sets the first to 5 in `.env.local` for one run and restores the file after. `journeys/pwa-update.sh` passes the second as process env to `vite build`, so no file changes.
 
 ## Verify
 

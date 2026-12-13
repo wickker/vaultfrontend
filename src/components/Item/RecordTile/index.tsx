@@ -30,14 +30,13 @@ const RecordTile = ({
     !record.unreadable &&
     (record.name === RecordType.PASSWORD || record.name === RecordType.PIN)
 
-  const renderValue = () => {
-    if (showValue) return record.value
-
-    return record.value
-      .split('')
-      .map(() => '*')
-      .join('')
-  }
+  const renderValue = (value: string) =>
+    showValue
+      ? value
+      : value
+          .split('')
+          .map(() => '*')
+          .join('')
 
   const handleToggleValueDisplay = (
     e: MouseEvent<HTMLButtonElement>,
@@ -106,7 +105,7 @@ const RecordTile = ({
       >
         {record.unreadable
           ? 'This record could not be decrypted. Open it to enter it again.'
-          : renderValue()}
+          : renderValue(record.value)}
       </div>
     </div>
   )

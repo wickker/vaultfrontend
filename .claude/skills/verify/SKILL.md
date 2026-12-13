@@ -110,6 +110,8 @@ The PWA update runs with `journeys/pwa-update.sh` (see `features/pwa-update.md`)
 
 The crypto module's wire check and timing run with `journeys/crypto.sh` (see `features/crypto.md`). It needs a fresh API database.
 
+`scripts/capture-fixtures.sh` saves one real response per API call into `src/@types/fixtures/`, as test user A on a fresh API database. The unit tests parse them. Rerun it after an API shape changes.
+
 To call the API directly as a test user, or read the DB, use vault's helpers:
 
 ```bash

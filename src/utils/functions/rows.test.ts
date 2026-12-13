@@ -83,7 +83,7 @@ describe('opening rows', () => {
   it('opens categories and records, and a record with one bad field is unreadable', async () => {
     const category = await openCategory(scope, {
       id: 2,
-      color: '#fff',
+      color: '#584566',
       name: await sealField(scope, 'categories', 2, 'name', 'Work'),
       enc_version: 2,
     })
@@ -102,11 +102,21 @@ describe('opening rows', () => {
       ...good,
       value: await sealField(scope, 'records', 6, 'value', 'x'),
     }
-    expect(await openRecord(scope, bad)).toEqual({
+    expect(await openRecord(scope, bad)).toEqual({ id: 5, unreadable: true })
+  })
+
+  it('keeps a record whose decrypted name is outside RecordType, as a Secret', async () => {
+    const odd = {
       id: 5,
-      name: '',
-      value: '',
-      unreadable: true,
+      name: await sealField(scope, 'records', 5, 'name', 'Gym locker'),
+      value: await sealField(scope, 'records', 5, 'value', '4321'),
+      enc_version: 2 as const,
+    }
+    expect(await openRecord(scope, odd)).toEqual({
+      id: 5,
+      name: 'Secret',
+      value: '4321',
+      unreadable: false,
     })
   })
 
@@ -126,7 +136,11 @@ describe('opening rows', () => {
       ],
     })
     expect(res.name).toBe('Mail')
-    expect(res.records.map((r) => r.name)).toEqual(['Email', 'Pin', ''])
+    expect(res.records.map((r) => (r.unreadable ? null : r.name))).toEqual([
+      'Email',
+      'Pin',
+      null,
+    ])
   })
 })
 
