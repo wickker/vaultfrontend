@@ -95,7 +95,7 @@ ab find label "Confirm master password" fill "password1" --exact >/dev/null
 wait_js 'document.querySelector("[role=alert]")?.innerText === "Too weak. Add more words or characters."' 10
 check "meter reads below 3 (got $(meter))" '[[ "$(meter)" -lt 3 ]]'
 check "alert reads 'Too weak. Add more words or characters.'" '[[ "$(alerts)" == "Too weak. Add more words or characters." ]]'
-check "Continue is disabled" '[[ "$(btn_disabled Continue)" == true ]]'
+check "Continue is disabled for a weak password" '[[ "$(btn_disabled Continue)" == true ]]'
 shot a-03-weak-password >/dev/null
 
 log "== step 1: a strong password with a different confirmation is refused"
@@ -104,7 +104,7 @@ ab find label "Confirm master password" fill "${PW}x" --exact >/dev/null
 wait_js 'document.querySelector("[role=alert]")?.innerText === "Passwords don'"'"'t match."' 10
 check "meter reads 3 or more (got $(meter))" '[[ "$(meter)" -ge 3 ]]'
 check "alert reads \"Passwords don't match.\"" '[[ "$(alerts)" == "Passwords don'"'"'t match." ]]'
-check "Continue is disabled" '[[ "$(btn_disabled Continue)" == true ]]'
+check "Continue is disabled for a mismatched confirmation" '[[ "$(btn_disabled Continue)" == true ]]'
 shot a-04-password-mismatch >/dev/null
 
 log "== step 1: matching strong password enables Continue"
@@ -208,7 +208,7 @@ check "body is exactly the bundle fields and the verifier" '[[ "$(jq -r "keys | 
 VER="$(jq -r .verifier <<<"$body")"
 check "the verifier matches the API pattern (32 bytes, standard padded base64)" '[[ "$VER" =~ ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$ ]]'
 check "GET /keys reports has_verifier true and no hash field" '[[ "$(vault api.sh a good GET /keys | cut -d" " -f2- | jq -c "[.has_verifier, (keys | map(select(test(\"verifier\"))) | join(\",\"))]")" == "[true,\"has_verifier\"]" ]]'
-check "GET /keys returns the bundle that was sent, and has_verifier true" '[[ "$(vault api.sh a good GET /keys | cut -d" " -f2- | jq -cS "del(.has_verifier)")" == "$(jq -cS "del(.verifier)" <<<"$body")" ]]'
+check "GET /keys returns the bundle that was sent" '[[ "$(vault api.sh a good GET /keys | cut -d" " -f2- | jq -cS "del(.has_verifier)")" == "$(jq -cS "del(.verifier)" <<<"$body")" ]]'
 check "DB: verifier_hash is the 32-byte SHA-256 of the verifier sent" '[[ "$(db "select encode(verifier_hash, \$\$hex\$\$) from user_keys")" == "$(printf %s "$VER" | base64 -d | shasum -a 256 | cut -d" " -f1)" ]]'
 
 log "== storage while unlocked holds no key material"

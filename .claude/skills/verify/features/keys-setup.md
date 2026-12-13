@@ -17,11 +17,11 @@ A signed-in user with no key bundle can't reach the dashboard. Every signed-in r
 
 ## Driving it with agent-browser
 
-Proven by unit tests: `src/components/Keys/Setup/strength.test.ts` (which passwords score 3 or more), `src/components/Keys/Setup/confirm.test.ts` (the retype rule) and `src/crypto/crypto.test.ts` (the bundle's shape, the verifier and the recovery key's format). Driven end to end by `journeys/auth.sh`, phase 1 (the setup screens) and the start of phase 2.
+Proven by unit tests: `src/components/Keys/Setup/strength.test.ts` (which passwords score 3 or more), `src/components/Keys/Setup/confirm.test.ts` (the retype rule) and `src/crypto/crypto.test.ts` (the bundle's shape, the verifier and the recovery key's format). Driven end to end by `journeys/auth.sh`: phase 1 (the setup screens), the start of phase 2, phase 4 (the failed load on `/setup`) and phase 5 (the 409 from a second tab).
 
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (`reset.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (`reset.sh`), `doctor.sh` exits 0, and A and B have no `user_keys` row (`auth.sh` refuses to start otherwise).
 
 ```bash
 .claude/skills/verify/scripts/journeys/auth.sh
@@ -55,7 +55,7 @@ To finish setup for any journey that needs a user on the dashboard, run `scripts
 
 ## Gotchas
 
-- A second run needs a fresh database, because A keeps its bundle. `reset.sh` deletes both test users' rows in a second, without restarting the API, Postgres or vite.
+- A second run needs a fresh database, because A and B keep their bundles. `reset.sh` deletes both test users' rows in a second, without restarting the API, Postgres or vite.
 - Setup puts the new vault key in memory, so the user reaches the dashboard without unlocking. A reload locks it (see `keys-unlock.md`), which `auth.sh`'s reload and `/setup` steps unlock through.
 - A 409 from `POST /keys` (a bundle made in another tab) sends the user to `/unlock` with a note. `auth.sh` drives it (`keys-unlock.md`).
 - If `GET /keys` fails (not 404), `/setup` shows the global error toast, then the failed-load screen with Retry and Sign out (`keys-unlock.md`). `doctor.sh` tells you whether the API is up.

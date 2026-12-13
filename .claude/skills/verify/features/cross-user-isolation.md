@@ -2,7 +2,7 @@
 
 Each user sees only their own items, records and categories. This must still hold when one user signs out and another signs in on the same device without a reload, because the SPA's query cache survives that switch.
 
-Unit tests: `src/utils/functions/rows.test.ts` (a row opens only with the vault key and row id it was sealed for) and `src/utils/functions/defaultCategory.test.ts`. End to end: `journeys/smoke.sh`, from "A signs out, B signs in" on.
+Unit tests: `src/utils/functions/rows.test.ts` (a row opens only with the vault key and row id it was sealed for) and `src/utils/functions/defaultCategory.test.ts`. End to end: `journeys/smoke.sh`: A's DB owner and category checks after A's first item, then everything from A's own API listing and Bearer report on.
 
 ## Sub-features
 
@@ -24,8 +24,8 @@ Preconditions:
 - `doctor.sh` exits 0 and the browser is on `/`, on a fresh API database (`reset.sh`).
 
 - **Run the journey.** Run `scripts/journeys/smoke.sh`. Exit 0 and a last line of `== result: PASS` mean every check passed.
-- **What it does.** A signs in and finishes key setup (`signin.sh` runs `setup.sh`), A clicks `Add item` → types `fe-a-item-<epoch>-verify` → Save, with the modal's preselected "Default". The Category control's accessible name is its label plus its value, so the journey waits for `button "Category Default"` in `snapshot -i`, which proves the modal preselected Default. `smoke.sh` then runs its records, search, sort, filter and delete steps. It checks the DB row's `clerk_user_id` is A's id and its category is A's own version 2 "Default", and after a reload and an unlock A still sees the item. Logout, then B signs in in the same tab (and finishes its own setup) while the script samples the page text every 0.2s, and at least 5 frames must have been sampled. A's names must never appear, the settled dashboard must not show them, A's rows in the DB must be unchanged, and `api.sh a good GET '/items?order_by=name_asc'` returns A's rows with no plaintext name while B's returns `[]` until B adds its own.
-- **Proof.** `<evidence>/smoke.txt`, `smoke-a.har`, `smoke-b.har` and the `smoke-*.png` screenshots. `smoke-b-02-dashboard.png` shows "No items yet!" when B has no items.
+- **What it does.** A signs in and finishes key setup (`signin.sh` runs `setup.sh`), A clicks `Add item`, types `fe-a-item-<epoch>-verify`, opens and closes the Category menu by keyboard and presses Enter in Name to save, with the modal's preselected "Default". B's item is saved with the mouse through `add_item`. The Category control's accessible name is its label plus its value, so the journey waits for `button "Category Default"` in `snapshot -i`, which proves the modal preselected Default. `smoke.sh` then runs its records, search, sort, filter and delete steps. It checks the DB row's `clerk_user_id` is A's id and its category is A's own version 2 "Default", and after two reloads and unlocks A still sees the item. Logout, then B signs in in the same tab (and finishes its own setup) while the script samples the page text every 0.2s, and at least 5 frames must have been sampled. A's names must never appear, the settled dashboard must not show them, A's rows in the DB must be unchanged, and `api.sh a good GET '/items?order_by=name_asc'` returns A's rows with no plaintext name while B's returns `[]` until B adds its own.
+- **Proof.** `<evidence>/smoke.txt`, `smoke-a.har`, `smoke-b.har`, `smoke-a-bearer.txt` and `smoke-b-bearer.txt` (one `<status> <sub>` line per request, the `iso-token` evidence), `a-storage.json` and the `smoke-*.png` screenshots. A `smoke-b-LEAK-frame-<n>.png` appears only when a sampled frame showed A's names. `smoke-b-02-dashboard.png` shows "No items yet!" when B has no items.
 
 ## Gotchas
 
