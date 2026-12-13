@@ -1,8 +1,8 @@
-// Reads a test user's rows through the API and checks them against the seeded manifest, from
-// outside the app: version 2 fields are opened with the vault key (unwrapped from the saved
-// recovery key) and the real row id, version 1 fields are compared as stored. Exits 1 on any
-// difference, a missing or extra row, or a duplicate. Prints counts, never values.
-//   [UNWRAP_PASSWORD=<master password>] npx vite-node check-rows.ts <a|b> <manifest.json> [expected-v1-count]
+// Reads a test user's rows through the API and checks them against the journey's manifest, from
+// outside the app: every field is opened with the vault key (unwrapped from the saved recovery
+// key) and the real row id. Exits 1 on any difference, a row not at version 2, a missing or
+// extra row, or a duplicate. Prints counts, never values.
+//   [UNWRAP_PASSWORD=<master password>] npx vite-node check-rows.ts <a|b> <manifest.json>
 // With UNWRAP_PASSWORD set the vault key comes from the password copy instead of the recovery copy.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -22,7 +22,7 @@ type Manifest = {
   }>
 }
 
-const [user, manifestPath, expectedV1 = '0'] = process.argv.slice(2)
+const [user, manifestPath] = process.argv.slice(2)
 const manifest: Manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
 const repo = new URL('../../../../..', import.meta.url).pathname
 const tokenSh = `${repo}../vault/.claude/skills/verify/scripts/token.sh`
@@ -51,28 +51,29 @@ const { vaultKey: key } = process.env.UNWRAP_PASSWORD
       )
     )
 
-type Wire = { id: number; enc_version: 1 | 2 }
+type Wire = { id: number; enc_version: number }
+let bad = 0
+const fail = (msg: string) => {
+  bad += 1
+  console.log(`FAIL ${msg}`)
+}
 const open = async (
   row: Wire,
   table: 'categories' | 'items' | 'records',
   field: 'name' | 'value',
   stored: string
-) =>
-  row.enc_version === 1
-    ? stored
-    : decryptField(key, stored, {
-        userId,
-        table,
-        rowId: row.id,
-        field,
-        encVersion: 2,
-      })
-
-let bad = 0
-let v1 = 0
-const fail = (msg: string) => {
-  bad += 1
-  console.log(`FAIL ${msg}`)
+) => {
+  if (row.enc_version !== 2) {
+    fail(`${table} ${row.id} is version ${row.enc_version}, want 2`)
+    return stored
+  }
+  return decryptField(key, stored, {
+    userId,
+    table,
+    rowId: row.id,
+    field,
+    encVersion: 2,
+  })
 }
 
 const cats: Array<Wire & { name: string; color: string }> =
@@ -83,7 +84,6 @@ const items: Array<Wire & { name: string; category_id: number }> = await call(
 const catName = new Map<number, string>()
 const seenCats: Array<string> = []
 for (const c of cats) {
-  v1 += c.enc_version === 1 ? 1 : 0
   const name = await open(c, 'categories', 'name', c.name)
   catName.set(c.id, name)
   const want = manifest.categories.find((m) => m.name === name)
@@ -103,7 +103,6 @@ const seenItems: Array<string> = []
 let nRecords = 0
 const wantRecords = manifest.items.reduce((n, i) => n + i.records.length, 0)
 for (const it of items) {
-  v1 += it.enc_version === 1 ? 1 : 0
   const name = await open(it, 'items', 'name', it.name)
   seenItems.push(name)
   const want = manifest.items.find((m) => m.name === name)
@@ -117,7 +116,6 @@ for (const it of items) {
     await call(`/records?itemId=${it.id}`)
   const seen: Array<string> = []
   for (const r of group.records) {
-    v1 += r.enc_version === 1 ? 1 : 0
     nRecords += 1
     const rn = await open(r, 'records', 'name', r.name)
     const rv = await open(r, 'records', 'value', r.value)
@@ -136,8 +134,7 @@ if (
   )
 if (nRecords !== wantRecords)
   fail(`record count ${nRecords}, want ${wantRecords}`)
-if (v1 !== Number(expectedV1)) fail(`${v1} version 1 rows, want ${expectedV1}`)
 console.log(
-  `${bad ? 'FAIL' : 'ok'} categories=${seenCats.length} items=${seenItems.length} records=${nRecords} v1=${v1} bad=${bad}`
+  `${bad ? 'FAIL' : 'ok'} categories=${seenCats.length} items=${seenItems.length} records=${nRecords} bad=${bad}`
 )
 process.exit(bad ? 1 : 0)

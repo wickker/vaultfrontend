@@ -27,7 +27,7 @@ settle() { wait_js '!document.querySelector(".animate-spin")' 20; sleep 0.5; }
 nprotected() { ab network requests --filter /protected | grep -c 'protected' || true; }
 bundle_hex() { db "select encode($1, 'hex') from user_keys where clerk_user_id='$UA'"; }
 rows_digest() { echo "$(db "select md5(string_agg(name || value || enc_version::text, ',' order by id)) from records"):$(db "select md5(string_agg(name || enc_version::text, ',' order by id)) from items")"; }
-check_rows() { (cd "$REPO" && "$@" npx vite-node "$S/migration/check-rows.ts" a "$STATE/manifest-recover.json" 0 2>&1 | { grep -v '🍀' || true; }) | tee -a "$OUT"; }
+check_rows() { (cd "$REPO" && "$@" npx vite-node "$S/keys-recover/check-rows.ts" a "$STATE/manifest-recover.json" 2>&1 | { grep -v '🍀' || true; }) | tee -a "$OUT"; }
 to_dashboard() {
   ab eval 'document.querySelector("h1").parentElement.querySelector("button").click()' >/dev/null
   wait_js "$JS_DASHBOARD_READY" 20 || die "dashboard did not open from the item page"

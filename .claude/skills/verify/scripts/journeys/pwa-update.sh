@@ -3,7 +3,8 @@
 # VITE_BUILD_MARKER into one scratch dir (VITE_UPDATE_CHECK_SECONDS=5 is a test-only value, passed as
 # process env, never written to a file), serves it with `vite preview` on a free port (not 5173)
 # through pwa/preview.config.mjs, which logs each request, and checks:
-#  (a) rollout: a client built from main (c0eff9f) reaches this branch's build on one plain reload;
+#  (a) rollout: a client built from c0eff9f, from before the explicit registerSW call, reaches this
+#      branch's build on one plain reload;
 #  (b) typed input: with text in the email field, a resume and the timer start no update (no sw.js
 #      request, page and text untouched); once it is empty a resume picks up the next build;
 #  (c) two tabs: a tab that loads a release reloads the other tab, typed text included. That is
@@ -38,10 +39,13 @@ build() {
   (cd "$REPO" && VITE_BUILD_MARKER="$1" VITE_UPDATE_CHECK_SECONDS=5 node_modules/.bin/vite build \
     --mode pwa-verify --outDir "$DIST" --emptyOutDir >"$EV/pwa-build-$1.log" 2>&1) || die "build $1 failed, see pwa-build-$1.log"
 }
-# The client in production today: main's source, built into the same dir.
+# An older client: c0eff9f's source, installed from its own yarn.lock (it still imports packages
+# this branch removed), built into the same dir.
 build_base() {
-  log "== build $BASE_REV as $1 (what production serves)"
-  git -C "$REPO" archive "$BASE_REV" | tar -x -C "$BASE_SRC" && ln -s "$REPO/node_modules" "$BASE_SRC/node_modules"
+  log "== build $BASE_REV as $1 (an older client)"
+  git -C "$REPO" archive "$BASE_REV" | tar -x -C "$BASE_SRC" || die "git archive $BASE_REV failed"
+  (cd "$BASE_SRC" && yarn install --frozen-lockfile --prefer-offline --ignore-scripts >"$EV/pwa-install-$1.log" 2>&1) \
+    || die "yarn install for $BASE_REV failed, see pwa-install-$1.log"
   (cd "$BASE_SRC" && VITE_BUILD_MARKER="$1" node_modules/.bin/vite build \
     --mode pwa-verify --outDir "$DIST" --emptyOutDir >"$EV/pwa-build-$1.log" 2>&1) || die "build $1 failed, see pwa-build-$1.log"
 }
@@ -76,7 +80,7 @@ sleep 1
 open_app
 wait_js_p '!!navigator.serviceWorker.controller' 20 || die "page never came under service worker control"
 M0="$(marker)"; log "[base] marker $M0"
-check "production client is running" '[[ "$M0" == base ]]'
+check "the older client is running" '[[ "$M0" == base ]]'
 plant
 build v1
 sleep 2
