@@ -1,5 +1,5 @@
 import { Item } from '@/@types/items'
-import { GetItemsOrderBy } from '@/utils/constants/enums'
+import { GetItemsOrderBy, Route } from '@/utils/constants/enums'
 
 type View = {
   searchPhrase?: string
@@ -33,4 +33,15 @@ export const viewItems = (
       (a, b) =>
         Number(a.unreadable) - Number(b.unreadable) || compare[orderBy](a, b)
     )
+}
+
+export const itemPath = (id: number) => `${Route.ITEMS}/${btoa(String(id))}`
+
+export const parseItemId = (param: string | undefined) => {
+  try {
+    const decoded = atob(param ?? '')
+    return /^[1-9]\d*$/.test(decoded) ? Number(decoded) : undefined
+  } catch {
+    return undefined
+  }
 }

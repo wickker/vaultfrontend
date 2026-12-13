@@ -7,7 +7,8 @@ import { ModalConfirmDelete, SwipeX } from '@/components/commons'
 import { SwipeXRef } from '@/components/commons/SwipeX'
 import { useDeleteItem } from '@/hooks/queries/useItem'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { CategoryColor, Route } from '@/utils/constants/enums'
+import { CategoryColor } from '@/utils/constants/enums'
+import { itemPath } from '@/utils/functions/items'
 
 type ItemTileProps = {
   item: Item
@@ -41,8 +42,7 @@ const ItemTile = ({
     swipeRef.current?.reset()
   }
 
-  const handleClickTile = () =>
-    navigate(`${Route.ITEMS}/${btoa(item.id.toString())}`)
+  const handleClickTile = () => navigate(itemPath(item.id))
 
   return (
     <>

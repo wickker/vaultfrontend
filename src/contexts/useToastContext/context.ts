@@ -9,20 +9,16 @@ export type ToastContextMethods = {
   close: (id: string) => void
 }
 
-type ToastContextSchema = {
-  toast: ToastContextMethods
-  toasts: Array<ToastPayload>
-}
-
-export const ToastContext = createContext<ToastContextSchema>({
-  toast: {
-    error: () => {},
-    warn: () => {},
-    success: () => {},
-    info: () => {},
-    close: () => {},
-  },
-  toasts: [],
+export const ToastContext = createContext<ToastContextMethods>({
+  error: () => {},
+  warn: () => {},
+  success: () => {},
+  info: () => {},
+  close: () => {},
 })
 
-export const useToastContext = () => useContext(ToastContext)
+export const ToastsContext = createContext<Array<ToastPayload>>([])
+
+export const useToastContext = () => ({ toast: useContext(ToastContext) })
+
+export const useToasts = () => useContext(ToastsContext)

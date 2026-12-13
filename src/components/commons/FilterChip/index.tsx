@@ -1,4 +1,4 @@
-import { MouseEvent, PropsWithChildren, useState } from 'react'
+import { PropsWithChildren, useState } from 'react'
 import { OptionItem } from '@/@types/commons'
 import { Chip, Options, Menu } from '@/components/commons'
 
@@ -20,11 +20,6 @@ const FilterChip = <T,>({
 }: FilterChipProps<T>) => {
   const [isVisible, setIsVisible] = useState(false)
 
-  const handleOpenSelect = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    setIsVisible(true)
-  }
-
   const handleSelect = (v: T) => {
     onChange(v)
     setIsVisible(false)
@@ -35,7 +30,7 @@ const FilterChip = <T,>({
       <Chip
         disabled={isDisabled}
         isPrimary={isPrimary}
-        onClick={handleOpenSelect}
+        onClick={() => setIsVisible(true)}
       >
         {children}
       </Chip>

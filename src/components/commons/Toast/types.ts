@@ -3,7 +3,7 @@ export const Toast = {
   INFO: 'Info',
   SUCCESS: 'Success',
   WARNING: 'Warning',
-}
+} as const
 
 export type Toast = (typeof Toast)[keyof typeof Toast]
 

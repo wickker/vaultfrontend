@@ -7,7 +7,7 @@ type ChipProps = {
   ComponentProps<'button'>
 
 const Chip = forwardRef<HTMLButtonElement, ChipProps>(
-  ({ isPrimary = false, children, ...props }, ref) => {
+  ({ isPrimary = false, type = 'button', children, ...props }, ref) => {
     return (
       <button
         className={mc(
@@ -15,6 +15,7 @@ const Chip = forwardRef<HTMLButtonElement, ChipProps>(
           !isPrimary && 'text-app-default border border-slate-300 bg-white'
         )}
         ref={ref}
+        type={type}
         {...props}
       >
         {children}

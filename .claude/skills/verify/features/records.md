@@ -7,8 +7,8 @@ An item's page lists its records, the actual secrets (password, PIN, username an
 - `records-list` lists the item's records, or "No records yet!".
 - `records-add` adds a record through `+` and the Add Record modal (Type, Value).
 - `records-generate` fills Value with a generated password (`Generate` in the modal).
-- `records-toggle` shows or hides a Password or Pin value, hidden by default. Other types show their value with no toggle.
-- `records-copy` copies a value to the clipboard and shows the toast "Content copied to clipboard!".
+- `records-toggle` shows or hides a Password or Pin value, hidden by default. Other types show their value with no toggle. The page keeps only the ids the user revealed, so a revealed value stays shown after another record is saved and the list refetches.
+- `records-copy` copies a value to the clipboard and shows the toast "Content copied to clipboard!". It calls `navigator.clipboard.writeText` with no permission query first, because Safari and Firefox reject a `clipboard-write` query. A failed write shows an error toast.
 - `records-edit` and `records-delete` update or delete a record (Update Record modal).
 - `records-encrypted` seals name and value in the browser (see "Encryption" below).
 
@@ -22,7 +22,7 @@ Preconditions:
 
 - Signed in as A with at least one item (add one per `items.md`). You are on that item's page.
 
-- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`). Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
+- **Add.** On the item page there are two `button.rounded-full`: back, then `+`. Take `ab snapshot -i -c` and click the `+` ref. `Add Record` opens. Pick a Type, fill Value with a unique secret, and click `Save` (`--exact`) or press Enter in Value. Expect `POST /protected/records 201` then `PUT /protected/records/<id> 200`, and the record tile shows.
 - **Stored encrypted.** Run `docker exec vault-verify-pg psql -U vault -d vault -tAc "select enc_version, name, value from records order by id desc limit 1"`. `enc_version` is 2, and neither the record type nor the value equals what you typed.
 - **Read-back.** Run `ab reload`, then `scripts/unlock.sh <a|b>`. The record still shows its value.
 - **Delete.** Open the record (its tile), and in Update Record click the trash icon (`ab click 'button:has(> svg.text-app-danger)'`), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. Expect `DELETE /protected/records/<id> 204`, no refetch, the modal closed, and `No records yet!` when it was the last one. The row gets `deleted_at`.
@@ -40,7 +40,7 @@ Preconditions:
 ## Gotchas
 
 - Driven by `journeys/records.sh`: add, edit, read-back after reload and unlock. No journey deletes a record or opens another user's item page. Both were driven by hand on 2026-12-13 (see SKILL.md's Known baseline).
-- The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1. The record modal takes the item id from that URL.
+- The base64 in the URL is `btoa(<item id>)`, so `/items/MQ==` is item 1. `itemPath` and `parseItemId` in `src/utils/functions/items.ts` build and read it, and the record modal takes the item id from it too. A param that isn't the base64 of a positive integer, such as `/items/%25%25` or `/items/YWJj`, shows the "Page not found" screen. Vite's dev server answers a raw `/items/%%` with its own "URI malformed" page before the app loads, so drive the encoded form.
 - The Update Record modal's `history.state` is `{ kind: 'edit', id }` and the page path. The modal reads the record from the query cache by id. A modal entry whose record isn't cached, or whose state doesn't parse, closes to the page under it instead of showing an empty form.
 - The API answers B with `404 {"message":"not found"}` for A's item (checked on 2026-12-08 with `api.sh b good GET "/records?itemId=<A's item>"`). The frontend shows a global error toast.
 - Clipboard copy needs page focus in headless mode. Use `ab clipboard read` to check the copied text.

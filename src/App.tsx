@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { ClerkProvider } from '@clerk/clerk-react'
 import {
   MutationCache,
@@ -75,18 +75,14 @@ const AppRoutes = () => {
 
 const App = () => {
   const { toast } = useToastContext()
-  const toastRef = useRef(toast)
-  useEffect(() => {
-    toastRef.current = toast
-  }, [toast])
 
   const [client] = useState(() => {
     const handleError = (err: AxiosError<AppError> | Error) => {
       if ('response' in err) {
-        toastRef.current.error(err.response?.data?.message || err.message)
+        toast.error(err.response?.data?.message || err.message)
         return
       }
-      toastRef.current.error(err.message || JSON.stringify(err))
+      toast.error(err.message || JSON.stringify(err))
     }
 
     return new QueryClient({

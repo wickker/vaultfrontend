@@ -141,7 +141,7 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
         }
       >
         <div className='flex flex-col p-6'>
-          <form>
+          <form onSubmit={handleSave}>
             <FormItem label='Name' error={errors.name?.message}>
               <Input
                 className='bg-app-background'
@@ -153,7 +153,7 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
               />
             </FormItem>
 
-            <FormItem label='Category' error={errors.name?.message}>
+            <FormItem label='Category' error={errors.category_id?.message}>
               <Controller
                 control={control}
                 name='category_id'

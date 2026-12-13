@@ -23,7 +23,7 @@ Preconditions:
 
 - Signed in as A (`scripts/signin.sh a`, which also finishes key setup), with the dashboard ready (`wait_js "$JS_DASHBOARD_READY"`).
 
-- **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
+- **Add.** Run `ab click 'button.rounded-full'`. The heading `Add Item` and a `form input` appear. Run `ab fill 'form input' fe-verify-<epoch>` and `ab find role button click --name Save --exact`, or press Enter in the field. The path returns to `/`, the tile shows the name, and `ab network requests --filter /protected/items` shows `POST ... 201`.
 - **Edit.** Click the tile's edit icon (find it with `ab snapshot -i -c`; it is the unlabeled button inside the tile). `Update Item` opens with the name filled in. Change it and Save. Expect `PUT /protected/items/<id> 200`, and the tile shows the new name after `ab reload` and `scripts/unlock.sh a`.
 - **Delete (trash).** In Update Item, click the trash icon (`ab click 'button:has(> svg.text-app-danger)'`, the only such button in any Update modal), wait for `Are you sure?`, then `ab find role button click --name Delete --exact`. Expect `DELETE /protected/items/<id> 204`, the tile gone at once and after reload and unlock, and `deleted_at` set on the item row.
 - **Delete (swipe).** Drag the tile left more than 140 px with `ab mouse move <center>`, `ab mouse down`, a few `ab mouse move` steps to about 220 px left, `ab mouse up`. `Are you sure?` opens about 500 ms later. Confirm as above, with the same request and result.
@@ -46,5 +46,6 @@ Preconditions:
 - The Sort and category chips are buttons (`find role button click --name Sort --exact`). Their menu animates in, so wait about 0.7 s before clicking an option, or the click lands on the chip.
 - The Update Item modal's `history.state` is `{ kind: 'edit', id }` and the page path. The modal reads the item from the query cache by id. A modal entry whose item isn't cached, or whose state doesn't parse, closes to the page under it instead of showing an empty form. Add Item's state is `{ kind: 'create', categoryId }`, and both read the category list from the cache.
 - A new item takes the category the dashboard filter is on. With the filter on `All` it takes the user's category named "Default", or the first category when there is none by that name. Every user has a real "Default" after setup (see [Categories](./categories.md)). To pick another category, click the modal's select (`form button`) and then the category by name.
+- The `+` button bounces while the list is scrolled to its bottom, within 1 px, so a zoomed page also counts.
 - The `+` button is disabled while items or categories are loading. Wait for `$JS_DASHBOARD_READY` before clicking.
 - The edit, search and Update Item trash icons have no accessible names.

@@ -1,4 +1,4 @@
-import { MouseEvent, useState } from 'react'
+import { useState } from 'react'
 import { FaChevronDown } from 'react-icons/fa6'
 import { OptionItem } from '@/@types/commons'
 import { Options, Menu } from '@/components/commons'
@@ -19,11 +19,6 @@ const Select = <T,>({ options = [], value, onChange }: SelectProps<T>) => {
     return selectedOption.text
   }
 
-  const handleOpenSelect = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    setIsVisible(true)
-  }
-
   const handleSelect = (v: T) => {
     onChange(v)
     setIsVisible(false)
@@ -36,8 +31,9 @@ const Select = <T,>({ options = [], value, onChange }: SelectProps<T>) => {
       </Menu>
 
       <button
+        type='button'
         className='text-app-default focus-visible-app bg-app-background grid w-full grid-cols-[1fr_auto] items-center gap-x-2 rounded-md p-2.5 text-left text-base hover:cursor-pointer'
-        onClick={handleOpenSelect}
+        onClick={() => setIsVisible(true)}
       >
         <div className='truncate'>{getLabel()}</div>
         <FaChevronDown className='h-4 w-4 text-slate-500' />
