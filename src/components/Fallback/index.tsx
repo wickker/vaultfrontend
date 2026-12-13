@@ -7,7 +7,9 @@ import { Route } from '@/utils/constants/enums'
 const Fallback = () => {
   const navigate = useNavigate()
 
-  const handleGoHome = () => navigate(Route.DASHBOARD)
+  const handleGoHome = () => {
+    void navigate(Route.DASHBOARD)
+  }
 
   return (
     <Page hideFooter>

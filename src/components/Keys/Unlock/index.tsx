@@ -44,7 +44,8 @@ const Unlock = () => {
   const keysExist = UnlockNoticeSchema.safeParse(location.state).success
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
-  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
+  if (keys.isError)
+    return <KeysLoadFailed onRetry={() => void keys.refetch()} />
   if (!keys.isSuccess) return <Spinner />
   if (keys.data === null) return <Navigate to={Route.SETUP} replace />
   if (vaultKey) return <Navigate to={next} replace />
@@ -116,7 +117,7 @@ const Unlock = () => {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className='flex flex-col'>
+        <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
           <FormItem
             label='Master password'
             htmlFor='unlock-master-password'
@@ -148,7 +149,7 @@ const Unlock = () => {
           type='button'
           variant={ButtonVariant.LINK}
           className='self-center'
-          onClick={() => navigate(recoverPath(next))}
+          onClick={() => void navigate(recoverPath(next))}
         >
           Forgot master password?
         </Button>
@@ -157,7 +158,7 @@ const Unlock = () => {
           type='button'
           variant={ButtonVariant.LINK}
           className='self-center text-slate-500'
-          onClick={() => signOut()}
+          onClick={() => void signOut()}
           icon={<RiLogoutBoxRLine className='h-5 w-5' />}
         >
           Sign out

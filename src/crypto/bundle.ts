@@ -26,11 +26,26 @@ const VERIFIER_INFO = utf8('vault-key-v1:verifier')
 const VAULT_KEY_BYTES = 32
 const WRAPPED_BYTES = 12 + VAULT_KEY_BYTES + 16
 
-const importVaultKey = async (raw: Uint8Array): Promise<VaultKey> =>
-  (await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [
+const isVaultKey = (key: CryptoKey): key is VaultKey =>
+  key.type === 'secret' &&
+  key.algorithm.name === 'AES-GCM' &&
+  !key.extractable &&
+  key.usages.includes('encrypt') &&
+  key.usages.includes('decrypt')
+
+const importVaultKey = async (raw: Uint8Array): Promise<VaultKey> => {
+  const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, [
     'encrypt',
     'decrypt',
-  ])) as VaultKey
+  ])
+  if (!isVaultKey(key)) {
+    throw new VaultCryptoError('unsupported', 'imported key is not a vault key')
+  }
+  return key
+}
+
+const isKeyVerifier = (text: string): text is KeyVerifier =>
+  /^[A-Za-z0-9+/]{43}=$/.test(text)
 
 const decodeWrapped = (text: string): Uint8Array => {
   const bytes = fromBase64(text)
@@ -98,7 +113,11 @@ const deriveVerifier = async (raw: Uint8Array): Promise<KeyVerifier> => {
     material,
     256
   )
-  return toBase64(new Uint8Array(bits)) as KeyVerifier
+  const verifier = toBase64(new Uint8Array(bits))
+  if (!isKeyVerifier(verifier)) {
+    throw new VaultCryptoError('malformed', 'verifier must be 32 bytes')
+  }
+  return verifier
 }
 
 type Unwrapped = { vaultKey: VaultKey; verifier: KeyVerifier }

@@ -55,12 +55,12 @@ export const useCreateItem = (
       return openItem(s, bound)
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
       onSuccess()
     },
     onError: (err) => {
       if (!(err instanceof BindError)) return
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
       onBindError()
     },
   })

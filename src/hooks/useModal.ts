@@ -18,13 +18,14 @@ export const useOpenModal = <M>() => {
   const navigate = useNavigate()
   const { pathname, search, hash } = useLocation()
 
-  return (modal: M) =>
-    navigate(RelativeRoute.MODAL, {
+  return (modal: M) => {
+    void navigate(RelativeRoute.MODAL, {
       state: {
         previousLocation: { pathname, search, hash },
         modal,
       } satisfies ModalLocationState,
     })
+  }
 }
 
 // The target is resolved once, when the modal opens. A later cache update,

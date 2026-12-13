@@ -9,8 +9,16 @@ const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 const CHARS = 26
 const GROUP = 4
 
-export const generateRecoveryKey = (): RecoveryKey =>
-  randomBytes(RECOVERY_KEY_BYTES) as RecoveryKey
+const isRecoveryKey = (bytes: Uint8Array): bytes is RecoveryKey =>
+  bytes.length === RECOVERY_KEY_BYTES
+
+export const generateRecoveryKey = (): RecoveryKey => {
+  const key = randomBytes(RECOVERY_KEY_BYTES)
+  if (!isRecoveryKey(key)) {
+    throw new VaultCryptoError('malformed', 'recovery key has the wrong size')
+  }
+  return key
+}
 
 export const formatRecoveryKey = (key: RecoveryKey): string => {
   let bits = 0
@@ -61,7 +69,10 @@ export const parseRecoveryKey = (text: string): RecoveryKey => {
   if (value !== 0) {
     throw new VaultCryptoError('malformed', 'recovery key has stray bits')
   }
-  return bytes as RecoveryKey
+  if (!isRecoveryKey(bytes)) {
+    throw new VaultCryptoError('malformed', 'recovery key has the wrong size')
+  }
+  return bytes
 }
 
 export const deriveRecoveryWrappingKey = async (

@@ -42,7 +42,7 @@ const KeyStep = ({ onSubmit, onBack }: KeyStepProps) => {
         Lost this key too? Your data can&apos;t be recovered.
       </p>
 
-      <form onSubmit={handleSubmit} className='flex flex-col'>
+      <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
         <FormItem
           label='Recovery key'
           htmlFor='recover-recovery-key'

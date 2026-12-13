@@ -17,7 +17,9 @@ const Categories = () => {
   const getCategories = useCategoriesQuery()
   const categories = getCategories.data ?? []
 
-  const handleGoBack = () => navigate(Route.PROFILE)
+  const handleGoBack = () => {
+    void navigate(Route.PROFILE)
+  }
 
   const handleAddCategory = () => openModal({ kind: 'create' })
 

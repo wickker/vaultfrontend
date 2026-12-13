@@ -63,12 +63,8 @@ const Dashboard = () => {
   )
 
   function getInitials(text: string) {
-    const str = text.trim().split(' ')
-    if (str.length === 0) return ''
-    if (str.length === 1) {
-      return str[0].charAt(0).toUpperCase()
-    }
-    return `${str[0].charAt(0)}${str[1].charAt(0)}`.toUpperCase()
+    const [first = '', second = ''] = text.trim().split(' ')
+    return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase()
   }
 
   const handleSearchChange = (s: string) => {
@@ -82,10 +78,9 @@ const Dashboard = () => {
 
   const handleAddItem = () => {
     const fallback = categories.find((c) => c.name === DEFAULT_CATEGORY.name)
-    openModal({
-      kind: 'create',
-      categoryId: categoryId || (fallback ?? categories[0]).id,
-    })
+    const targetId = categoryId || (fallback ?? categories[0])?.id
+    if (targetId === undefined) return
+    openModal({ kind: 'create', categoryId: targetId })
   }
 
   const handleEditItem = (id: number) => openModal({ kind: 'edit', id })

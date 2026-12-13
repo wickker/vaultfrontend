@@ -9,7 +9,7 @@ import {
   openRecordsByItem,
   sealField,
 } from './rows'
-import { DEFAULT_KDF_PARAMS, createKeyBundle } from '@/crypto'
+import { DEFAULT_KDF_PARAMS, RowId, createKeyBundle } from '@/crypto'
 
 let scope: Scope
 let other: Scope
@@ -26,7 +26,7 @@ beforeAll(async () => {
   }
 })
 
-const wireItem = async (id: number, name: string, rowId = id) => ({
+const wireItem = async (id: number, name: string, rowId: RowId = id) => ({
   id,
   name: await sealField(scope, 'items', rowId, 'name', name),
   category_id: 3,
@@ -45,7 +45,7 @@ describe('opening rows', () => {
       id: 1,
       category_id: 1,
       created_at: 'x',
-      enc_version: 1 as never,
+      enc_version: 1 as const,
     }
     for (const name of ['plain', 'abcd', 'Work Email', 'a'.repeat(64)]) {
       expect(await openItem(scope, { ...v1, name })).toMatchObject({
@@ -58,13 +58,13 @@ describe('opening rows', () => {
         id: 1,
         name: 'Username',
         value: 'hunter2',
-        enc_version: 1 as never,
+        enc_version: 1 as const,
       })
     ).toMatchObject({ unreadable: true })
   })
 
   it('marks a row sealed as pending unreadable instead of throwing', async () => {
-    const pending = await wireItem(7, 'Bank', 'pending' as never)
+    const pending = await wireItem(7, 'Bank', 'pending')
     expect(await openItem(scope, pending)).toMatchObject({
       name: '',
       unreadable: true,
@@ -147,18 +147,16 @@ describe('opening rows', () => {
 describe('createThenBind', () => {
   it('returns the bound row', async () => {
     const out = await createThenBind(
-      async () => ({ id: 4 }),
-      async (id) => ({ id: id * 10 })
+      () => Promise.resolve({ id: 4 }),
+      (id) => Promise.resolve({ id: id * 10 })
     )
     expect(out).toEqual({ id: 40 })
   })
 
   it('reports a failed second step as BindError without the cause', async () => {
     const run = createThenBind(
-      async () => ({ id: 4 }),
-      async () => {
-        throw new Error('secret-value')
-      }
+      () => Promise.resolve({ id: 4 }),
+      () => Promise.reject(new Error('secret-value'))
     )
     await expect(run).rejects.toBeInstanceOf(BindError)
     await expect(run).rejects.not.toThrow(/secret-value/)
@@ -168,12 +166,10 @@ describe('createThenBind', () => {
     let bound = false
     await expect(
       createThenBind(
-        async () => {
-          throw new Error('boom')
-        },
-        async () => {
+        () => Promise.reject(new Error('boom')),
+        () => {
           bound = true
-          return { id: 1 }
+          return Promise.resolve({ id: 1 })
         }
       )
     ).rejects.toThrow('boom')

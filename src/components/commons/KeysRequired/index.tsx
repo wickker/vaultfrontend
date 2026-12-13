@@ -18,7 +18,8 @@ const KeysRequired = ({ children }: PropsWithChildren) => {
     return <Navigate to={Route.SETUP} replace />
   }
 
-  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
+  if (keys.isError)
+    return <KeysLoadFailed onRetry={() => void keys.refetch()} />
 
   if (!keys.isSuccess) {
     return (

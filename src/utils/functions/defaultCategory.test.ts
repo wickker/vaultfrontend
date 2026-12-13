@@ -10,13 +10,17 @@ const deferred = () => {
 describe('ensureDefaultCategory', () => {
   it('creates one when the user has no category', async () => {
     const create = vi.fn().mockResolvedValue({})
-    expect(await ensureDefaultCategory('u', async () => 0, create)).toBe(true)
+    expect(
+      await ensureDefaultCategory('u', () => Promise.resolve(0), create)
+    ).toBe(true)
     expect(create).toHaveBeenCalledTimes(1)
   })
 
   it('creates nothing when the user already has a category', async () => {
     const create = vi.fn()
-    expect(await ensureDefaultCategory('u', async () => 1, create)).toBe(false)
+    expect(
+      await ensureDefaultCategory('u', () => Promise.resolve(1), create)
+    ).toBe(false)
     expect(create).not.toHaveBeenCalled()
   })
 
@@ -40,8 +44,8 @@ describe('ensureDefaultCategory', () => {
     const gate = deferred()
     const createA = vi.fn(() => gate.promise)
     const createB = vi.fn().mockResolvedValue({})
-    const a = ensureDefaultCategory('a', async () => 0, createA)
-    const b = ensureDefaultCategory('b', async () => 0, createB)
+    const a = ensureDefaultCategory('a', () => Promise.resolve(0), createA)
+    const b = ensureDefaultCategory('b', () => Promise.resolve(0), createB)
     await b
     expect(createB).toHaveBeenCalledTimes(1)
     gate.resolve()
@@ -63,8 +67,10 @@ describe('ensureDefaultCategory', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValueOnce({})
     await expect(
-      ensureDefaultCategory('u', async () => 0, create)
+      ensureDefaultCategory('u', () => Promise.resolve(0), create)
     ).rejects.toThrow('network')
-    expect(await ensureDefaultCategory('u', async () => 0, create)).toBe(true)
+    expect(
+      await ensureDefaultCategory('u', () => Promise.resolve(0), create)
+    ).toBe(true)
   })
 })

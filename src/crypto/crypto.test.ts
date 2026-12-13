@@ -163,7 +163,7 @@ describe('key bundle', () => {
       code: 'unsupported',
     })
     await expect(
-      unwrapWithPassword({ ...bundle, version: 2 as 1 }, 'pw')
+      unwrapWithPassword(Object.assign({}, bundle, { version: 2 }), 'pw')
     ).rejects.toMatchObject({ code: 'unsupported' })
   })
 
@@ -223,7 +223,9 @@ describe('key bundle', () => {
     const spy = vi
       .spyOn(crypto, 'getRandomValues')
       .mockImplementationOnce((array) => {
-        ;(array as Uint8Array).set(Uint8Array.from({ length: 32 }, (_, i) => i))
+        if (array instanceof Uint8Array) {
+          array.set(Uint8Array.from({ length: 32 }, (_, i) => i))
+        }
         return array
       })
     try {
@@ -285,7 +287,7 @@ describe('field encryption', () => {
       ).rejects.toMatchObject({ code: 'wrong-key' })
     }
     await expect(
-      decryptField(key, ct, { ...context, encVersion: 3 as 2 })
+      decryptField(key, ct, Object.assign({}, context, { encVersion: 3 }))
     ).rejects.toBeInstanceOf(VaultCryptoError)
   })
 

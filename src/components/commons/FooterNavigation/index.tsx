@@ -30,7 +30,7 @@ const FooterNavigation = () => {
               'hover:cursor-pointer',
               isSelected && 'text-app-default'
             )}
-            onClick={() => navigate(route.path)}
+            onClick={() => void navigate(route.path)}
             key={route.path}
           >
             {route.icon}

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { argon2id } from 'hash-wasm'
+import { KeyBundleSchema } from '../../../../../src/@types/keys'
 
-const bundle = JSON.parse(readFileSync(process.env.BUNDLE_FILE!, 'utf8'))
+const bundle = KeyBundleSchema.omit({ has_verifier: true }).parse(
+  JSON.parse(readFileSync(process.env.BUNDLE_FILE!, 'utf8'))
+)
 const password = process.env.PW!
 const enc = new TextEncoder()
 const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'))

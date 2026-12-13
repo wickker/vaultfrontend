@@ -65,14 +65,14 @@ export const useCreateRecord = (
       return openRecord(s, bound)
     },
     onSuccess: (_record, request) => {
-      queryClient.invalidateQueries({
+      void queryClient.invalidateQueries({
         queryKey: QUERY_KEYS.GET_RECORDS(request.item_id),
       })
       onSuccess()
     },
     onError: (err) => {
       if (!(err instanceof BindError)) return
-      queryClient.invalidateQueries({ queryKey: ['records'] })
+      void queryClient.invalidateQueries({ queryKey: ['records'] })
       onBindError()
     },
   })

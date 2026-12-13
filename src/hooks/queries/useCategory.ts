@@ -40,8 +40,9 @@ const createCategory = async (s: Scope, request: CreateCategoryRequest) => {
 
 const useInvalidateCategories = () => {
   const queryClient = useQueryClient()
-  return () =>
-    queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_CATEGORIES })
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_CATEGORIES })
+  }
 }
 
 export const useCategoriesQuery = () => {

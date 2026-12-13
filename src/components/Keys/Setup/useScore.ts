@@ -5,7 +5,7 @@ export const useScore = (password: string): Score => {
   const [scorer, setScorer] = useState<(password: string) => Score>()
 
   useEffect(() => {
-    loadScorer().then((fn) => setScorer(() => fn))
+    void loadScorer().then((fn) => setScorer(() => fn))
   }, [])
 
   return useMemo<Score>(

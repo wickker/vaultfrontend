@@ -12,8 +12,8 @@ import { itemPath } from '@/utils/functions/items'
 
 type ItemTileProps = {
   item: Item
-  categoryInitials: string
-  categoryColor: string
+  categoryInitials?: string
+  categoryColor?: string
   onEdit: () => void
 }
 
@@ -42,7 +42,7 @@ const ItemTile = ({
     swipeRef.current?.reset()
   }
 
-  const handleClickTile = () => navigate(itemPath(item.id))
+  const handleClickTile = () => void navigate(itemPath(item.id))
 
   return (
     <>
