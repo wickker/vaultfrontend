@@ -15,6 +15,14 @@ The scripts in `.claude/skills/verify/scripts/` start three things and drive the
 
 Run every script from any directory. They are bash; call them by path, do not `source` them from zsh.
 
+## Design spec
+
+For a change that affects a screen's look or behaviour, the owner approves and signs off its hifis frames before the work starts. A plan's frames live in Brain at `../../../Wiki/Personal/Projects/Vault/<plan>-hifis.html` from the repo root (see `CLAUDE.md`, "Plans and design files").
+
+Treat those frames as the source of truth when you verify the change. Compare each new or changed screen and state with its frame. Where the app and a frame differ, report the difference instead of choosing one. The fix is new code or a new frame the owner approves.
+
+Screens with no frame keep their current look as the reference. `scripts/screens/capture.sh` and `screens/pngdiff.mjs` show what moved against the base branch. Today the only hifis file is `security-redesign-hifis.html`, which covers setup, unlock and recover. Those three feature files cite its frame ids.
+
 ## Isolation
 
 One instance at a time. Port 5173 is fixed by the API's allowed origin, and port 9000 is fixed in the API's `main.go`.
