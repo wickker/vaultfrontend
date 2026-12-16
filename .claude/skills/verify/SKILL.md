@@ -21,7 +21,7 @@ For a change that affects a screen's look or behaviour, the owner approves and s
 
 Treat those frames as the source of truth when you verify the change. Compare each new or changed screen and state with its frame. Where the app and a frame differ, report the difference instead of choosing one. The fix is new code or a new frame the owner approves.
 
-Screens with no frame keep their current look as the reference. `scripts/screens/capture.sh` and `screens/pngdiff.mjs` show what moved against the base branch. Today the only hifis file is `security-redesign-hifis.html`, which covers setup, unlock and recover. Those three feature files cite its frame ids.
+Screens with no frame keep their current look as the reference. `scripts/screens/capture.sh` and `screens/pngdiff.mjs` show what moved against the base branch.
 
 ## Isolation
 
