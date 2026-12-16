@@ -1,8 +1,10 @@
-import { MouseEvent, PropsWithChildren, useState } from 'react'
+import { PropsWithChildren, useState } from 'react'
 import { OptionItem } from '@/@types/commons'
 import { Chip, Options, Menu } from '@/components/commons'
 
 type FilterChipProps<T = string> = {
+  // What the chip filters or sorts by, such as "Category". It names the menu.
+  label: string
   isDisabled?: boolean
   isPrimary?: boolean
   options: Array<OptionItem<T>>
@@ -11,6 +13,7 @@ type FilterChipProps<T = string> = {
 } & PropsWithChildren
 
 const FilterChip = <T,>({
+  label,
   isDisabled = false,
   isPrimary = false,
   options = [],
@@ -19,11 +22,6 @@ const FilterChip = <T,>({
   children,
 }: FilterChipProps<T>) => {
   const [isVisible, setIsVisible] = useState(false)
-
-  const handleOpenSelect = (e: MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault()
-    setIsVisible(true)
-  }
 
   const handleSelect = (v: T) => {
     onChange(v)
@@ -35,13 +33,24 @@ const FilterChip = <T,>({
       <Chip
         disabled={isDisabled}
         isPrimary={isPrimary}
-        onClick={handleOpenSelect}
+        aria-haspopup='dialog'
+        aria-expanded={isVisible}
+        onClick={() => setIsVisible(true)}
       >
         {children}
       </Chip>
 
-      <Menu isVisible={isVisible} onClose={() => setIsVisible(false)}>
-        <Options options={options} value={value} onSelect={handleSelect} />
+      <Menu
+        isVisible={isVisible}
+        label={label}
+        onClose={() => setIsVisible(false)}
+      >
+        <Options
+          options={options}
+          value={value}
+          label={label}
+          onSelect={handleSelect}
+        />
       </Menu>
     </>
   )

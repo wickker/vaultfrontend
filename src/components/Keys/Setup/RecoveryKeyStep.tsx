@@ -53,7 +53,7 @@ const RecoveryKeyStep = ({ recoveryKey, onContinue }: RecoveryKeyStepProps) => {
         <Button
           type='button'
           variant={ButtonVariant.SECONDARY}
-          onClick={handleCopy}
+          onClick={() => void handleCopy()}
           icon={<RiFileCopyLine className='h-5 w-5' />}
         >
           Copy

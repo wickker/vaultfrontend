@@ -8,7 +8,7 @@ export const safeNext = (raw: string | null): string => {
   const unsafeChar = (c: string) =>
     c === '\\' || c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f
   if ([...raw].some(unsafeChar)) return Route.DASHBOARD
-  const path = raw.split(/[?#]/)[0]
+  const [path = raw] = raw.split(/[?#]/)
   return KEY_ROUTES.includes(path) ? Route.DASHBOARD : raw
 }
 

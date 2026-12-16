@@ -1,57 +1,49 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
-import { useLocation, useNavigate, useParams } from 'react-router'
-import { RecordModalProps } from './RecordModal'
+import { useNavigate, useParams } from 'react-router'
 import RecordTile from './RecordTile'
-import { AppLocation } from '@/@types/commons'
+import { RecordModalState } from '@/@types/commons'
+import { Record } from '@/@types/records'
 import { Button, NoItemsYet, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
+import Fallback from '@/components/Fallback'
 import { useToastContext } from '@/contexts/useToastContext/context'
-import useRecord from '@/hooks/queries/useRecord'
+import { useRecordsByItemQuery } from '@/hooks/queries/useRecord'
+import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType, RelativeRoute, Route } from '@/utils/constants/enums'
+import { RecordType, Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
+import { parseItemId } from '@/utils/functions/items'
+
+const isSecret = (r: Record) =>
+  !r.unreadable && (r.name === RecordType.PASSWORD || r.name === RecordType.PIN)
 
 const Item = () => {
-  const [recordIdsToHide, setRecordIdsToHide] = useState(new Set<number>([]))
+  const itemId = parseItemId(useParams().id)
+  if (itemId === undefined) return <Fallback />
+  return <ItemPage itemId={itemId} />
+}
+
+const ItemPage = ({ itemId }: { itemId: number }) => {
+  const [revealedIds, setRevealedIds] = useState(new Set<number>())
   const { toast } = useToastContext()
-  const location = useLocation()
   const navigate = useNavigate()
-  const { id } = useParams()
-  const itemId = parseInt(atob(id || ''))
-  const { useGetRecordsByItemQuery } = useRecord()
-  const getRecords = useGetRecordsByItemQuery(itemId)
+  const openModal = useOpenModal<RecordModalState>()
+  const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
 
-  const handleGoBack = () => navigate(Route.DASHBOARD)
+  const handleGoBack = () => void navigate(Route.DASHBOARD)
 
-  const toggleValueDisplay = (id: number) => {
-    if (recordIdsToHide.has(id)) {
-      setRecordIdsToHide((prev) => {
-        const copy = new Set(prev)
-        copy.delete(id)
-        return copy
-      })
-      return
-    }
-    setRecordIdsToHide((prev) => {
-      const copy = new Set(prev)
-      copy.add(id)
-      return copy
+  const toggleValueDisplay = (id: number) =>
+    setRevealedIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
     })
-  }
 
-  const handleAddRecord = () =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: {
-          itemId,
-        },
-        previousLocation: location,
-      } satisfies AppLocation<RecordModalProps>,
-    })
+  const handleAddRecord = () => openModal({ kind: 'create' })
 
   const renderRecords = () => {
     if (getRecords.isFetching)
@@ -68,10 +60,9 @@ const Item = () => {
         {getRecords.data.records.map((record) => (
           <RecordTile
             record={record}
-            showValue={!recordIdsToHide.has(record.id)}
+            showValue={!isSecret(record) || revealedIds.has(record.id)}
             onToggleValueDisplay={toggleValueDisplay}
-            onCopy={() => copyToClipboard(record.value, toast)}
-            itemId={itemId}
+            onCopy={(text) => void copyToClipboard(text, toast)}
             key={record.id}
           />
         ))}
@@ -79,24 +70,13 @@ const Item = () => {
     )
   }
 
-  useEffect(() => {
-    if (hasRecords) {
-      const idsToHide = getRecords.data.records
-        .filter(
-          (r) => r.name === RecordType.PASSWORD || r.name === RecordType.PIN
-        )
-        .map((r) => r.id)
-      setRecordIdsToHide(new Set(idsToHide))
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [getRecords.data?.records])
-
   return (
     <Page
       hideFooter
       header={
         <div className='bg-app-background flex w-0 min-w-full items-center gap-x-6 p-6'>
           <Button
+            aria-label='Back'
             icon={<IoChevronBack className='h-5 w-5' />}
             className='rounded-full p-2'
             variant={ButtonVariant.SECONDARY}
@@ -115,6 +95,7 @@ const Item = () => {
 
       <div className='absolute right-0 bottom-0 p-6'>
         <Button
+          aria-label='Add record'
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddRecord}

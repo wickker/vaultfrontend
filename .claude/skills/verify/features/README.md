@@ -5,7 +5,7 @@ This directory is the maintained source for verifying what a user of the Vault P
 ## Baseline preconditions
 
 - `up.sh` has printed `up: app=http://localhost:5173 ...` and `doctor.sh` exits 0.
-- The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. A reused API may already hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
+- The vault API runs against the throwaway `vault-verify-pg` database, which starts empty on each vault `up.sh`. `scripts/reset.sh` puts it back to that state for both test users without restarting anything, and `scripts/run-all.sh` runs it before every journey. `../coverage.md` says where each of the old eleven journeys' checks lives now. A reused API may hold rows from other runs, so name what you create uniquely (`fe-verify-<epoch>`) and assert on that name.
 - Test users: A is `vault-verify-a+clerk_test@example.com`, B is `vault-verify-b+clerk_test@example.com`. The verification code is always `424242`.
 - The browser starts signed out on `/`.
 - A user with no key bundle lands on `/setup` after sign-in, and one with a bundle lands on `/unlock`. `scripts/signin.sh` finishes setup or unlocks through the real screens, unless it gets `--no-setup`.
@@ -29,13 +29,13 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 
 ## Features
 
-- [Sign in and sign out](./auth.md): Clerk email-code sign-in, Logout from Profile, auth-only routes.
-- [Cross-user isolation](./cross-user-isolation.md): one user never sees another user's items, including across a sign-out and sign-in in one tab. Proven by `journeys/cross-user.sh`.
-- [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter.
-- [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password.
-- [Categories](./categories.md): list, add, edit and delete categories from Profile. Every user owns a real "Default", created at setup. Proven by `journeys/default-category.sh`.
-- [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Proven by `journeys/keys-setup.sh`.
-- [Key unlock](./keys-unlock.md): after sign-in the master password unlocks the vault, and the key lives in memory only. Reload, sign-out and idle time lock it again. Proven by `journeys/keys-unlock.sh` and `journeys/keys-autolock.sh`.
-- [Key recovery](./keys-recover.md): a user who forgot the master password enters the recovery key at `/recover` and sets a new one, with a new salt and no re-encryption. Proven by `journeys/keys-recover.sh`.
-- [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, wire check against `POST /keys`, and unwrap timing under CPU throttling. Proven by `journeys/crypto.sh`.
-- [PWA update](./pwa-update.md): an open or resumed PWA checks for a new release hourly and on resume, and skips the check while an input holds text. Proven by `journeys/pwa-update.sh`.
+- [Sign in and sign out](./auth.md): Clerk email-code sign-in, Logout from Profile, auth-only routes. No unit test covers Clerk sign-in. Driven by `journeys/auth.sh` and `journeys/smoke.sh`.
+- [Cross-user isolation](./cross-user-isolation.md): one user never sees another user's items, including across a sign-out and sign-in in one tab. Unit tests in `rows.test.ts` and `defaultCategory.test.ts`. Driven by `journeys/smoke.sh`.
+- [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter. Unit tests in `items.test.ts` and `rows.test.ts`. Driven by `journeys/smoke.sh`.
+- [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password. Unit tests in `rows.test.ts`. Driven by `journeys/smoke.sh`.
+- [Categories](./categories.md): list, add, edit and delete categories from Profile. Every user owns a real "Default", created on the first signed-in route after setup. Unit tests in `defaultCategory.test.ts`. Driven by `journeys/smoke.sh`.
+- [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Unit tests in `strength.test.ts` and `confirm.test.ts`. Driven by `journeys/auth.sh`.
+- [Key unlock](./keys-unlock.md): after sign-in the master password unlocks the vault, and the key lives in memory only. Reload, sign-out and idle time lock it again. Unit tests in `next.test.ts`, `idle.test.ts` and `crypto.test.ts`. Driven by `journeys/auth.sh`.
+- [Key recovery](./keys-recover.md): a user who forgot the master password enters the recovery key at `/recover` and sets a new one, with a new salt and no re-encryption. Unit tests in `recoveryKey.test.ts`. Driven by `journeys/auth.sh`.
+- [Vault key module](./crypto.md): bundle creation and unwrap, field encryption, the wire check against `POST /keys` and unwrap timing under CPU throttling. Unit tests in `crypto.test.ts`, the wire check in `journeys/auth.sh`, timing by hand with `scripts/crypto/perf.mjs`.
+- [PWA update](./pwa-update.md): an open or resumed PWA checks for a new release hourly and on resume, and skips the check while an input holds text. Unit tests in `pwaUpdate.test.ts`. Driven by `journeys/pwa-update.sh`.

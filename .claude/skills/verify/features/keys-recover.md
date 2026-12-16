@@ -4,7 +4,7 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 ## Sub-features
 
-- `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2.
+- `keys-recover-key`: step 1 of 2. A malformed or wrong key shows the alert and sends nothing to the server. The right one opens step 2. Both steps are forms, so Enter submits them.
 - `keys-recover-password`: step 2 of 2. The strength rule is setup's. Save and unlock needs a score of 3 or more and two matching fields.
 - `keys-recover-save`: one `PUT /protected/keys/password` with `kdf_params`, `kdf_salt`, `wrapped_key_password` and `verifier`. The verifier is the same as at setup (same vault key), so the DB's `verifier_hash` is unchanged, and a bundle that had none gets one from this call.
 - `keys-recover-load-failed`: when `GET /keys` fails (not 404), `/recover` shows the failed-load screen (hifi L-3): `h1` `Couldn't load your keys`, buttons `Retry` and `Sign out`, nothing else. Retry refetches. The full handle table is in `keys-unlock.md`.
@@ -17,15 +17,17 @@ A user who forgot the master password opens `/recover` from the unlock screen's 
 
 ## Driving it with agent-browser
 
+Proven by unit tests: `src/components/Keys/Recover/recoveryKey.test.ts` (the key is accepted however it is typed, a wrong one is refused, the rewrap changes the salt and leaves the recovery copy alone), `src/components/Keys/Setup/strength.test.ts` and `src/crypto/crypto.test.ts` (`resetPasswordWithRecoveryKey`, the verifier). Driven end to end by `journeys/auth.sh`: phase 6, and phase 4 for the failed load on `/recover`.
+
 Preconditions:
 
-- `up.sh` printed `up:` on a fresh API database (`down.sh`, then `up.sh`), `doctor.sh` exits 0, and A has no `user_keys` row.
+- `up.sh` printed `up:` on a fresh API database (run `reset.sh` before the journey), `doctor.sh` exits 0, and A and B have no `user_keys` row (`auth.sh` refuses to start otherwise).
 
 ```bash
-.claude/skills/verify/scripts/journeys/keys-recover.sh
+.claude/skills/verify/scripts/journeys/auth.sh
 ```
 
-It exits 0 when every check passes, and writes `keys-recover.txt`, `keys-recover.har`, `a-storage-recovered.json` and `a-NN-*.png` to the evidence folder. Handles it drives:
+It exits 0 when every check passes, and writes `auth.txt`, `auth-recover.har`, `a-storage-recovered.json` and `auth-a-NN-*.png` to the evidence folder. Handles it drives:
 
 | Handle                 | Value                                                                                                                                                                                                                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -40,21 +42,21 @@ It exits 0 when every check passes, and writes `keys-recover.txt`, `keys-recover
 | Network                | exactly one `PUT /protected/keys/password` (plus its `OPTIONS` preflight), no `POST`                                                                                                                                                                                                                   |
 | After                  | `next` (here `/profile`), unlocked                                                                                                                                                                                                                                                                     |
 
-Steps the journey runs:
+Steps `auth.sh` runs for recovery:
 
-- **Setup and data.** A finishes setup (`setup.sh` saves the recovery key), saves an item and a Username record, and `check-rows.ts` opens every row. The DB gives the hex of `kdf_salt`, `wrapped_key_password` and `wrapped_key_recovery`, and an md5 over every item and record row.
-- **Entry.** Sign out and in, `ab open /profile` lands on `/unlock?next=%2Fprofile`, and `Forgot master password?` opens `/recover` on step 1 with the warning "Lost this key too?".
+- **Setup and data.** A finished setup in phase 1, and the journey saves an item and a Username record, and `check-rows.ts` opens every row. The DB gives the hex of `kdf_salt`, `wrapped_key_password` and `wrapped_key_recovery`, and an md5 over every item and record row.
+- **Entry.** `ab open /profile` lands on `/unlock?next=%2Fprofile`, and `Forgot master password?` opens `/recover` on step 1 with the warning "Lost this key too?".
 - **Refusals.** `K7QF-2M9X` and `0000-0000-0000-0000-0000-00` each show the alert on step 1, and `ab network requests --filter /protected` lists nothing after both clicks.
 - **Step 2.** The right key shows no status and no alert, and the line "Your recovery key stays the same. Your items aren't touched.". `password1` shows the weak alert, and a strong password with a typo in the confirmation shows the mismatch alert. Save and unlock stays disabled for both. `Back` returns to step 1 with an empty key field.
 - **Save.** A strong matching password sends one `PUT` that answers 200, and the app lands on `/profile`.
 - **Database.** `kdf_salt` is new (16 bytes), `wrapped_key_password` is new, `wrapped_key_recovery` is byte-identical, `verifier_hash` is unchanged, and the row digest is unchanged.
 - **Decrypt.** `check-rows.ts` opens every row with the vault key from the new password (`UNWRAP_PASSWORD`) and again from the old recovery key.
 - **Reload.** The old password shows `Wrong master password.` with no `/protected` request. The new one unlocks, and the record's value is on the item page.
-- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt`, `verifier` and `wrapped_key_password`.
+- **Secrets.** The HAR (with bodies), console and a storage dump (which includes the URL) hold none of the recovery key (with dashes, without, lowercase, lowercase without dashes), the old password, the new password or the mistyped confirmation. The `PUT` body has exactly `kdf_params`, `kdf_salt`, `verifier` and `wrapped_key_password`.
 
 ## Gotchas
 
-- `ab open <url>` is a full reload, so it locks the vault. `signout.sh` can't find the footer icon on an item page, so the journey clicks back to the dashboard first.
-- The journey leaves A with the new password, so run it on its own fresh database, not after `keys-unlock.sh`.
+- `ab open <url>` is a full reload, so it locks the vault.
+- `auth.sh` leaves A with the new password (its idle-lock phase unlocks with it), so run `reset.sh` before the next run. `run-all.sh` does.
 - `PUT /keys/password` needs the verifier once the bundle has one (403 otherwise), so a stolen session can't replace the password copy. The screen sends it, derived from the vault key the recovery key unwrapped.
-- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced) and keeps the typed key in memory only.
+- A recovery that fails after the key is accepted (a network error on the `PUT`) shows `Couldn't save your new password. Try again.` as one toast (the `PUT`'s own toast is silenced), stays on step 2 and keeps the typed key in memory only. No journey drives it. By hand, run `ab network route '**/protected/keys/password' --abort` before Save and unlock, then `ab network unroute`.

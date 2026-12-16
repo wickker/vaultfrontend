@@ -32,7 +32,7 @@ const SetupLayout = ({ step, title, onBack, children }: SetupLayoutProps) => {
             type='button'
             variant={ButtonVariant.LINK}
             className='-mr-4 ml-auto'
-            onClick={() => signOut()}
+            onClick={() => void signOut()}
             icon={<RiLogoutBoxRLine className='h-5 w-5' />}
           >
             Sign out

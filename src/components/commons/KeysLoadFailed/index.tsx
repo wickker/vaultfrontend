@@ -24,7 +24,7 @@ const KeysLoadFailed = ({ onRetry }: KeysLoadFailedProps) => {
           type='button'
           variant={ButtonVariant.LINK}
           className='self-center text-slate-500'
-          onClick={() => signOut()}
+          onClick={() => void signOut()}
           icon={<RiLogoutBoxRLine className='h-5 w-5' />}
         >
           Sign out

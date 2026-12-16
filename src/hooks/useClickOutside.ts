@@ -1,10 +1,17 @@
 import { RefObject, useEffect } from 'react'
+import useLatest from './useLatest'
 
 const useClickOutside = <T extends Node>(ref: RefObject<T>, cb: () => void) => {
+  const latestCb = useLatest(cb)
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) {
-        cb()
+      if (
+        ref.current &&
+        event.target instanceof Node &&
+        !ref.current.contains(event.target)
+      ) {
+        latestCb.current()
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -12,8 +19,7 @@ const useClickOutside = <T extends Node>(ref: RefObject<T>, cb: () => void) => {
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ref])
+  }, [ref, latestCb])
 }
 
 export default useClickOutside

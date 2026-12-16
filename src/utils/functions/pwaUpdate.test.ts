@@ -26,15 +26,20 @@ const setup = (typed = false) => {
     doc.visibilityState = v
     listeners.visibilitychange?.forEach((fn) => fn())
   }
-  return { update, timers, state, setVisibility }
+  const fireTimer = () => {
+    const timer = timers[0]
+    if (!timer) throw new Error('no timer was started')
+    timer.fn()
+  }
+  return { update, timers, state, setVisibility, fireTimer }
 }
 
 describe('createUpdateChecker', () => {
   it('checks every hour and when the tab becomes visible', () => {
     const t = setup()
     expect(t.timers).toHaveLength(1)
-    expect(t.timers[0].ms).toBe(3600 * 1000)
-    t.timers[0].fn()
+    expect(t.timers[0]?.ms).toBe(3600 * 1000)
+    t.fireTimer()
     expect(t.update).toHaveBeenCalledTimes(1)
     t.setVisibility('visible')
     expect(t.update).toHaveBeenCalledTimes(2)
@@ -48,21 +53,21 @@ describe('createUpdateChecker', () => {
 
   it('never starts an update while an input holds text', () => {
     const t = setup(true)
-    t.timers[0].fn()
+    t.fireTimer()
     t.setVisibility('visible')
     expect(t.update).not.toHaveBeenCalled()
     t.state.typed = false
     t.setVisibility('visible')
     expect(t.update).toHaveBeenCalledTimes(1)
     t.state.typed = true
-    t.timers[0].fn()
+    t.fireTimer()
     expect(t.update).toHaveBeenCalledTimes(1)
   })
 
   it('keeps going when an update check fails', () => {
     const t = setup()
     t.update.mockRejectedValueOnce(new Error('offline'))
-    expect(() => t.timers[0].fn()).not.toThrow()
+    expect(() => t.fireTimer()).not.toThrow()
   })
 })
 

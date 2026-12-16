@@ -29,22 +29,12 @@ const Profile = () => {
             <div className='flex w-full flex-col gap-y-4'>
               <button
                 className='text-app-default bg-app-background grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 rounded-md p-4 text-left hover:cursor-pointer'
-                onClick={() => navigate(Route.CATEGORIES)}
+                onClick={() => void navigate(Route.CATEGORIES)}
               >
                 <BiCategoryAlt className='h-5 w-5' />
                 Categories
                 <FaChevronRight className='h-4 w-4 text-slate-500' />
               </button>
-
-              {/* TODO: Remove later */}
-              {/* <button
-                className='text-app-default bg-app-background grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 rounded-md p-4 text-left'
-                onClick={() => navigate(Route.CAMERA)}
-              >
-                <IoCameraOutline className='h-5 w-5' />
-                Camera
-                <FaChevronRight className='h-4 w-4 text-slate-500' />
-              </button> */}
 
               <SignOutButton>
                 <button className='text-app-default bg-app-background flex w-full items-center gap-x-3 rounded-md p-4 hover:cursor-pointer'>

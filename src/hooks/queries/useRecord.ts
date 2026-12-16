@@ -1,11 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CLIENT_ENC_VERSION } from '@/@types/enc'
-import {
-  CreateRecordRequest,
-  Record,
-  UpdateRecordRequest,
-} from '@/@types/records'
-import useAxiosConfig from '@/hooks/useAxiosConfig'
+import { CreateRecordRequest, UpdateRecordRequest } from '@/@types/records'
 import useScope from '@/hooks/useScope'
 import vaultApi from '@/services'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
@@ -14,89 +9,116 @@ import {
   createThenBind,
   openRecord,
   openRecordsByItem,
+  Scope,
   sealField,
+  sortRecords,
 } from '@/utils/functions/rows'
 
-const useRecord = () => {
-  const { initConfig } = useAxiosConfig()
-  const { scope, requireScope } = useScope()
-  const queryClient = useQueryClient()
-
-  const useGetRecordsByItemQuery = (itemId: number) =>
-    useQuery({
-      queryKey: QUERY_KEYS.GET_RECORDS(itemId),
-      queryFn: async () => {
-        const wire = await vaultApi.getRecordsByItem(initConfig({ itemId }))()
-        return openRecordsByItem(requireScope(), wire)
-      },
-      enabled: !!itemId && !!scope,
-      retry: false,
-    })
-
-  const sealRecord = async (
-    id: number | 'pending',
-    request: { name: string; value: string }
-  ) => {
-    const s = requireScope()
-    const [name, value] = await Promise.all([
-      sealField(s, 'records', id, 'name', request.name),
-      sealField(s, 'records', id, 'value', request.value),
-    ])
-    return { name, value, enc_version: CLIENT_ENC_VERSION }
-  }
-
-  const useCreateRecordMutation = (
-    onSuccess: () => void,
-    onBindError: () => void
-  ) =>
-    useMutation({
-      mutationFn: async (request: CreateRecordRequest) => {
-        const bound = await createThenBind(
-          async () =>
-            vaultApi.createRecord(initConfig())({
-              ...(await sealRecord('pending', request)),
-              item_id: request.item_id,
-            }),
-          async (id) =>
-            vaultApi.updateRecord(initConfig())({
-              id,
-              ...(await sealRecord(id, request)),
-            })
-        )
-        return openRecord(requireScope(), bound)
-      },
-      onSuccess,
-      onError: (err) => {
-        if (!(err instanceof BindError)) return
-        queryClient.invalidateQueries({ queryKey: ['records'] })
-        onBindError()
-      },
-    })
-
-  const useUpdateRecordMutation = (onSuccess: (d: Record) => void) =>
-    useMutation({
-      mutationFn: async (request: UpdateRecordRequest) => {
-        const wire = await vaultApi.updateRecord(initConfig())({
-          id: request.id,
-          ...(await sealRecord(request.id, request)),
-        })
-        return openRecord(requireScope(), wire)
-      },
-      onSuccess,
-    })
-
-  const useDeleteRecordMutation = (onSuccess: () => void) =>
-    useMutation({
-      mutationFn: vaultApi.deleteRecord(initConfig()),
-      onSuccess,
-    })
-
-  return {
-    useCreateRecordMutation,
-    useDeleteRecordMutation,
-    useGetRecordsByItemQuery,
-    useUpdateRecordMutation,
-  }
+const sealRecord = async (
+  s: Scope,
+  id: number | 'pending',
+  request: { name: string; value: string }
+) => {
+  const [name, value] = await Promise.all([
+    sealField(s, 'records', id, 'name', request.name),
+    sealField(s, 'records', id, 'value', request.value),
+  ])
+  return { name, value, enc_version: CLIENT_ENC_VERSION }
 }
 
-export default useRecord
+export const useRecordsByItemQuery = (itemId: number) => {
+  const { scope, requireScope } = useScope()
+
+  return useQuery({
+    queryKey: QUERY_KEYS.GET_RECORDS(itemId),
+    queryFn: async () => {
+      const wire = await vaultApi.getRecordsByItem(itemId)
+      return openRecordsByItem(requireScope(), wire)
+    },
+    enabled: !!itemId && !!scope,
+    retry: false,
+  })
+}
+
+export const useCreateRecord = (
+  onSuccess: () => void,
+  onBindError: () => void
+) => {
+  const { requireScope } = useScope()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (request: CreateRecordRequest) => {
+      const s = requireScope()
+      const bound = await createThenBind(
+        async () =>
+          vaultApi.createRecord({
+            ...(await sealRecord(s, 'pending', request)),
+            item_id: request.item_id,
+          }),
+        async (id) =>
+          vaultApi.updateRecord({
+            id,
+            ...(await sealRecord(s, id, request)),
+          })
+      )
+      return openRecord(s, bound)
+    },
+    onSuccess: (_record, request) => {
+      void queryClient.invalidateQueries({
+        queryKey: QUERY_KEYS.GET_RECORDS(request.item_id),
+      })
+      onSuccess()
+    },
+    onError: (err) => {
+      if (!(err instanceof BindError)) return
+      void queryClient.invalidateQueries({ queryKey: ['records'] })
+      onBindError()
+    },
+  })
+}
+
+export const useUpdateRecord = (itemId: number, onSuccess: () => void) => {
+  const { requireScope } = useScope()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (request: UpdateRecordRequest) => {
+      const s = requireScope()
+      const wire = await vaultApi.updateRecord({
+        id: request.id,
+        ...(await sealRecord(s, request.id, request)),
+      })
+      return openRecord(s, wire)
+    },
+    onSuccess: (record) => {
+      queryClient.setQueryData(
+        QUERY_KEYS.GET_RECORDS(itemId),
+        (data) =>
+          data && {
+            ...data,
+            records: sortRecords(
+              data.records.map((r) => (r.id === record.id ? record : r))
+            ),
+          }
+      )
+      onSuccess()
+    },
+  })
+}
+
+export const useDeleteRecord = (itemId: number, onSuccess: () => void) => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: vaultApi.deleteRecord,
+    onSuccess: (_res, id) => {
+      queryClient.setQueryData(
+        QUERY_KEYS.GET_RECORDS(itemId),
+        (data) =>
+          data && { ...data, records: data.records.filter((r) => r.id !== id) }
+      )
+      onSuccess()
+    },
+  })
+}

@@ -1,0 +1,13 @@
+{
+  "has_verifier": false,
+  "kdf_params": {
+    "algorithm": "argon2id",
+    "iterations": 2,
+    "memory_kib": 19456,
+    "parallelism": 1
+  },
+  "kdf_salt": "sosStK/EovParuPCrBy27A==",
+  "version": 1,
+  "wrapped_key_password": "xye2zw9aJDTTRMSZOg5pYGuEEQvzkETDKQrSEe99TX3erWccDwGXpj5bv+FSwfee1VnOJIma/bpSshkc",
+  "wrapped_key_recovery": "s0RN4V6gxj5VdeaI+wk1OfSoa9MGc/YxaBi3gMLvvhx/pdksSdigjx/x7rLaZ0ATDH02dRjcblL/c7kn"
+}

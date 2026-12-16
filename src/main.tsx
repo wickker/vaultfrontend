@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'motion/react'
 import { registerSW } from 'virtual:pwa-register'
 import App from './App.tsx'
 import './index.css'
@@ -10,10 +11,6 @@ import {
   createUpdateChecker,
   parseUpdateCheckSeconds,
 } from './utils/functions/pwaUpdate'
-
-if (!Config.VITE_CLERK_PUBLISHABLE_KEY) {
-  throw new Error('Missing Clerk publishable key')
-}
 
 const updates = createUpdateChecker(
   parseUpdateCheckSeconds(Config.VITE_UPDATE_CHECK_SECONDS),
@@ -27,8 +24,10 @@ registerSW({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ToastProvider>
-      <App />
-    </ToastProvider>
+    <MotionConfig reducedMotion='user'>
+      <ToastProvider>
+        <App />
+      </ToastProvider>
+    </MotionConfig>
   </StrictMode>
 )

@@ -4,6 +4,7 @@ import { Item, WireItem } from '@/@types/items'
 import {
   GetRecordsByItemResponse,
   Record,
+  RecordTypeSchema,
   WireRecord,
   WireRecordsByItem,
 } from '@/@types/records'
@@ -15,6 +16,7 @@ import {
   decryptField,
   encryptField,
 } from '@/crypto'
+import { RecordType } from '@/utils/constants/enums'
 
 export type Scope = { key: VaultKey; userId: string }
 
@@ -63,11 +65,10 @@ const unsealField = (
 const openField = async (
   scope: Scope,
   table: Table,
-  row: { id: number; enc_version: number },
+  row: { id: number },
   field: Field,
   stored: string
 ): Promise<string | null> => {
-  if (row.enc_version === 1) return stored
   try {
     return await unsealField(scope, table, row.id, field, stored)
   } catch (err) {
@@ -100,6 +101,10 @@ export const openItem = async (scope: Scope, wire: WireItem): Promise<Item> => {
   }
 }
 
+// A name that decrypts to something outside RecordType can only come from
+// another client. The row stays visible and readable as a generic Secret.
+const RecordNameSchema = RecordTypeSchema.catch(RecordType.SECRET)
+
 export const openRecord = async (
   scope: Scope,
   wire: WireRecord
@@ -108,12 +113,12 @@ export const openRecord = async (
     openField(scope, 'records', wire, 'name', wire.name),
     openField(scope, 'records', wire, 'value', wire.value),
   ])
-  const unreadable = name === null || value === null
+  if (name === null || value === null) return { id: wire.id, unreadable: true }
   return {
     id: wire.id,
-    name: unreadable ? '' : name,
-    value: unreadable ? '' : value,
-    unreadable,
+    name: RecordNameSchema.parse(name),
+    value,
+    unreadable: false,
   }
 }
 
@@ -121,20 +126,24 @@ export const openRecordsByItem = async (
   scope: Scope,
   wire: WireRecordsByItem
 ): Promise<GetRecordsByItemResponse> => {
-  const [item, records] = await Promise.all([
-    openItem(scope, wire),
+  const [name, records] = await Promise.all([
+    openField(scope, 'items', wire, 'name', wire.name),
     Promise.all(wire.records.map((r) => openRecord(scope, r))),
   ])
-  return { ...item, records: sortRecords(records) }
+  return {
+    id: wire.id,
+    name: name ?? '',
+    unreadable: name === null,
+    records: sortRecords(records),
+  }
 }
 
 export const sortRecords = (records: Array<Record>) =>
-  [...records].sort(
-    (a, b) =>
-      Number(a.unreadable) - Number(b.unreadable) ||
-      a.name.localeCompare(b.name) ||
-      a.id - b.id
-  )
+  [...records].sort((a, b) => {
+    if (a.unreadable || b.unreadable)
+      return Number(a.unreadable) - Number(b.unreadable) || a.id - b.id
+    return a.name.localeCompare(b.name) || a.id - b.id
+  })
 
 export const createThenBind = async <T extends { id: number }>(
   create: () => Promise<T>,

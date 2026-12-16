@@ -2,40 +2,28 @@ import { FaPlus } from 'react-icons/fa6'
 import { FiEdit } from 'react-icons/fi'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLoader4Line } from 'react-icons/ri'
-import { useLocation, useNavigate } from 'react-router'
-import { CategoryModalProps } from './CatgeoryModal'
-import { Category } from '@/@types/categories'
-import { AppLocation } from '@/@types/commons'
-import { Button, Page } from '@/components/commons'
+import { useNavigate } from 'react-router'
+import { CategoryModalState } from '@/@types/commons'
+import { Button, IconButton, Page } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
-import useCategory from '@/hooks/queries/useCategory'
+import { useCategoriesQuery } from '@/hooks/queries/useCategory'
+import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RelativeRoute, Route } from '@/utils/constants/enums'
+import { Route } from '@/utils/constants/enums'
 
 const Categories = () => {
   const navigate = useNavigate()
-  const location = useLocation()
-  const { useGetCategoriesQuery } = useCategory()
-  const getCategories = useGetCategoriesQuery()
+  const openModal = useOpenModal<CategoryModalState>()
+  const getCategories = useCategoriesQuery()
   const categories = getCategories.data ?? []
 
-  const handleGoBack = () => navigate(Route.PROFILE)
+  const handleGoBack = () => {
+    void navigate(Route.PROFILE)
+  }
 
-  const handleAddCategory = () =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: {},
-        previousLocation: location,
-      } satisfies AppLocation<CategoryModalProps>,
-    })
+  const handleAddCategory = () => openModal({ kind: 'create' })
 
-  const handleEditCategory = (category: Category) =>
-    navigate(RelativeRoute.MODAL, {
-      state: {
-        props: { category },
-        previousLocation: location,
-      } satisfies AppLocation<CategoryModalProps>,
-    })
+  const handleEditCategory = (id: number) => openModal({ kind: 'edit', id })
 
   const renderCategories = () => {
     if (getCategories.isFetching)
@@ -63,12 +51,12 @@ const Categories = () => {
               {c.unreadable ? UNREADABLE_LABEL : c.name}
             </p>
 
-            <button
-              onClick={() => handleEditCategory(c)}
-              className='hover:cursor-pointer'
+            <IconButton
+              label={`Edit ${c.unreadable ? UNREADABLE_LABEL : c.name}`}
+              onClick={() => handleEditCategory(c.id)}
             >
               <FiEdit className='h-6 w-6 text-slate-500' />
-            </button>
+            </IconButton>
           </div>
         ))}
       </div>
@@ -81,6 +69,7 @@ const Categories = () => {
       header={
         <div className='bg-app-background flex w-0 min-w-full items-center gap-x-6 p-6'>
           <Button
+            aria-label='Back'
             icon={<IoChevronBack className='h-5 w-5' />}
             className='rounded-full p-2'
             variant={ButtonVariant.SECONDARY}
@@ -95,6 +84,7 @@ const Categories = () => {
 
       <div className='absolute right-0 bottom-0 p-6'>
         <Button
+          aria-label='Add category'
           icon={<FaPlus className='h-5 w-5' />}
           className='rounded-full p-2'
           onClick={handleAddCategory}

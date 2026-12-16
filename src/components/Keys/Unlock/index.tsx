@@ -2,14 +2,13 @@ import { FormEvent, useState } from 'react'
 import { useAuth, useClerk, useUser } from '@clerk/clerk-react'
 import { RiLoader4Line, RiLogoutBoxRLine } from 'react-icons/ri'
 import {
-  Location,
   Navigate,
   useLocation,
   useNavigate,
   useSearchParams,
 } from 'react-router'
 import { recoverPath, safeNext } from './next'
-import { AppLocation } from '@/@types/commons'
+import { UnlockNoticeSchema } from '@/@types/commons'
 import { Button, FormItem, Input, KeysLoadFailed } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
 import { useToastContext } from '@/contexts/useToastContext/context'
@@ -17,7 +16,7 @@ import { AUTO_LOCK_SECONDS } from '@/contexts/useVaultKeyContext/config'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { describeIdle } from '@/contexts/useVaultKeyContext/idle'
 import { VaultCryptoError, unwrapWithPassword } from '@/crypto'
-import useKeys from '@/hooks/queries/useKeys'
+import { useKeysQuery, useSetKeyVerifier } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
 const Spinner = () => (
@@ -32,20 +31,21 @@ const Unlock = () => {
   const { signOut } = useClerk()
   const { toast } = useToastContext()
   const { vaultKey, lockedByIdle, unlock } = useVaultKeyContext()
-  const { useGetKeysQuery, useSetVerifierMutation } = useKeys()
-  const keys = useGetKeysQuery()
-  const setVerifier = useSetVerifierMutation()
+  const keys = useKeysQuery()
+  const setVerifier = useSetKeyVerifier()
   const navigate = useNavigate()
-  const location: Location<AppLocation | undefined> = useLocation()
+  const location = useLocation()
   const [params] = useSearchParams()
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string>()
   const [isBusy, setIsBusy] = useState(false)
 
   const next = safeNext(params.get('next'))
+  const keysExist = UnlockNoticeSchema.safeParse(location.state).success
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
-  if (keys.isError) return <KeysLoadFailed onRetry={() => keys.refetch()} />
+  if (keys.isError)
+    return <KeysLoadFailed onRetry={() => void keys.refetch()} />
   if (!keys.isSuccess) return <Spinner />
   if (keys.data === null) return <Navigate to={Route.SETUP} replace />
   if (vaultKey) return <Navigate to={next} replace />
@@ -106,7 +106,7 @@ const Unlock = () => {
             You&apos;re still signed in.
           </p>
         )}
-        {!lockedByIdle && location.state?.notice === 'keys-exist' && (
+        {!lockedByIdle && keysExist && (
           <p
             role='status'
             className='text-app-default rounded-md bg-slate-200 p-3 text-sm'
@@ -117,14 +117,9 @@ const Unlock = () => {
           </p>
         )}
 
-        <form onSubmit={handleSubmit} className='flex flex-col'>
-          <FormItem
-            label='Master password'
-            htmlFor='unlock-master-password'
-            error={error}
-          >
+        <form onSubmit={(e) => void handleSubmit(e)} className='flex flex-col'>
+          <FormItem label='Master password' error={error}>
             <Input
-              id='unlock-master-password'
               type='password'
               autoComplete='current-password'
               placeholder='Enter your master password'
@@ -149,7 +144,7 @@ const Unlock = () => {
           type='button'
           variant={ButtonVariant.LINK}
           className='self-center'
-          onClick={() => navigate(recoverPath(next))}
+          onClick={() => void navigate(recoverPath(next))}
         >
           Forgot master password?
         </Button>
@@ -158,7 +153,7 @@ const Unlock = () => {
           type='button'
           variant={ButtonVariant.LINK}
           className='self-center text-slate-500'
-          onClick={() => signOut()}
+          onClick={() => void signOut()}
           icon={<RiLogoutBoxRLine className='h-5 w-5' />}
         >
           Sign out

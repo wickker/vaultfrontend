@@ -11,10 +11,8 @@ export const DEFAULT_KDF_PARAMS: KdfParams = {
 
 export const SALT_BYTES = 16
 
-const inRange = (value: unknown, min: number, max: number) =>
-  Number.isInteger(value) &&
-  (value as number) >= min &&
-  (value as number) <= max
+const inRange = (value: number, min: number, max: number) =>
+  Number.isInteger(value) && value >= min && value <= max
 
 export const assertKdfParams = (params: KdfParams): void => {
   const ok =

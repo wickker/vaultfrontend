@@ -31,18 +31,10 @@ export const copyToClipboard = async (
   text: string,
   toast: ToastContextMethods
 ) => {
-  const res = await navigator.permissions.query({
-    name: 'clipboard-write' as PermissionName,
-  })
-  if (res.state !== 'granted' && res.state !== 'prompt') {
-    toast.error('Browser copy to clipboard functionality is not supported')
-    return
-  }
-
   try {
     await navigator.clipboard.writeText(text)
     toast.success('Content copied to clipboard!')
   } catch (err) {
-    toast.error(`Failed to copy to clipboard: ${err}`)
+    toast.error(`Failed to copy to clipboard: ${String(err)}`)
   }
 }

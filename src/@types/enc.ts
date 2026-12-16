@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
-export const EncVersionSchema = z.union([z.literal(1), z.literal(2)])
+const ClientEncVersionSchema = z.literal(2)
 
-export const CLIENT_ENC_VERSION = 2 as const
+export const EncVersionSchema = z.union([z.literal(1), ClientEncVersionSchema])
+
+export const CLIENT_ENC_VERSION = ClientEncVersionSchema.value
 
 export type EncVersion = z.infer<typeof EncVersionSchema>
