@@ -1,6 +1,5 @@
 type SwitchProps = {
   checked: boolean
-  // What the switch turns on or off, such as "Numbers".
   label: string
   onChange: () => void
 }

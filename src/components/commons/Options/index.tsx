@@ -6,13 +6,10 @@ import { mc } from '@/utils/functions/commons'
 type OptionsProps<T = string> = {
   options: Array<OptionItem<T>>
   value: T
-  // What is being chosen, such as "Category".
   label: string
   onSelect: (v: T) => void
 }
 
-// Arrow keys, Home and End move focus between the options. Tab still reaches
-// each one, and Enter or Space picks the focused one.
 const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
   const list = e.currentTarget.parentElement
   if (!list) return

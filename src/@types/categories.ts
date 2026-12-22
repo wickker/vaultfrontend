@@ -4,7 +4,6 @@ import { CategoryColor } from '@/utils/constants/enums'
 
 export const CategoryColorSchema = z.nativeEnum(CategoryColor)
 
-// Requests
 export const CategoryFormSchema = z.object({
   name: z.string().trim().min(1),
   color: CategoryColorSchema,
@@ -16,7 +15,6 @@ export const UpdateCategoryRequestSchema = CategoryFormSchema.merge(
   })
 )
 
-// Responses
 export const WireCategorySchema = z.object({
   id: z.number(),
   name: z.string(),

@@ -5,7 +5,6 @@ import { RecordType } from '@/utils/constants/enums'
 
 export const RecordTypeSchema = z.nativeEnum(RecordType)
 
-// Requests
 export const RecordFormSchema = z.object({
   name: RecordTypeSchema,
   value: z.string().trim().min(1),
@@ -23,7 +22,6 @@ export const UpdateRecordRequestSchema = RecordFormSchema.merge(
   })
 )
 
-// Responses
 export const WireRecordSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -31,8 +29,6 @@ export const WireRecordSchema = z.object({
   enc_version: EncVersionSchema,
 })
 
-// The name and value are sealed on the wire, so the type is only known after
-// `openRecord` decrypts them. A record that doesn't decrypt has neither.
 export const RecordSchema = z.discriminatedUnion('unreadable', [
   z.object({
     id: z.number(),
@@ -43,8 +39,6 @@ export const RecordSchema = z.discriminatedUnion('unreadable', [
   z.object({ id: z.number(), unreadable: z.literal(true) }),
 ])
 
-// GET /records answers with the item's id, name and version only, not its
-// category_id or created_at.
 export const WireRecordsByItemSchema = WireItemSchema.pick({
   id: true,
   name: true,

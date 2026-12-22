@@ -59,7 +59,6 @@ const RecordForm = ({
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
-  // form
   const navigate = useNavigate()
   const defaultValues =
     target.kind === 'edit' && !target.record.unreadable
@@ -86,7 +85,6 @@ const RecordForm = ({
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Record' : 'Add Record'
 
-  // query
   const createRecord = useCreateRecord(handleCancel, handleCancel)
   const updateRecord = useUpdateRecord(itemId, handleCancel)
   const deleteRecord = useDeleteRecord(itemId, () => {

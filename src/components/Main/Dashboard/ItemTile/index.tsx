@@ -58,7 +58,6 @@ const ItemTile = ({
           </div>
 
           <div className='flex w-0 min-w-full flex-col gap-y-0.5'>
-            {/* The overlay makes the whole tile the click target. */}
             <button
               type='button'
               className='text-app-default truncate text-left font-semibold after:absolute after:inset-0 after:rounded-md hover:cursor-pointer focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-slate-300 focus-visible:after:ring-inset'

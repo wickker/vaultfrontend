@@ -48,7 +48,6 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
-  // form
   const navigate = useNavigate()
   const defaultValues =
     target.kind === 'edit'
@@ -69,7 +68,6 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Category' : 'Add Category'
 
-  // query
   const createCategory = useCreateCategory(handleCancel, handleCancel)
   const updateCategory = useUpdateCategory(handleCancel)
   const deleteCategory = useDeleteCategory(() => {

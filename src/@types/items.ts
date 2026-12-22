@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
 
-// Requests
 export const ItemFormSchema = z.object({
   name: z.string().trim().min(1),
   category_id: z.number(),
@@ -13,7 +12,6 @@ export const UpdateItemRequestSchema = z
   })
   .merge(ItemFormSchema)
 
-// Responses
 export const WireItemSchema = z
   .object({
     created_at: z.string(),

@@ -12,8 +12,6 @@ type DialogProps = {
 ) &
   PropsWithChildren
 
-// The full-screen fade-in shell of every modal surface. It is the dialog:
-// `useDialog` gives it focus handling, Tab containment and Escape.
 const Dialog = ({
   onClose,
   label,

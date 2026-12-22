@@ -4,10 +4,8 @@
 # on /unlock (the user has a key bundle). Setup puts the new vault key in memory, so the
 # user ends on the dashboard without unlocking. Saves the recovery key to
 # $STATE/recovery-<user>.txt for later journeys. The script waits for the dashboard unless given --no-wait.
-#
-#   setup.sh <a|b> [--no-wait]
 source "$(dirname "$0")/lib.sh"
-u="${1:-}"; [[ "$u" == a || "$u" == b ]] || { sed -n '2,7p' "$0"; exit 1; }
+u="${1:-}"; [[ "$u" == a || "$u" == b ]] || { echo "usage: setup.sh <a|b> [--no-wait]" >&2; exit 1; }
 
 wait_js "$JS_DASHBOARD_READY || location.pathname === \"/setup\" || location.pathname === \"/unlock\"" 30 || { echo "neither the dashboard nor /setup showed" >&2; exit 1; }
 if [[ "$(js location.pathname)" != /setup ]]; then echo "setup not needed for $(email_for "$u")"; exit 0; fi

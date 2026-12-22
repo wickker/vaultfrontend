@@ -7,8 +7,6 @@ export class ResponseError extends Error {
   }
 }
 
-// A response that doesn't match its schema fails the call, so a query shows a
-// toast instead of rendering broken data.
 export const parse = <T>(
   schema: ZodType<T, ZodTypeDef, unknown>,
   data: unknown

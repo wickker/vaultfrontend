@@ -3,7 +3,6 @@ import { OptionItem } from '@/@types/commons'
 import { Chip, Options, Menu } from '@/components/commons'
 
 type FilterChipProps<T = string> = {
-  // What the chip filters or sorts by, such as "Category". It names the menu.
   label: string
   isDisabled?: boolean
   isPrimary?: boolean

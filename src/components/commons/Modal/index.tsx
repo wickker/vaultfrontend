@@ -5,7 +5,6 @@ import Dialog from '../Dialog'
 
 type ModalProps = {
   isVisible: boolean
-  // The id of the element in `header` that holds the title.
   titleId: string
   onClose: () => void
   header?: JSX.Element

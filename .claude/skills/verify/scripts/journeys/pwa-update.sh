@@ -11,8 +11,8 @@
 # Needs no API and no sign-in, so it does not use up.sh or its port. It keeps its own state dir
 # (.verify/state-pwa) and browser session, so it runs beside a running up.sh stack and neither
 # one touches the other's evidence folder or state.
-# The browser cannot really hide in this harness, so "hide" and "show" override
-# document.visibilityState and dispatch visibilitychange, which is the event the app listens to.
+# "hide" and "show" do not switch tabs. They override document.visibilityState and dispatch
+# visibilitychange, which is the event the app listens to.
 source "$(dirname "$0")/../lib.sh"
 STATE="$REPO/.verify/state-pwa"; mkdir -p "$STATE"; export VERIFY_LABEL=pwa-update
 EV="$(evidence_dir)"; OUT="$EV/pwa-update.txt"; : > "$OUT"

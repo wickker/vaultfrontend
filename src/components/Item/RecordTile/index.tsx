@@ -45,7 +45,6 @@ const RecordTile = ({
       )}
     >
       <div className='grid grid-cols-[1fr_auto]'>
-        {/* The overlay makes the whole tile the click target. */}
         <button
           type='button'
           className={mc(

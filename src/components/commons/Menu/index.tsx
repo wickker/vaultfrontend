@@ -9,7 +9,6 @@ import { mc } from '@/utils/functions/commons'
 
 type MenuProps = {
   isVisible: boolean
-  // What the sheet is for, read by a screen reader when it opens.
   label: string
   onClose: () => void
   className?: string

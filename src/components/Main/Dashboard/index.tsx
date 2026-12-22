@@ -17,18 +17,15 @@ import { DEFAULT_CATEGORY } from '@/utils/functions/defaultCategory'
 import { viewItems } from '@/utils/functions/items'
 
 const Dashboard = () => {
-  // state
   const [searchPhrase, setSearchPhrase] = useState<string>()
   const [orderBy, setOrderBy] = useState<GetItemsOrderBy>(
     GetItemsOrderBy.NAME_ASC
   )
   const [categoryId, setCategoryId] = useState(0)
 
-  // hooks
   const openModal = useOpenModal<ItemModalState>()
   const { isBottom, handleScrollToBottom } = useScrollToBottom()
 
-  // query
   const getItems = useItemsQuery()
   const getCategories = useCategoriesQuery()
   const isLoading = getItems.isFetching || getCategories.isFetching
