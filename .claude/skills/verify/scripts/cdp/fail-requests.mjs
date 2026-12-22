@@ -1,11 +1,11 @@
 // Make one kind of request from the app tab fail the way a stopped API does, without touching
 // the API. Usage: node fail-requests.mjs <cdp-port> <METHOD> <path> <log-file>
 //
-// `agent-browser network route` cannot do this: it misses requests while the dev service
-// worker controls the page. This script attaches to the page over CDP, tells the browser to
-// bypass the service worker, and answers every request to `<path>` on the API with
-// `net::ERR_CONNECTION_REFUSED` when its method matches. Everything else is continued
-// untouched. It runs until it gets SIGTERM, which drops the interception.
+// `agent-browser network route` cannot do this for a GET: while the dev service worker controls
+// the page, the worker sends each GET itself and the route misses it. This script attaches to
+// the page over CDP, tells the browser to bypass the service worker, and answers every request
+// to `<path>` on the API with `net::ERR_CONNECTION_REFUSED` when its method matches. Everything
+// else is continued untouched. It runs until it gets SIGTERM, which drops the interception.
 //
 // The log has one line per request it saw on that path: `<action> <METHOD> <url>`, where action
 // is `fail` or `pass`, and a first line `ready` once interception is on.
