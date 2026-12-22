@@ -4,13 +4,11 @@
 # browser is not already on the app, so a sign-out -> sign-in keeps the SPA (and its
 # query cache) alive, like a real user switching accounts.
 #
-#   signin.sh <a|b> [--no-setup]
-#
 # A user with no key bundle lands on /setup, and one with a bundle lands on /unlock (the
 # vault key is only in memory). Unless --no-setup is given, this then runs setup.sh and
 # unlock.sh, so the user ends on the dashboard either way.
 source "$(dirname "$0")/lib.sh"
-u="${1:-}"; no_setup="${2:-}"; [[ "$u" == a || "$u" == b ]] || { sed -n '2,12p' "$0"; exit 1; }
+u="${1:-}"; no_setup="${2:-}"; [[ "$u" == a || "$u" == b ]] || { echo "usage: signin.sh <a|b> [--no-setup]" >&2; exit 1; }
 
 [[ "$(ab get url)" == "$APP"/* ]] || ab open "$APP/" >/dev/null
 # Someone may already be signed in: the same user needs no form, another user is signed out first.

@@ -10,7 +10,6 @@ type SelectProps<T = string> = {
   onChange: (v: T) => void
 }
 
-// Names itself from the FormItem around it, so it must sit inside one.
 const Select = <T,>({ options = [], value, onChange }: SelectProps<T>) => {
   const [isVisible, setIsVisible] = useState(false)
   const buttonId = useId()

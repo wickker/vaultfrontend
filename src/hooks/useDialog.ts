@@ -31,9 +31,6 @@ const restoreFocus = (opener: Element | null) => {
 // in a menu opened from a modal closes the menu and leaves the modal.
 const openDialogs: Array<HTMLElement> = []
 
-// Makes `ref` behave as a modal dialog while it is mounted and present:
-// focus moves in, Tab stays inside, Escape calls `onClose`, and focus goes back
-// to whatever held it before when the dialog leaves.
 const useDialog = (ref: RefObject<HTMLElement>, onClose: () => void) => {
   const latestOnClose = useLatest(onClose)
   const isPresent = useIsPresent()

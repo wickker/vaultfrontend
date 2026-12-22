@@ -32,7 +32,7 @@ It builds v1 and v2 of this branch in parallel with `VITE_BUILD_MARKER` and a 2 
 
 ## Gotchas
 
-- The harness can't hide a tab, so `hide` and `show` override `document.visibilityState` and dispatch `visibilitychange`. The listener, `registration.update()` and the reload are real.
+- `hide` and `show` don't switch tabs. They override `document.visibilityState` and dispatch `visibilitychange`. The listener, `registration.update()` and the reload are real.
 - The page must be under service worker control for the reload to fire. The journey reloads once before it starts, as an installed app would have.
 - The journey doesn't drive the one-time rollout from `c0eff9f`, a client from before the explicit `registerSW` call, or the two-tab reload that the Limits section describes. The second is how `autoUpdate` works, not a rule to prove. A hand drive of two tabs needs a third build, which the journey doesn't make (`VITE_BUILD_MARKER=v3 VITE_UPDATE_CHECK_SECONDS=2 node_modules/.bin/vite build --mode pwa-verify --outDir <dir>`): publish it, load it in a second tab while the first holds typed text, and the first reloads and loses it.
 - `publish` copies with `cp`. macOS's `rsync` skips a file whose size and second of mtime match, and two builds made together can match, so `sw.js` stayed the old one and no update ever landed.

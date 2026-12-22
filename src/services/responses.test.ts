@@ -8,8 +8,6 @@ import { KeyBundleSchema } from '@/@types/keys'
 import { WireRecordSchema, WireRecordsByItemSchema } from '@/@types/records'
 import { CategoryColor } from '@/utils/constants/enums'
 
-// Real responses from the local API, captured by
-// .claude/skills/verify/scripts/capture-fixtures.sh.
 const fixture = (name: string): unknown => {
   const json: unknown = JSON.parse(
     readFileSync(

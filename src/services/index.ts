@@ -45,7 +45,6 @@ export const installTokenInterceptor = (
   return () => vaultApi.interceptors.request.eject(id)
 }
 
-// GET
 const getCategories = async () =>
   parse(WireCategoriesSchema, (await vaultApi.get('/categories')).data)
 
@@ -70,7 +69,6 @@ const getRecordsByItem = async (itemId: number) =>
     (await vaultApi.get('/records', { params: { itemId } })).data
   )
 
-// POST
 const createCategory = async (request: WireCategoryRequest) =>
   parse(WireCategorySchema, (await vaultApi.post('/categories', request)).data)
 
@@ -83,7 +81,6 @@ const createKeys = async (request: CreateKeysRequest) =>
 const createRecord = async (request: WireCreateRecordRequest) =>
   parse(WireRecordSchema, (await vaultApi.post('/records', request)).data)
 
-// PUT
 const updatePassword = async (request: UpdatePasswordRequest) =>
   parse(KeyBundleSchema, (await vaultApi.put('/keys/password', request)).data)
 
@@ -127,7 +124,6 @@ const updateRecord = async (request: WireRecordRequest & { id: number }) =>
     ).data
   )
 
-// DELETE
 const deleteCategory = async (id: number) => {
   await vaultApi.delete(`/categories/${id}`)
 }

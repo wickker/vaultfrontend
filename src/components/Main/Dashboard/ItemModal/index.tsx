@@ -54,7 +54,6 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
-  // form
   const defaultValues =
     target.kind === 'edit'
       ? { name: target.item.name, category_id: target.item.category_id }
@@ -75,7 +74,6 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Item' : 'Add Item'
 
-  // query
   const createItem = useCreateItem(handleCancel, handleCancel)
   const updateItem = useUpdateItem(handleCancel)
   const deleteItem = useDeleteItem(() => {

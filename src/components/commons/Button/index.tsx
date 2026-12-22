@@ -8,7 +8,6 @@ type ButtonProps = {
   variant?: ButtonVariant
   isLoading?: boolean
 } & ComponentProps<'button'> &
-  // A button with no text, only an icon, must say what it does.
   ({ children: ReactNode } | { 'aria-label': string })
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(

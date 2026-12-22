@@ -2,11 +2,9 @@
 # Unlock the vault of the signed-in user through the real /unlock screen. A no-op when the
 # browser is already past it. Waits until the app has left /unlock, and for the dashboard
 # when it returns to /.
-#
-#   unlock.sh <a|b> [password]
 source "$(dirname "$0")/lib.sh"
 u="${1:-}"; pw="${2:-$VERIFY_THROWAWAY_MASTER_PASSWORD}"
-[[ "$u" == a || "$u" == b ]] || { sed -n '2,8p' "$0"; exit 1; }
+[[ "$u" == a || "$u" == b ]] || { echo "usage: unlock.sh <a|b> [password]" >&2; exit 1; }
 
 wait_js "$JS_DASHBOARD_READY || location.pathname === \"/unlock\" || location.pathname === \"/setup\"" 30 || { echo "neither the dashboard nor /unlock showed" >&2; exit 1; }
 if [[ "$(js location.pathname)" != /unlock ]]; then echo "unlock not needed for $(email_for "$u")"; exit 0; fi
