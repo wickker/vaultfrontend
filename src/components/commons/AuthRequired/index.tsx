@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { Navigate, Outlet } from 'react-router'
 import KeysRequired from '../KeysRequired'
 import { Route } from '@/utils/constants/enums'

@@ -69,18 +69,18 @@ Review-gated: R, because it deploys. PR 4 changes how modals take focus, so revi
 
 ### Already work with React 19
 
-The installed versions of `@clerk/clerk-react`, `@tanstack/react-query`, `react-hook-form`, `motion`, `react-router`, `react-icons` and `vitest` need no change.
+The installed versions of `@tanstack/react-query`, `react-hook-form`, `motion`, `react-router`, `react-icons` and `vitest` need no change.
 
 ### Leave for later
 
-| Row | Package               | Why not now                                                                                                                                               |
-| --- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A   | `@clerk/react` 6      | It replaces the deprecated `@clerk/clerk-react`. `getToken()` now throws when offline, which changes the token interceptor. Do this next, as its own plan |
-| B   | `react-router` 8      | It needs React 19.2.7, so this plan makes it possible. Nothing here needs it                                                                              |
-| C   | `eslint` 10           | `eslint-plugin-jsx-a11y` and `eslint-plugin-import` stop at 9                                                                                             |
-| D   | `typescript` 7        | `typescript-eslint` stops below 6.1                                                                                                                       |
-| E   | `motion` 15, `zod` 4  | Major versions that React 19 doesn't need                                                                                                                 |
-| F   | `oxc-transform-react` | The faster Rust compiler. `@vitejs/plugin-react` marks it experimental. It would replace rows H and I above                                               |
+| Row | Package               | Why not now                                                                                                 |
+| --- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A   | `@clerk/react` 6      | It has its own plan, [fe-clerk-react-6](./fe-clerk-react-6.md), and lands on the same release branch        |
+| B   | `react-router` 8      | It needs React 19.2.7, so this plan makes it possible. Nothing here needs it                                |
+| C   | `eslint` 10           | `eslint-plugin-jsx-a11y` and `eslint-plugin-import` stop at 9                                               |
+| D   | `typescript` 7        | `typescript-eslint` stops below 6.1                                                                         |
+| E   | `motion` 15, `zod` 4  | Major versions that React 19 doesn't need                                                                   |
+| F   | `oxc-transform-react` | The faster Rust compiler. `@vitejs/plugin-react` marks it experimental. It would replace rows H and I above |
 
 ## PR 1: Vite 8 and plugin-react
 

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import { useAuth, useClerk, useUser } from '@clerk/clerk-react'
+import { useAuth, useClerk, useUser } from '@clerk/react'
 import { RiLoader4Line, RiLogoutBoxRLine } from 'react-icons/ri'
 import {
   Navigate,

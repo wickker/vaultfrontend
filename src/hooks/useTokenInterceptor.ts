@@ -1,5 +1,5 @@
 import { useLayoutEffect } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { installTokenInterceptor } from '@/services'
 
 // A layout effect runs before every passive effect, so it is in place before

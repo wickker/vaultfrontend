@@ -1,4 +1,4 @@
-import { SignedOut, SignedIn } from '@clerk/clerk-react'
+import { Show } from '@clerk/react'
 import { KeysRequired } from '../commons'
 import Dashboard from './Dashboard'
 import Login from './Login'
@@ -6,14 +6,14 @@ import Login from './Login'
 const Main = () => {
   return (
     <>
-      <SignedOut>
+      <Show when='signed-out'>
         <Login />
-      </SignedOut>
-      <SignedIn>
+      </Show>
+      <Show when='signed-in'>
         <KeysRequired>
           <Dashboard />
         </KeysRequired>
-      </SignedIn>
+      </Show>
     </>
   )
 }
