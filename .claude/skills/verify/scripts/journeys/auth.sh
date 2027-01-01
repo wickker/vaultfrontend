@@ -521,7 +521,7 @@ trap 'restore; cleanup' EXIT
 vite_stop
 vite_start vite-autolock.log VITE_AUTO_LOCK_SECONDS=5 || die "vite did not restart"
 browser_fresh || die "no sign-in form after the restart"
-N="$(curl -s "$APP/src/configs/index.ts" | grep -o 'VITE_AUTO_LOCK_SECONDS": *"[0-9]*"' | grep -o '[0-9]*' | head -1)"
+N="$(served_env VITE_AUTO_LOCK_SECONDS)"
 [[ -n "$N" && "$N" -le 30 ]] || die "vite is not serving VITE_AUTO_LOCK_SECONDS <= 30 (got '${N:-unset}')"
 log "VITE_AUTO_LOCK_SECONDS served by vite: $N"
 signin a --no-setup | tee -a "$OUT" || die "sign-in as A"

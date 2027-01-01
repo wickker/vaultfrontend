@@ -3,12 +3,13 @@
 # at the end. pwa-update needs no stack (its own port, state dir and browser session), so it runs beside
 # them from the moment the stack is up. Prints one line per journey with its exit code, its ok and FAIL
 # counts and its seconds, then the total from before up.sh to after the last journey. Exits 1 if any
-# journey exits non-zero.
+# journey exits non-zero. The app under test is a production build; VERIFY_BUILD=0 uses the dev server.
 #
 #   run-all.sh [result-file]
 S="$(cd "$(dirname "$0")" && pwd)"
 RES="${1:-/dev/null}"; : > "$RES"
 LOGS="$(mktemp -d)"
+export VERIFY_BUILD="${VERIFY_BUILD:-1}"
 now() { python3 -c 'import time; print(f"{time.time():.3f}")'; }
 secs() { python3 -c "print(round($(now) - $1, 1))"; }
 rec() { echo "$*" | tee -a "$RES"; }

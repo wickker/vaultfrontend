@@ -31,6 +31,7 @@ On 2026-12-23 a scratch copy of `3fe9465` took each step in turn. Sizes are the 
 - The CSS falls from 9.6 to 5.4 KiB gzipped, because Vite 8 needs a newer Tailwind that stops shipping unused classes. No class used in `src/` was lost.
 - The end state passes the type check, lint and all 85 unit tests.
 - The end state passes the three verify journeys: `smoke` (122 checks), `auth` (133) and `pwa-update` (9). `pwa-update` needed the one-line script fix in PR 1.
+- The trial ran the journeys on the dev server only, so it missed a bug that shows only in a production build. See "Forms" in PR 3.
 - The trial did not run the screenshot diff (`screens/capture.sh`), the focus-ring check (`screens/focus.sh`), a real phone, or PRs 1 to 3 on their own.
 
 ## Landing order and dependencies
@@ -105,10 +106,12 @@ The installed versions of `@tanstack/react-query`, `react-hook-form`, `motion`, 
 ## PR 3: React Compiler and its lint rules
 
 - [ ] Depends on: PR 2.
-- [ ] Files: `package.json`, `yarn.lock`, `vite.config.ts`, `eslint.config.js`, `src/contexts/useVaultKeyContext/index.tsx`, `src/components/Item/RecordModal/index.tsx`, `CLAUDE.md` (Stack and Conventions).
+- [ ] Files: `package.json`, `yarn.lock`, `vite.config.ts`, `eslint.config.js`, `src/contexts/useVaultKeyContext/index.tsx`, `src/components/Item/RecordModal/index.tsx`, `CLAUDE.md` (Stack, Conventions and Verify), and `lib.sh`, `run-all.sh`, `doctor.sh`, `journeys/auth.sh` and `SKILL.md` in the verify skill.
 - [ ] Change: rows H to J, with `babel({ presets: [reactCompilerPreset()] })` and the `recommended-latest` rules. Then fix the only two findings:
   - `VaultKeyProvider` clears another user's key in an effect. Clear it during render instead, which React supports. The key then leaves state before anything renders for the new user.
   - `RecordModal` calls `watch('name')`, which the compiler can't memoize. Use `useWatch`.
+- [ ] Forms: the three components that call `useForm` stay out of the compiler with `'use no memo'`, and an ESLint rule requires it. `useForm({ values })` resets itself just after mount, which empties its list of fields, and the next render's `register()` call fills it again. Compiled code caches that call, so Save sends the old value and a field with an error doesn't take focus. `StrictMode` hides this on the dev server. A newer `react-hook-form` isn't the fix: 7.60 keeps the typed text but not the focus. 7.92 is the first whose code keeps both, and 7.95, the newest, adds about 10 KiB gzipped.
+- [ ] `run-all.sh` tests a production build, because the dev server can't show a bug like that one.
 - [ ] Result: no change that a user can see. React DevTools marks compiled components with "Memo ✨".
 - [ ] Unit: CI passes.
 - [ ] Live: `run-all.sh` passes. `smoke` covers user B signing in after user A in one tab, which is the path that the `VaultKeyProvider` fix touches.
