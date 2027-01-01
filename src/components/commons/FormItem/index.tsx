@@ -1,4 +1,4 @@
-import { PropsWithChildren, useId, useMemo } from 'react'
+import { PropsWithChildren, useId } from 'react'
 import { FormItemContext } from './context'
 import { mc } from '@/utils/functions/commons'
 
@@ -26,16 +26,13 @@ const FormItem = ({
   const message = error || status
   const isStatus = !error && !!status
 
-  const field = useMemo(
-    () => ({
-      id,
-      label,
-      labelId,
-      describedBy: message ? messageId : undefined,
-      invalid: !!error,
-    }),
-    [id, label, labelId, message, messageId, error]
-  )
+  const field = {
+    id,
+    label,
+    labelId,
+    describedBy: message ? messageId : undefined,
+    invalid: !!error,
+  }
 
   return (
     <FormItemContext value={field}>

@@ -1,10 +1,4 @@
-import {
-  PropsWithChildren,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react'
+import { PropsWithChildren, useEffect, useState } from 'react'
 import { useAuth } from '@clerk/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTO_LOCK_SECONDS } from './config'
@@ -44,19 +38,17 @@ const VaultKeyProvider = ({ children }: PropsWithChildren) => {
     )
   }, [vaultKey])
 
-  const unlock = useCallback(
-    (key: VaultKey) => {
-      if (userId) setHeld({ userId, key, lockedByIdle: false })
-    },
-    [userId]
-  )
+  const unlock = (key: VaultKey) => {
+    if (userId) setHeld({ userId, key, lockedByIdle: false })
+  }
 
-  const value = useMemo(
-    () => ({ vaultKey, lockedByIdle: mine?.lockedByIdle ?? false, unlock }),
-    [vaultKey, mine?.lockedByIdle, unlock]
+  return (
+    <VaultKeyContext
+      value={{ vaultKey, lockedByIdle: mine?.lockedByIdle ?? false, unlock }}
+    >
+      {children}
+    </VaultKeyContext>
   )
-
-  return <VaultKeyContext value={value}>{children}</VaultKeyContext>
 }
 
 export default VaultKeyProvider
