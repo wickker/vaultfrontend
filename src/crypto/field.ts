@@ -6,7 +6,7 @@ export type RowId = number | 'pending'
 
 export type FieldContext = {
   userId: string
-  table: 'categories' | 'items' | 'records'
+  table: 'categories' | 'items' | 'records' | 'record_types'
   rowId: RowId
   field: 'name' | 'value'
   encVersion: 2
