@@ -1,6 +1,6 @@
 # React 19 and React Compiler plan
 
-## Status: PR 1 in review, 2026-12-30
+## Status: PR 1 merged into the release branch, PR 2 in review, 2027-01-01
 
 ## What changes
 
@@ -94,13 +94,13 @@ The installed versions of `@tanstack/react-query`, `react-hook-form`, `motion`, 
 
 ## PR 2: React 19.3
 
-- [ ] Depends on: PR 1.
-- [ ] Files: `package.json`, `yarn.lock`, `src/@types/commons.ts`, `src/components/commons/{Button,Menu,Modal,Page}/index.tsx`, `src/hooks/useClickOutside.ts`, `src/hooks/useDialog.ts`.
-- [ ] Change: rows F and G, and the eight type errors they cause. Six are the global `JSX` namespace, which is now imported from `react`. Two are `RefObject<T>`, which becomes `RefObject<T | null>`.
-- [ ] Result: no change that a user can see. The app uses none of the APIs that React 19 removed.
-- [ ] Unit: CI passes.
-- [ ] Live: `run-all.sh` passes with no new console errors.
-- [ ] Perf: the entry script grows by about 23 KiB gzipped. Fail above 26.
+- [x] Depends on: PR 1.
+- [x] Files: `package.json`, `yarn.lock`, `src/@types/commons.ts`, `src/components/commons/{Button,Menu,Modal,Page}/index.tsx`, `src/hooks/useClickOutside.ts`, `src/hooks/useDialog.ts`.
+- [x] Change: rows F and G, and the eight type errors they cause. Six are the global `JSX` namespace, which is now imported from `react`. Two are `RefObject<T>`, which becomes `RefObject<T | null>`.
+- [x] Result: no change that a user can see. The app uses none of the APIs that React 19 removed.
+- [x] Unit: CI passes.
+- [x] Live: `run-all.sh` passes with no new console errors.
+- [x] Perf: the entry script grows by about 23 KiB gzipped. Fail above 26.
 
 ## PR 3: React Compiler and its lint rules
 

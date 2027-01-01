@@ -1,3 +1,4 @@
+import { JSX } from 'react'
 import { z } from 'zod'
 
 export const PathSchema = z.object({

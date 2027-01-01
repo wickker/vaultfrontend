@@ -1,4 +1,4 @@
-import { ReactNode, forwardRef, ComponentProps } from 'react'
+import { ReactNode, forwardRef, ComponentProps, JSX } from 'react'
 import { RiLoader4Line } from 'react-icons/ri'
 import { ButtonVariant } from './types'
 import { mc } from '@/utils/functions/commons'

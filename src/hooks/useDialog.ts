@@ -31,7 +31,7 @@ const restoreFocus = (opener: Element | null) => {
 // in a menu opened from a modal closes the menu and leaves the modal.
 const openDialogs: Array<HTMLElement> = []
 
-const useDialog = (ref: RefObject<HTMLElement>, onClose: () => void) => {
+const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
   const latestOnClose = useLatest(onClose)
   const isPresent = useIsPresent()
 

@@ -1,4 +1,4 @@
-import { MouseEvent, PropsWithChildren, useRef } from 'react'
+import { JSX, MouseEvent, PropsWithChildren, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { RxCross2 } from 'react-icons/rx'

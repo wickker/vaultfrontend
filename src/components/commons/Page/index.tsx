@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react'
+import { JSX, PropsWithChildren } from 'react'
 import { FooterNavigation } from '@/components/commons'
 import { mc } from '@/utils/functions/commons'
 
