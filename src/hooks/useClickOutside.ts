@@ -1,7 +1,10 @@
 import { RefObject, useEffect } from 'react'
 import useLatest from './useLatest'
 
-const useClickOutside = <T extends Node>(ref: RefObject<T>, cb: () => void) => {
+const useClickOutside = <T extends Node>(
+  ref: RefObject<T | null>,
+  cb: () => void
+) => {
   const latestCb = useLatest(cb)
 
   useEffect(() => {

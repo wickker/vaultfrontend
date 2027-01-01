@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react'
+import { JSX, PropsWithChildren } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
 import Dialog from '../Dialog'
