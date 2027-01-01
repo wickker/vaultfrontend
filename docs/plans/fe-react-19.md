@@ -130,7 +130,7 @@ If a component misbehaves, put `'use no memo'` at the top of it. To turn the com
   - Six of the seven `useMemo` calls and the only `useCallback` go. The toast context keeps its `useMemo`, because its stable identity stops every toast from rendering every consumer.
   - The search box takes focus from a ref callback instead of an effect.
   - The three modals mark their first field with `data-autofocus`, and `useDialog` focuses it. This removes three effects, three refs and three merged ref callbacks.
-  - `handleCancel` moves above its first use in the three modals, and `Page` and `Modal` stop using JSX as a default parameter. The compiler skips those five components until then.
+  - `Page` and `Modal` stop using JSX as a default parameter. The compiler skips both until then.
 - [ ] Result: no change that a user can see.
 - [ ] Unit: CI passes.
 - [ ] Live: `run-all.sh` passes. `screens/focus.sh` exits 0. Close each modal with Escape: focus returns to the button that opened it.
@@ -156,7 +156,7 @@ Don't use `autoFocus` or a ref callback for the modals. Both move focus before `
 
 ## What the compiler still skips
 
-Four components keep a `try` with `finally`, or a `throw` inside `try`, which compiler 1.0 can't compile: `PasswordStep`, `KeyStep`, `NewPasswordStep` and `GeneratePassword`. They run as they do today. Leave them, because rewriting working key-handling code for this isn't worth the risk.
+The three form components opt out (see PR 3). Four more keep a `try` with `finally`, or a `throw` inside `try`, which compiler 1.0 can't compile: `PasswordStep`, `KeyStep`, `NewPasswordStep` and `GeneratePassword`. They run as they do today. Leave them, because rewriting working key-handling code for this isn't worth the risk.
 
 ## Owner tasks
 

@@ -10,7 +10,7 @@ type PageProps = {
 
 const Page = ({
   children,
-  header = <div />,
+  header,
   className,
   hideFooter = false,
 }: PageProps) => {
@@ -22,7 +22,7 @@ const Page = ({
           className
         )}
       >
-        {header}
+        {header ?? <div />}
         <main className='contents'>{children}</main>
         {hideFooter ? <div /> : <FooterNavigation />}
       </div>
