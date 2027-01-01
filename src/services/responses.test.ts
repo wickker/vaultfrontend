@@ -6,6 +6,10 @@ import { WireCategoriesSchema, WireCategorySchema } from '@/@types/categories'
 import { WireItemSchema, WireItemsSchema } from '@/@types/items'
 import { KeyBundleSchema } from '@/@types/keys'
 import { WireRecordSchema, WireRecordsByItemSchema } from '@/@types/records'
+import {
+  WireRecordTypeSchema,
+  WireRecordTypesSchema,
+} from '@/@types/recordTypes'
 import { CategoryColor } from '@/utils/constants/enums'
 
 const fixture = (name: string): unknown => {
@@ -32,6 +36,9 @@ describe('wire schemas parse real API responses', () => {
     ['record-created', WireRecordSchema],
     ['record-updated', WireRecordSchema],
     ['records-by-item', WireRecordsByItemSchema],
+    ['record-type-created', WireRecordTypeSchema],
+    ['record-type-updated', WireRecordTypeSchema],
+    ['record-types-list', WireRecordTypesSchema],
   ]
 
   it.each(cases)('%s', (name, schema) => {

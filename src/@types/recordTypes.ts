@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { EncVersionSchema } from './enc'
+import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
 import { BuiltInRecordType } from '@/utils/constants/enums'
 
 export const BuiltInRecordTypeSchema = z.nativeEnum(BuiltInRecordType)
@@ -31,10 +31,9 @@ const CustomRecordTypeSchema = z.discriminatedUnion('unreadable', [
   }),
 ])
 
-export const RecordTypeSchema = z.union([
-  BuiltInRefSchema,
-  CustomRefSchema.and(CustomRecordTypeSchema),
-])
+export const OwnRecordTypeSchema = CustomRefSchema.and(CustomRecordTypeSchema)
+
+export const RecordTypeSchema = z.union([BuiltInRefSchema, OwnRecordTypeSchema])
 
 export const WireRecordTypeSchema = z.object({
   id: z.number(),
@@ -43,7 +42,15 @@ export const WireRecordTypeSchema = z.object({
   enc_version: EncVersionSchema,
 })
 
+export const WireRecordTypesSchema = z.array(WireRecordTypeSchema)
+
 export type CustomRecordType = z.infer<typeof CustomRecordTypeSchema>
+export type OwnRecordType = z.infer<typeof OwnRecordTypeSchema>
 export type RecordType = z.infer<typeof RecordTypeSchema>
 export type RecordTypeRef = z.infer<typeof RecordTypeRefSchema>
 export type WireRecordType = z.infer<typeof WireRecordTypeSchema>
+export type WireRecordTypeRequest = {
+  name: string
+  is_hidden: boolean
+  enc_version: typeof CLIENT_ENC_VERSION
+}

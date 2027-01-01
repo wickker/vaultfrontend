@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
 import { ItemSchema, WireItemSchema } from './items'
 import {
+  OwnRecordTypeSchema,
   RecordTypeRefSchema,
   RecordTypeSchema,
   WireRecordTypeSchema,
@@ -39,7 +40,12 @@ export const RecordSchema = z.discriminatedUnion('unreadable', [
     value: z.string(),
     unreadable: z.literal(false),
   }),
-  z.object({ id: z.number(), unreadable: z.literal(true) }),
+  z.object({
+    id: z.number(),
+    // Your type is sealed apart from the record, so it can outlive it.
+    type: OwnRecordTypeSchema.optional(),
+    unreadable: z.literal(true),
+  }),
 ])
 
 export const WireRecordsByItemSchema = WireItemSchema.pick({
