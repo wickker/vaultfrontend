@@ -163,6 +163,8 @@ open_dialog_button "Add item"; wait_dialogs_or_die "Add Item"
 ab back >/dev/null; wait_js 'document.querySelectorAll("[role=dialog]").length === 0' 10 || { log "  FAIL: Back did not close the modal"; fail=1; }
 check "Back closed the modal and stayed on the dashboard" '[[ "$(dialogs)" == "" && "$(js location.pathname)" == / ]]'
 open_dialog_button "Add item"; wait_dialogs_or_die "Add Item"
+click button Save; wait_js '!!document.querySelector("[aria-invalid=true]")' 5 || die "an empty Name showed no error"
+check "Save with an empty Name puts focus back on the Name input" '[[ "$(js "document.activeElement.labels?.[0]?.innerText ?? document.activeElement.tagName")" == Name ]]'
 ab find role button click --name Cancel --exact >/dev/null
 wait_js 'document.querySelectorAll("[role=dialog]").length === 0' 10 || { log "  FAIL: Cancel did not close the modal"; fail=1; }
 check "Cancel closed it, and focus is back on the + button" '[[ "$(dialogs)" == "" && "$(focused)" == "Add item" ]]'
