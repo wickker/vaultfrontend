@@ -163,6 +163,6 @@ The three form components opt out (see PR 3). Four more keep a `try` with `final
 ## Owner tasks
 
 - [x] Accept a 10% larger entry script.
-- [ ] Accept 16% with Clerk instead of 10%.
-- [ ] Sign in once with Google on a build of the release branch. The test users sign in by email only.
+- [x] Accept 16% with Clerk instead of 10%.
+- [x] Sign in once with Google on a build of the release branch. The test users sign in by email only.
 - [ ] Say go for R, because it deploys.
