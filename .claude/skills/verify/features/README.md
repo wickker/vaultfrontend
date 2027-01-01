@@ -33,6 +33,7 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Cross-user isolation](./cross-user-isolation.md): one user never sees another user's items, including across a sign-out and sign-in in one tab. Unit tests in `rows.test.ts` and `defaultCategory.test.ts`. Driven by `journeys/smoke.sh`.
 - [Items](./items.md): dashboard list, add, edit, delete, search, sort, category filter. Unit tests in `items.test.ts` and `rows.test.ts`. Driven by `journeys/smoke.sh`.
 - [Records](./records.md): an item's secrets: add, show or hide, copy, edit, delete, generate password. Unit tests in `rows.test.ts`. Driven by `journeys/smoke.sh`.
+- [Record types](./record-types.md): name your own types from the record form's Type list. Unit tests in `recordTypeName.test.ts` and `rows.test.ts`. Driven by `journeys/smoke.sh`.
 - [Categories](./categories.md): list, add, edit and delete categories from Profile. Every user owns a real "Default", created on the first signed-in route after setup. Unit tests in `defaultCategory.test.ts`. Driven by `journeys/smoke.sh`.
 - [Key setup](./keys-setup.md): a new user sets a master password and confirms a recovery key before the dashboard opens. Unit tests in `strength.test.ts` and `confirm.test.ts`. Driven by `journeys/auth.sh`.
 - [Key unlock](./keys-unlock.md): after sign-in the master password unlocks the vault, and the key lives in memory only. Reload, sign-out and idle time lock it again. Unit tests in `next.test.ts`, `idle.test.ts` and `crypto.test.ts`. Driven by `journeys/auth.sh`.

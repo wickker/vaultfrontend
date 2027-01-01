@@ -180,9 +180,10 @@ vault() { "$VAULT_SCRIPTS/$1" "${@:2}"; }
 # with a refused connection, and nothing else changes. The API keeps running, so a session
 # sharing port 9000 never sees it go down. See cdp/fail-requests.mjs for why `ab network route`
 # is not used. net_fail_stop lifts it. The log lists each request on that path as `fail` or `pass`.
+# With a fourth argument, in ms, the requests are held that long instead of failed.
 net_fail_start() {
   local port; port="$(ab get cdp-url | sed 's#.*:\([0-9]*\)/devtools.*#\1#')"
-  node "$LIB_DIR/cdp/fail-requests.mjs" "$port" "$1" "$2" "$3" >> "$3.err" 2>&1 &
+  node "$LIB_DIR/cdp/fail-requests.mjs" "$port" "$1" "$2" "$3" ${4:+"$4"} >> "$3.err" 2>&1 &
   echo $! > "$STATE/netfail.pid"
   local i; for ((i = 0; i < 40; i++)); do grep -qx ready "$3" 2>/dev/null && return 0; sleep 0.1; done
   echo "request interception did not start; see $3.err" >&2; return 1
