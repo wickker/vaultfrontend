@@ -1,4 +1,4 @@
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { useVaultKeyContext } from '@/contexts/useVaultKeyContext/context'
 import { Scope } from '@/utils/functions/rows'
 

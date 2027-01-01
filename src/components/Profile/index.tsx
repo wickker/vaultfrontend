@@ -1,4 +1,4 @@
-import { SignOutButton, useUser } from '@clerk/clerk-react'
+import { SignOutButton, useUser } from '@clerk/react'
 import { BiCategoryAlt } from 'react-icons/bi'
 import { FaChevronRight } from 'react-icons/fa6'
 import { MdLogout } from 'react-icons/md'

@@ -2,7 +2,7 @@
 
 Each user sees only their own items, records and categories. This must still hold when one user signs out and another signs in on the same device without a reload, because the SPA's query cache survives that switch.
 
-Unit tests: `src/utils/functions/rows.test.ts` (a row opens only with the vault key and row id it was sealed for) and `src/utils/functions/defaultCategory.test.ts`. End to end: `journeys/smoke.sh`: A's DB owner and category checks after A's first item, then everything from A's own API listing and Bearer report on.
+Unit tests: `src/utils/functions/rows.test.ts` (a row opens only with the vault key and row id it was sealed for) `src/utils/functions/defaultCategory.test.ts`, and `src/services/tokenInterceptor.test.ts` (each request reads its token as it goes out). End to end: `journeys/smoke.sh`: A's DB owner and category checks after A's first item, then everything from A's own API listing and Bearer report on.
 
 ## Sub-features
 

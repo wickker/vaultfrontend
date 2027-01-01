@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import axios from 'axios'
 import { RiLoader4Line } from 'react-icons/ri'
 import { Navigate } from 'react-router'

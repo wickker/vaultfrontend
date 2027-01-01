@@ -5,7 +5,7 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { AUTO_LOCK_SECONDS } from './config'
 import { VaultKeyContext } from './context'

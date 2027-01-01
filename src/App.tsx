@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ClerkProvider } from '@clerk/clerk-react'
+import { ClerkProvider } from '@clerk/react'
 import {
   MutationCache,
   QueryCache,
