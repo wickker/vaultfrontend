@@ -26,9 +26,9 @@ const ToastProvider = ({ children }: PropsWithChildren) => {
   }, [])
 
   return (
-    <ToastContext.Provider value={toast}>
-      <ToastsContext.Provider value={toasts}>{children}</ToastsContext.Provider>
-    </ToastContext.Provider>
+    <ToastContext value={toast}>
+      <ToastsContext value={toasts}>{children}</ToastsContext>
+    </ToastContext>
   )
 }
 

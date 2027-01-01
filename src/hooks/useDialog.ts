@@ -1,6 +1,5 @@
-import { RefObject, useEffect } from 'react'
+import { RefObject, useEffect, useEffectEvent } from 'react'
 import { useIsPresent } from 'motion/react'
-import useLatest from './useLatest'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -32,7 +31,7 @@ const restoreFocus = (opener: Element | null) => {
 const openDialogs: Array<HTMLElement> = []
 
 const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
-  const latestOnClose = useLatest(onClose)
+  const onEscape = useEffectEvent(onClose)
   const isPresent = useIsPresent()
 
   useEffect(() => {
@@ -42,7 +41,11 @@ const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
     const opener = document.activeElement
     openDialogs.push(dialog)
     if (!dialog.contains(document.activeElement))
-      (focusablesIn(dialog)[0] ?? dialog).focus()
+      (
+        dialog.querySelector<HTMLElement>('[data-autofocus]') ??
+        focusablesIn(dialog)[0] ??
+        dialog
+      ).focus()
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return
@@ -50,7 +53,7 @@ const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
 
       if (e.key === 'Escape') {
         e.preventDefault()
-        latestOnClose.current()
+        onEscape()
         return
       }
       if (e.key !== 'Tab') return
@@ -80,7 +83,7 @@ const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
       openDialogs.splice(openDialogs.indexOf(dialog), 1)
       restoreFocus(opener)
     }
-  }, [isPresent, ref, latestOnClose])
+  }, [isPresent, ref])
 }
 
 export default useDialog
