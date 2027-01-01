@@ -1,4 +1,4 @@
-import { BaseSyntheticEvent, useEffect, useId, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useId, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Controller, useForm } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -65,8 +65,6 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
     resolver: zodResolver(CategoryFormSchema),
     values: defaultValues,
   })
-  const firstInputRef = useRef<HTMLInputElement | null>(null)
-  const { ref, ...rest } = register('name')
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Category' : 'Add Category'
 
@@ -95,10 +93,6 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
     reset(defaultValues)
     void navigate(-1)
   }
-
-  useEffect(() => {
-    if (firstInputRef.current) firstInputRef.current.focus()
-  }, [])
 
   return (
     <>
@@ -141,11 +135,8 @@ const CategoryForm = ({ target }: { target: CategoryTarget }) => {
           <FormItem label='Name' error={errors.name?.message}>
             <Input
               className='bg-app-background'
-              {...rest}
-              ref={(e) => {
-                ref(e)
-                firstInputRef.current = e
-              }}
+              data-autofocus
+              {...register('name')}
             />
           </FormItem>
 

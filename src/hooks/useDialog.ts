@@ -41,7 +41,11 @@ const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
     const opener = document.activeElement
     openDialogs.push(dialog)
     if (!dialog.contains(document.activeElement))
-      (focusablesIn(dialog)[0] ?? dialog).focus()
+      (
+        dialog.querySelector<HTMLElement>('[data-autofocus]') ??
+        focusablesIn(dialog)[0] ??
+        dialog
+      ).focus()
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return
