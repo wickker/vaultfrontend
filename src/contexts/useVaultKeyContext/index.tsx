@@ -56,11 +56,7 @@ const VaultKeyProvider = ({ children }: PropsWithChildren) => {
     [vaultKey, mine?.lockedByIdle, unlock]
   )
 
-  return (
-    <VaultKeyContext.Provider value={value}>
-      {children}
-    </VaultKeyContext.Provider>
-  )
+  return <VaultKeyContext value={value}>{children}</VaultKeyContext>
 }
 
 export default VaultKeyProvider

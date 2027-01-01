@@ -38,7 +38,7 @@ const FormItem = ({
   )
 
   return (
-    <FormItemContext.Provider value={field}>
+    <FormItemContext value={field}>
       <div
         className='flex flex-col'
         role={group ? 'group' : undefined}
@@ -68,7 +68,7 @@ const FormItem = ({
           {message}
         </p>
       </div>
-    </FormItemContext.Provider>
+    </FormItemContext>
   )
 }
 
