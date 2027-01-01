@@ -129,7 +129,9 @@ const RecordTypeSelect = ({
         onClose={() => setView(null)}
         className={view === 'new' ? undefined : 'max-h-[calc(100%-64px)]'}
         bodyClassName={
-          view === 'new' ? 'p-0' : 'scrollbar min-h-0 overflow-y-auto pb-0'
+          view === 'new'
+            ? 'p-0'
+            : 'scrollbar min-h-0 overflow-y-auto overscroll-contain pb-0'
         }
         footer={
           view === 'new' ? undefined : (

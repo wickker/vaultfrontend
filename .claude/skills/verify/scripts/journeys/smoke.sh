@@ -520,8 +520,13 @@ ab mouse move 195 20 >/dev/null; ab mouse down >/dev/null; ab mouse up >/dev/nul
 check "a press on the backdrop closes the sheet and leaves the form" 'wait_dialogs "Add Record" 5'
 click button Cancel; wait_dialogs "" 10
 
-log "== long names"
-open_add_record; open_types Password; add_type "$LONG"
+log "== taps that go on while the sheet closes still make one type, and a long name"
+open_add_record; open_types Password; new_type; fill_label Name "$LONG"
+TYPES="$(db "select count(*) from record_types where clerk_user_id='$UA'")"
+js "$JS_BYNAME var adding = byName(\"Add type\"); var taps = setInterval(() => adding.isConnected ? adding.click() : clearInterval(taps), 20)" >/dev/null
+wait_dialogs "Add Record" 10 || die "Add type did not close the sheet for $LONG"
+sleep 1 # a second POST would land by now
+check "taps from the first save until the sheet is gone make one type" '[[ "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == $((TYPES + 1)) ]]'
 frame F2-b
 save_record 91234567
 open_add_record; open_types Password; add_type "$CAPS"

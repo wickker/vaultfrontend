@@ -45,11 +45,10 @@ const NewTypeForm = ({
       { name: check.name, isHidden },
       {
         onSuccess: (type) => onPick({ kind: 'custom', id: type.id }),
+        // After a success the form stays tappable while the sheet fades out.
         onError: (err) => {
-          if (err instanceof BindError) onPartlySaved()
-        },
-        onSettled: () => {
           isAddingRef.current = false
+          if (err instanceof BindError) onPartlySaved()
         },
       }
     )

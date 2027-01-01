@@ -53,10 +53,7 @@ export const checkTypeName = <T extends { name: string }>(
     return { kind: 'invalid', message: 'Include a letter or number.' }
 
   const taken = existing.find(
-    (t) =>
-      toTypeName(t.name).localeCompare(name, undefined, {
-        sensitivity: 'accent',
-      }) === 0
+    (t) => toTypeName(t.name).toLowerCase() === name.toLowerCase()
   )
   if (taken)
     return {

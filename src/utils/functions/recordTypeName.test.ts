@@ -84,4 +84,10 @@ describe('the name checks', () => {
   it('tells an accented name from a plain one', () => {
     expect(check('cafe code')).toMatchObject({ kind: 'valid' })
   })
+
+  it('tells a katakana name from a hiragana one', () => {
+    expect(checkTypeName('カギ', [{ name: 'かぎ' }])).toMatchObject({
+      kind: 'valid',
+    })
+  })
 })
