@@ -1,7 +1,7 @@
 import { Item } from '@/@types/items'
 import { GetItemsOrderBy, Route } from '@/utils/constants/enums'
 
-type ItemListView = {
+type ItemListFilters = {
   searchPhrase?: string
   orderBy: GetItemsOrderBy
   categoryId?: number
@@ -20,7 +20,7 @@ const compare: Record<GetItemsOrderBy, (a: Item, b: Item) => number> = {
 
 export const viewItems = (
   items: Array<Item>,
-  { searchPhrase, orderBy, categoryId }: ItemListView
+  { searchPhrase, orderBy, categoryId }: ItemListFilters
 ): Array<Item> => {
   const phrase = searchPhrase?.toLowerCase()
   return items
