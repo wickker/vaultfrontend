@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `crypto-bundle`: create a bundle, unwrap it with the master password or the recovery key, and reset the password copy with the recovery key. Each also returns the key verifier, base64 of HKDF-SHA256 over the raw vault key (empty salt, info `vault-key-v1:verifier`), derived before the raw bytes are zeroed. The vault key and recovery key give the same verifier, and `yarn vitest run` checks that.
+- `crypto-bundle`: create a bundle, unwrap it with the master password or the recovery key, and reset the password copy with the recovery key. Each also returns the key verifier, base64 of HKDF-SHA256 over the raw vault key (empty salt, info `vault-key-v1:verifier`), derived before the raw bytes are zeroed. The master password and the recovery key give the same verifier, also after a password reset, and `yarn vitest run` checks that.
 - `crypto-field`: encrypt and decrypt a field, bound to the user, table, row, field and version (`serializeFieldContext` documents the bytes).
 
 ## How to get to it (user POV)
@@ -22,5 +22,5 @@ Preconditions: `up.sh` printed `up:` and `doctor.sh` exits 0 (`up.sh crypto` sta
 ## Gotchas
 
 - Set `AGENT_BROWSER_DEFAULT_TIMEOUT=5000` on the `get cdp-url` call, as `lib.sh` does. Without it agent-browser starts a new browser on `about:blank`, `up.sh`'s page is gone, and `perf.mjs` dies reading `webSocketDebuggerUrl` of no page.
-- The perf import loads `/src/crypto/index.ts` through vite. The first load can trigger a vite dependency reload of the page. Run the script again.
+- The perf import loads `/src/crypto/index.ts` from the vite dev server, so start the stack without `VERIFY_BUILD=1`. The first load can trigger a vite dependency reload of the page. Run the script again.
 - `hash-wasm` takes no associated data, so the RFC 9106 vector runs through `@noble/hashes` and `hash-wasm` is compared against it.

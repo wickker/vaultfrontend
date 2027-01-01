@@ -1,23 +1,19 @@
-import { useEffect } from 'react'
-import useLatest from './useLatest'
+import { useEffect, useEffectEvent } from 'react'
 
 const useDebounce = (
   currentValue: string,
   handleDebouncedValue: (v: string) => void,
   delay: number = 1000
 ) => {
-  const latestHandler = useLatest(handleDebouncedValue)
+  const onDebounced = useEffectEvent(handleDebouncedValue)
 
   useEffect(() => {
-    const timeoutId = setTimeout(
-      () => latestHandler.current(currentValue),
-      delay
-    )
+    const timeoutId = setTimeout(() => onDebounced(currentValue), delay)
 
     return () => {
       clearTimeout(timeoutId)
     }
-  }, [currentValue, delay, latestHandler])
+  }, [currentValue, delay])
 }
 
 export default useDebounce

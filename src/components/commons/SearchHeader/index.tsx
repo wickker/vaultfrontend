@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react'
+import { ChangeEvent, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { RxCross2 } from 'react-icons/rx'
 import { TbSearch } from 'react-icons/tb'
@@ -10,13 +10,16 @@ type SearchHeaderProps = {
   isSearchDisabled?: boolean
 }
 
+// Outside the component, so it is the same function on every render and React
+// calls it only when the input mounts.
+const focusOnMount = (input: HTMLInputElement | null) => input?.focus()
+
 const SearchHeader = ({
   onSearchChange = () => {},
   isSearchDisabled = false,
 }: SearchHeaderProps) => {
   const [isSearchVisible, setIsSearchVisible] = useState(false)
   const [searchValue, setSearchValue] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
   useDebounce(searchValue, onSearchChange)
 
   const showSearch = () => setIsSearchVisible(true)
@@ -28,12 +31,6 @@ const SearchHeader = ({
 
   const handleSearch = (e: ChangeEvent<HTMLInputElement>) =>
     setSearchValue(e.target.value)
-
-  useEffect(() => {
-    if (isSearchVisible && inputRef.current) {
-      inputRef.current.focus()
-    }
-  }, [isSearchVisible])
 
   return (
     <AnimatePresence>
@@ -49,7 +46,7 @@ const SearchHeader = ({
             aria-label='Search items'
             value={searchValue}
             onChange={handleSearch}
-            ref={inputRef}
+            ref={focusOnMount}
           />
 
           <IconButton label='Close search' onClick={hideSearch}>

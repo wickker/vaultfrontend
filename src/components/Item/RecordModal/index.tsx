@@ -1,6 +1,6 @@
-import { BaseSyntheticEvent, useEffect, useId, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useId, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, useWatch, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
 import { RxCross2 } from 'react-icons/rx'
 import { Navigate, useNavigate, useParams } from 'react-router'
@@ -56,6 +56,8 @@ const RecordForm = ({
   itemId: number
   target: RecordTarget
 }) => {
+  'use no memo' // react-hook-form needs register() to run on every render
+
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
@@ -74,14 +76,11 @@ const RecordForm = ({
     formState: { errors },
     reset,
     setValue,
-    watch,
   } = useForm({
     resolver: zodResolver(RecordFormSchema),
     values: defaultValues,
   })
-  const firstInputRef = useRef<HTMLInputElement | null>(null)
-  const { ref, ...rest } = register('value')
-  const name = watch('name')
+  const name = useWatch({ control, name: 'name' })
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Record' : 'Add Record'
 
@@ -112,10 +111,6 @@ const RecordForm = ({
   }
 
   const handleAutofill = (v: string) => setValue('value', v)
-
-  useEffect(() => {
-    if (firstInputRef.current) firstInputRef.current.focus()
-  }, [])
 
   return (
     <>
@@ -176,11 +171,8 @@ const RecordForm = ({
             <FormItem label='Value' error={errors.value?.message}>
               <Input
                 className='bg-app-background'
-                {...rest}
-                ref={(e) => {
-                  ref(e)
-                  firstInputRef.current = e
-                }}
+                data-autofocus
+                {...register('value')}
               />
             </FormItem>
 

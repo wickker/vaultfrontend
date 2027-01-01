@@ -1,4 +1,4 @@
-import { BaseSyntheticEvent, useEffect, useId, useRef, useState } from 'react'
+import { BaseSyntheticEvent, useId, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, Controller } from 'react-hook-form'
 import { BsTrash } from 'react-icons/bs'
@@ -51,6 +51,8 @@ const ItemModal = () => {
 }
 
 const ItemForm = ({ target }: { target: ItemTarget }) => {
+  'use no memo' // react-hook-form needs register() to run on every render
+
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
@@ -68,8 +70,6 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
     resolver: zodResolver(ItemFormSchema),
     values: defaultValues,
   })
-  const firstInputRef = useRef<HTMLInputElement | null>(null)
-  const { ref, ...rest } = register('name')
   const navigate = useNavigate()
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Item' : 'Add Item'
@@ -108,10 +108,6 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
     reset(defaultValues)
     void navigate(-1)
   }
-
-  useEffect(() => {
-    if (firstInputRef.current) firstInputRef.current.focus()
-  }, [])
 
   return (
     <>
@@ -153,11 +149,8 @@ const ItemForm = ({ target }: { target: ItemTarget }) => {
             <FormItem label='Name' error={errors.name?.message}>
               <Input
                 className='bg-app-background'
-                {...rest}
-                ref={(e) => {
-                  ref(e)
-                  firstInputRef.current = e
-                }}
+                data-autofocus
+                {...register('name')}
               />
             </FormItem>
 

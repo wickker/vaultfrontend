@@ -36,7 +36,7 @@ export const useModalTarget = <M, T>(
 ) => {
   const location = useLocation()
   const queryClient = useQueryClient()
-  const [opened] = useState(() => {
+  const [modalTarget] = useState(() => {
     const parsed = ModalLocationStateSchema.safeParse(location.state)
     const modal = schema.safeParse(parsed.data?.modal)
     return {
@@ -45,5 +45,5 @@ export const useModalTarget = <M, T>(
     }
   })
 
-  return opened
+  return modalTarget
 }

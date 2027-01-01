@@ -4,7 +4,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 
 ## Stack
 
-- React 18, TypeScript, Vite 6, yarn
+- React 19 with React Compiler, TypeScript, Vite 8, yarn
 - TanStack Query, axios, React Router 7
 - Tailwind CSS v4, react-hook-form with zod, Clerk, vite-plugin-pwa
 
@@ -21,7 +21,7 @@ Run `yarn build` before you call a change done.
 ## Layout
 
 - `src/@types/`: zod schemas plus inferred types, one file per resource. These mirror the API's request and response shapes by hand.
-- `src/services/index.ts`: every API call, each a plain `async (request) => data`, and `installTokenInterceptor`. Each call parses `res.data` with its schema from `src/@types/` through `parse` in `src/services/parse.ts`. A response of the wrong shape throws a `ResponseError`, and the global toast shows its plain message. `src/@types/fixtures/` holds one real response per call, captured from the local API by `.claude/skills/verify/scripts/capture-fixtures.sh` (rerun it when an API shape changes), and `src/services/responses.test.ts` feeds each to its schema. An axios request interceptor reads Clerk's token as each request is sent and sets `Authorization`, so a service never sees a token. `src/hooks/useTokenInterceptor.ts` installs it once, in `AppRoutes`, in a layout effect so it is in place before any query's first request.
+- `src/services/index.ts`: every API call, each a plain `async (request) => data`, and `installTokenInterceptor`. Each call parses `res.data` with its schema from `src/@types/` through `parse` in `src/services/parse.ts`. A response of the wrong shape throws a `ResponseError`, and the global toast shows its plain message. `src/@types/fixtures/` holds one real response per call, captured from the local API by `.claude/skills/verify/scripts/capture-fixtures.sh` (rerun it when an API shape changes), and `src/services/responses.test.ts` feeds each to its schema. An axios request interceptor reads Clerk's token as each request is sent and sets `Authorization`, so a service never sees a token. When the browser is offline with no usable token, `getToken()` throws `ClerkOfflineError` and the request is not sent. `src/hooks/useTokenInterceptor.ts` installs it once, in `AppRoutes`, in a layout effect so it is in place before any query's first request.
 - `src/hooks/queries/`: one file per resource (`useItem.ts`, `useRecord.ts`, `useCategory.ts`, `useKeys.ts`) of top-level hooks that wrap the services in `useQuery` and `useMutation`: `useItemsQuery()`, `useDeleteItem(onSuccess)`. Components import the hooks they use by name.
 - `src/utils/constants/queryKeys.ts`: every query key. Add new keys here.
 - `src/crypto/`: vault key, key bundle and field encryption. Pure functions over WebCrypto and `hash-wasm`. No React. See `.claude/skills/verify/features/crypto.md`.
@@ -44,14 +44,16 @@ Run `yarn build` before you call a change done.
 ## Conventions
 
 - Use the `@/` alias for imports from `src/`.
-- ESLint runs type-checked (`recommendedTypeChecked`, through `parserOptions.projectService`), and `noUncheckedIndexedAccess` is on. Narrow types instead of casting: `consistent-type-assertions` bans `as` and `<T>x` except `as const`, and an unused `eslint-disable` fails lint. For an effect that calls the latest callback, use `useLatest` from `src/hooks/useLatest.ts`. Mark a promise you do not await with `void`.
+- Name a variable or type after what it represents, so it makes sense without reading the code around it: `vaultKeyState`, not `held`.
+- ESLint runs type-checked (`recommendedTypeChecked`, through `parserOptions.projectService`), and `noUncheckedIndexedAccess` is on. Narrow types instead of casting: `consistent-type-assertions` bans `as` and `<T>x` except `as const`, and an unused `eslint-disable` fails lint. For an effect that calls the latest callback, use React's `useEffectEvent`. Mark a promise you do not await with `void`.
+- React Compiler memoizes components and hooks when Vite builds them, and its lint rules (`recommended-latest` of `eslint-plugin-react-hooks`) fail on code it can't trust. To turn it off for one component, put `'use no memo'` at the top of it. A component that calls `useForm` must have it, and ESLint checks that: `register` has to run on every render, and when the compiler caches it the form loses typed text and no longer focuses a field with an error. Only a production build shows that, so prove a form change with `run-all.sh`, or `up.sh` with `VERIFY_BUILD=1`.
 - Imports are ordered and alphabetized by ESLint `import/order`. Run `yarn lint` instead of sorting by hand.
 - Prettier: no semicolons, single quotes, JSX single quotes.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
 - Modals are routes. They render over `location.state.previousLocation` (see `App.tsx`). The state holds ids only, never a decrypted row, because the browser keeps it after the vault locks. Open a modal with `useOpenModal` and resolve its row with `useModalTarget` (`src/hooks/useModal.ts`), which parses the state with the schemas in `src/@types/commons.ts` and reads the row from the query cache. A state that doesn't parse, or a row that isn't cached, closes the modal to the page under it.
 - Mutation hooks own their cache updates, with the typed keys in `src/utils/constants/queryKeys.ts`. Components pass only what happens next, such as closing the modal.
 - Every control has an accessible name. A button with only an icon is an `IconButton` with a `label`, and a `Button` with no text takes an `aria-label` (its type requires one). In a repeated row the name includes the row, such as `Edit ${item.name}`, with "Couldn't decrypt" for an unreadable row. `FormItem` links its label, message and `aria-invalid` to the `Input` or `Select` inside it through context, so don't set `id` or `htmlFor` by hand.
-- A modal, menu or delete confirm renders through `commons/Dialog`, which sets `role=dialog` and `aria-modal`, moves focus in and back to the opener, keeps Tab inside and closes on Escape. Only the newest open dialog answers Escape. A new overlay uses `Dialog` too.
+- A modal, menu or delete confirm renders through `commons/Dialog`, which sets `role=dialog` and `aria-modal`, moves focus in and back to the opener, keeps Tab inside and closes on Escape. It focuses the element with `data-autofocus`, or the first control if there is none. Don't use `autoFocus` or a ref callback for this: both move focus before the dialog records its opener, so focus can't return to it. Only the newest open dialog answers Escape. A new overlay uses `Dialog` too.
 - `eslint-plugin-jsx-a11y` runs at its recommended level. Fix its errors in the markup, not with a disable comment. A tile that opens something holds a real button with a stretched `after:` overlay, not a clickable `div`.
 - Query and mutation errors are toasted globally in `App.tsx`, so don't add per-call error toasts. The exception is a key-screen failure the hifis give their own copy (create keys, unlock, recovery-key check, new password). Its mutation sets `meta: { silent: true }` and the screen toasts that copy, so only one toast shows.
 
@@ -63,7 +65,7 @@ Run `yarn build` before you call a change done.
 
 A change that should not move a pixel proves it with `.claude/skills/verify/scripts/screens/capture.sh` on the base branch and on the branch, then `screens/pngdiff.mjs` on the two folders.
 
-Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs the three journeys (`smoke`, `auth`, `pwa-update`) against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. `.claude/skills/verify/coverage.md` says where each check of the earlier eleven journeys went. Evidence goes to `.verify/evidence/`, which is gitignored.
+Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs the three journeys (`smoke`, `auth`, `pwa-update`) on a production build against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. `.claude/skills/verify/coverage.md` says where each check of the earlier eleven journeys went. Evidence goes to `.verify/evidence/`, which is gitignored.
 
 ## Docs
 

@@ -1,4 +1,4 @@
-import { useClerk } from '@clerk/clerk-react'
+import { useClerk } from '@clerk/react'
 import { RiLogoutBoxRLine } from 'react-icons/ri'
 import Button from '../Button'
 import { ButtonVariant } from '../Button/types'

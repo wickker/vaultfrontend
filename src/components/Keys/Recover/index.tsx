@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useAuth } from '@clerk/clerk-react'
+import { useAuth } from '@clerk/react'
 import { RiLoader4Line } from 'react-icons/ri'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import KeyStep from './KeyStep'
@@ -42,8 +42,8 @@ const Recover = () => {
     return (
       <KeyStep
         onBack={backToUnlock}
-        onSubmit={async (typed) => {
-          const key = await openRecoveryKey(bundle, typed)
+        onSubmit={async (typedRecoveryKey) => {
+          const key = await openRecoveryKey(bundle, typedRecoveryKey)
           if (key) setRecoveryKey(key)
           return key !== null
         }}

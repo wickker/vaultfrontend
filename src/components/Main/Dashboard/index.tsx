@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { FaPlus } from 'react-icons/fa6'
 import { RiLoader4Line } from 'react-icons/ri'
 import Chips from './Chips'
@@ -29,34 +29,25 @@ const Dashboard = () => {
   const getItems = useItemsQuery()
   const getCategories = useCategoriesQuery()
   const isLoading = getItems.isFetching || getCategories.isFetching
-  const items = useMemo(
-    () =>
-      viewItems(getItems.data ?? [], {
-        searchPhrase,
-        orderBy,
-        categoryId: categoryId || undefined,
-      }),
-    [getItems.data, searchPhrase, orderBy, categoryId]
-  )
+  const items = viewItems(getItems.data ?? [], {
+    searchPhrase,
+    orderBy,
+    categoryId: categoryId || undefined,
+  })
   const hasItems =
     getItems.isSuccess && getCategories.isSuccess && items.length > 0
-  const categories: Array<Category> = useMemo(
-    () =>
-      (getCategories.data ?? []).map((c) =>
-        c.unreadable ? { ...c, name: UNREADABLE_LABEL } : c
-      ),
-    [getCategories.data]
+  const categories: Array<Category> = (getCategories.data ?? []).map((c) =>
+    c.unreadable ? { ...c, name: UNREADABLE_LABEL } : c
   )
-  const categoryInitialsMap = useMemo(
-    () =>
-      categories.reduce<Record<number, Category>>((res, c) => {
-        res[c.id] = {
-          ...c,
-          name: c.unreadable ? '?' : getInitials(c.name),
-        }
-        return res
-      }, {}),
-    [categories]
+  const categoryInitialsMap = categories.reduce<Record<number, Category>>(
+    (res, c) => {
+      res[c.id] = {
+        ...c,
+        name: c.unreadable ? '?' : getInitials(c.name),
+      }
+      return res
+    },
+    {}
   )
 
   function getInitials(text: string) {

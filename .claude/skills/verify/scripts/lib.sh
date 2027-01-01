@@ -132,13 +132,27 @@ body_text() { ab eval 'document.body.innerText' | jq -r .; }
 
 # vite_start <log-name> [VAR=value ...]: start vite on 5173 with the extra variables as process
 # env (they beat .env.local, which stays untouched), and wait until it serves the app.
+# With VERIFY_BUILD=1 it builds the app and serves that build, which is what users run. The dev
+# server can hide a bug: StrictMode mounts twice there, which re-registers form fields.
+# `--mode verify` keeps .env.production, and so the production API, out of the build.
 # Run through node_modules/.bin/vite, not yarn, so the recorded pid is the listener.
 vite_start() {
-  local log="$(evidence_dir)/$1" ; shift
-  ( cd "$REPO"; env ${1+"$@"} nohup node_modules/.bin/vite --port "$APP_PORT" --strictPort > "$log" 2>&1 & echo $! > "$STATE/vite.pid" )
+  local log="$(evidence_dir)/$1" serves='/@vite/client' args=() ; shift
+  if [[ "${VERIFY_BUILD:-}" == 1 ]]; then
+    serves='/assets/index-' args=(preview --outDir "$STATE/dist")
+    ( cd "$REPO"; env ${1+"$@"} node_modules/.bin/vite build --mode verify --outDir "$STATE/dist" --emptyOutDir --bypass-lock ) > "$log.build" 2>&1 \
+      || { echo "vite build failed; see $log.build" >&2; return 1; }
+    grep -rqF "$API" "$STATE/dist/assets" || { echo "refusing: the build does not point at $API" >&2; return 1; }
+  fi
+  ( cd "$REPO"; env ${1+"$@"} nohup node_modules/.bin/vite ${args[@]+"${args[@]}"} --port "$APP_PORT" --strictPort > "$log" 2>&1 & echo $! > "$STATE/vite.pid" )
   local i
-  for ((i = 0; i < 120; i++)); do grep -q 'ready in' "$log" 2>/dev/null && curl -sf "$APP/" >/dev/null && break; sleep 0.25; done
-  curl -sf "$APP/" | grep -q '/@vite/client' || { echo "vite did not come up; see $log" >&2; return 1; }
+  for ((i = 0; i < 120; i++)); do curl -sf "$APP/" >/dev/null && break; sleep 0.25; done
+  curl -sf "$APP/" | grep -q "$serves" || { echo "vite did not come up; see $log" >&2; return 1; }
+}
+# served_env <VITE_NAME>: the value the served app was started or built with.
+served_env() {
+  local src; src="$(curl -s "$APP/" | grep -o '/assets/index-[^"]*\.js' | head -1 || true)"
+  curl -s "$APP${src:-/src/configs/index.ts}" | grep -oE "$1\"?: *[\"\`][^\"\`]*" | head -1 | sed 's/.*["`]//'
 }
 vite_stop() {
   local pid; pid="$(cat "$STATE/vite.pid" 2>/dev/null)" || return 0

@@ -17,12 +17,12 @@ const ConfirmStep = ({
   onBack,
   onFinish,
 }: ConfirmStepProps) => {
-  const [typed, setTyped] = useState('')
+  const [typedRecoveryKey, setTypedRecoveryKey] = useState('')
   const [mismatch, setMismatch] = useState(false)
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (!matchesRecoveryKey(typed, recoveryKey)) {
+    if (!matchesRecoveryKey(typedRecoveryKey, recoveryKey)) {
       setMismatch(true)
       return
     }
@@ -49,9 +49,9 @@ const ConfirmStep = ({
             autoCorrect='off'
             spellCheck={false}
             className='font-mono'
-            value={typed}
+            value={typedRecoveryKey}
             onChange={(e) => {
-              setTyped(e.target.value)
+              setTypedRecoveryKey(e.target.value)
               setMismatch(false)
             }}
           />
@@ -60,7 +60,7 @@ const ConfirmStep = ({
         <Button
           type='submit'
           className='mt-4 w-full'
-          disabled={!typed.trim() || isSaving}
+          disabled={!typedRecoveryKey.trim() || isSaving}
           isLoading={isSaving}
         >
           Finish setup

@@ -1,5 +1,5 @@
 import { PropsWithChildren } from 'react'
-import { useClerk } from '@clerk/clerk-react'
+import { useClerk } from '@clerk/react'
 import { IoChevronBack } from 'react-icons/io5'
 import { RiLogoutBoxRLine } from 'react-icons/ri'
 import { Button } from '@/components/commons'

@@ -1,4 +1,4 @@
-import { PropsWithChildren } from 'react'
+import { JSX, PropsWithChildren } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
 import Dialog from '../Dialog'
@@ -15,8 +15,8 @@ const Modal = ({
   isVisible = false,
   titleId,
   onClose,
-  header = <div />,
-  footer = <div />,
+  header,
+  footer,
   children,
 }: ModalProps) => {
   return createPortal(
@@ -24,11 +24,11 @@ const Modal = ({
       {isVisible && (
         <Dialog labelledBy={titleId} onClose={onClose}>
           <div className='font-noto-sans grid w-md max-w-md grid-rows-[auto_1fr_auto] overflow-hidden bg-white'>
-            {header}
+            {header ?? <div />}
 
             {children}
 
-            {footer}
+            {footer ?? <div />}
           </div>
         </Dialog>
       )}
