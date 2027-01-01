@@ -1,6 +1,6 @@
 # React 19 and React Compiler plan
 
-## Status: PR 1 merged into the release branch, PR 2 in review, 2027-01-01
+## Status: PR 1 merged into the release branch, PRs 2 to 4 and S1 in review, 2027-01-01
 
 ## What changes
 
@@ -11,7 +11,7 @@ The frontend moves to React 19.3 with React Compiler, so there is less hand-writ
 - React Compiler memoizes components, and its lint rules fail the build when code breaks the rules it relies on.
 - `forwardRef`, `useLatest`, almost all manual memoization and six of the 13 `useEffect` calls go.
 
-The bundle grows. The entry script goes from 232.7 to 256.6 KiB gzipped, which is 10% more. The reason to do this is maintenance, not speed.
+The bundle grows. The entry script goes from 232.7 to 256.6 KiB gzipped, which is 10% more. With the Clerk move on the same branch it is 268.4, which is 16% more than the 231.7 that `main` builds today. The reason to do this is maintenance, not speed.
 
 ## What the trial measured
 
@@ -48,6 +48,8 @@ On 2026-12-23 a scratch copy of `3fe9465` took each step in turn. Sizes are the 
 Each PR waits for the one before it, because all of them change `package.json` or the same components. They target `release/react-19`. Only R merges to `main`, because that merge deploys, and each deploy reloads open tabs and locks the vault.
 
 Vite goes first so that the compiler is configured once. On Vite 6 it needs an inline Babel option that `@vitejs/plugin-react` 6 removed.
+
+Before R, an app installed from the live version must update to this one. On 2027-01-01 a build of `main` (Vite 6, React 18.3) updated to a build of PR 4 in a real browser: the 9 `pwa-update` checks pass with `main` as v1.
 
 Review-gated: R, because it deploys. PR 4 changes how modals take focus, so review that there.
 
@@ -105,25 +107,25 @@ The installed versions of `@tanstack/react-query`, `react-hook-form`, `motion`, 
 
 ## PR 3: React Compiler and its lint rules
 
-- [ ] Depends on: PR 2.
-- [ ] Files: `package.json`, `yarn.lock`, `vite.config.ts`, `eslint.config.js`, `src/contexts/useVaultKeyContext/index.tsx`, `src/components/Item/RecordModal/index.tsx`, `CLAUDE.md` (Stack, Conventions and Verify), and `lib.sh`, `run-all.sh`, `doctor.sh`, `journeys/auth.sh` and `SKILL.md` in the verify skill.
-- [ ] Change: rows H to J, with `babel({ presets: [reactCompilerPreset()] })` and the `recommended-latest` rules. Then fix the only two findings:
+- [x] Depends on: PR 2.
+- [x] Files: `package.json`, `yarn.lock`, `vite.config.ts`, `eslint.config.js`, `src/contexts/useVaultKeyContext/index.tsx`, `src/components/Item/RecordModal/index.tsx`, `CLAUDE.md` (Stack, Conventions and Verify), and `lib.sh`, `run-all.sh`, `doctor.sh`, `journeys/auth.sh` and `SKILL.md` in the verify skill.
+- [x] Change: rows H to J, with `babel({ presets: [reactCompilerPreset()] })` and the `recommended-latest` rules. Then fix the only two findings:
   - `VaultKeyProvider` clears another user's key in an effect. Clear it during render instead, which React supports. The key then leaves state before anything renders for the new user.
   - `RecordModal` calls `watch('name')`, which the compiler can't memoize. Use `useWatch`.
-- [ ] Forms: the three components that call `useForm` stay out of the compiler with `'use no memo'`, and an ESLint rule requires it. `useForm({ values })` resets itself just after mount, which empties its list of fields, and the next render's `register()` call fills it again. Compiled code caches that call, so Save sends the old value and a field with an error doesn't take focus. `StrictMode` hides this on the dev server. A newer `react-hook-form` isn't the fix: 7.60 keeps the typed text but not the focus. 7.92 is the first whose code keeps both, and 7.95, the newest, adds about 10 KiB gzipped.
-- [ ] `run-all.sh` tests a production build, because the dev server can't show a bug like that one.
-- [ ] Result: no change that a user can see. React DevTools marks compiled components with "Memo ✨".
-- [ ] Unit: CI passes.
-- [ ] Live: `run-all.sh` passes. `smoke` covers user B signing in after user A in one tab, which is the path that the `VaultKeyProvider` fix touches.
-- [ ] Perf: the entry script grows by about 11 KiB gzipped. Fail above 15.
+- [x] Forms: the three components that call `useForm` stay out of the compiler with `'use no memo'`, and an ESLint rule requires it. `useForm({ values })` resets itself just after mount, which empties its list of fields, and the next render's `register()` call fills it again. Compiled code caches that call, so Save sends the old value and a field with an error doesn't take focus. `StrictMode` hides this on the dev server. A newer `react-hook-form` isn't the fix: 7.60 keeps the typed text but not the focus. 7.92 is the first whose code keeps both, and 7.95, the newest, adds about 10 KiB gzipped.
+- [x] `run-all.sh` tests a production build, because the dev server can't show a bug like that one.
+- [x] Result: no change that a user can see. React DevTools marks compiled components with "Memo ✨".
+- [x] Unit: CI passes.
+- [x] Live: `run-all.sh` passes. `smoke` covers user B signing in after user A in one tab, which is the path that the `VaultKeyProvider` fix touches.
+- [x] Perf: the entry script grows by about 11 KiB gzipped. Fail above 15.
 
 If a component misbehaves, put `'use no memo'` at the top of it. To turn the compiler off everywhere, remove one line from `vite.config.ts`. After PR 4 the app still works without it, but it renders more often.
 
 ## PR 4: drop forwardRef, useLatest and manual memo
 
-- [ ] Depends on: PR 3.
-- [ ] Files: `src/hooks/{useLatest,useClickOutside,useDebounce,useDialog}.ts`, `src/components/commons/{Button,Chip,FormItem,IconButton,Input,Modal,Page,SearchHeader,SwipeX}/index.tsx`, `src/contexts/`, `src/components/Main/Dashboard/index.tsx`, the three modals, `src/components/Keys/Setup/useScore.ts`, `CLAUDE.md` (its `useLatest` rule), and the feature files that `check-docs.sh` names.
-- [ ] Change, one commit each:
+- [x] Depends on: PR 3.
+- [x] Files: `src/hooks/{useLatest,useClickOutside,useDebounce,useDialog}.ts`, `src/components/commons/{Button,Chip,FormItem,IconButton,Input,Modal,Page,SearchHeader,SwipeX}/index.tsx`, `src/contexts/`, `src/components/Main/Dashboard/index.tsx`, the three modals, `src/components/Keys/Setup/useScore.ts`, `CLAUDE.md` (its `useLatest` rule), and the feature files that `check-docs.sh` names.
+- [x] Change, one commit each:
   - `useEffectEvent` replaces `useLatest` in the three hooks. Delete `useLatest.ts`.
   - `ref` becomes a normal prop in the five `forwardRef` components.
   - `<Context value>` replaces `<Context.Provider value>` in four places.
@@ -131,10 +133,10 @@ If a component misbehaves, put `'use no memo'` at the top of it. To turn the com
   - The search box takes focus from a ref callback instead of an effect.
   - The three modals mark their first field with `data-autofocus`, and `useDialog` focuses it. This removes three effects, three refs and three merged ref callbacks.
   - `Page` and `Modal` stop using JSX as a default parameter. The compiler skips both until then.
-- [ ] Result: no change that a user can see.
-- [ ] Unit: CI passes.
-- [ ] Live: `run-all.sh` passes. `screens/focus.sh` exits 0. Close each modal with Escape: focus returns to the button that opened it.
-- [ ] Perf: the entry script stays within 3 KiB gzipped of PR 3.
+- [x] Result: no change that a user can see.
+- [x] Unit: CI passes.
+- [x] Live: `run-all.sh` passes. `screens/focus.sh` exits 0. Close each modal with Escape: focus returns to the button that opened it.
+- [x] Perf: the entry script stays within 3 KiB gzipped of PR 3.
 
 Don't use `autoFocus` or a ref callback for the modals. Both move focus before `useDialog` records which button opened the dialog, so closing it would no longer return focus there.
 
@@ -161,4 +163,6 @@ The three form components opt out (see PR 3). Four more keep a `try` with `final
 ## Owner tasks
 
 - [x] Accept a 10% larger entry script.
+- [x] Accept 16% with Clerk instead of 10%.
+- [x] Sign in once with Google on a build of the release branch. The test users sign in by email only.
 - [ ] Say go for R, because it deploys.

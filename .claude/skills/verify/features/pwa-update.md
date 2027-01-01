@@ -1,6 +1,6 @@
 # PWA update
 
-An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. The service worker is registered at module level in `src/main.tsx` with `registerType: 'autoUpdate'`. `src/utils/functions/pwaUpdate.ts` holds the check timing, and `src/utils/functions/pwaUpdate.test.ts` proves it: a check every hour and on becoming visible, a hide starts no check, none while an input holds text, and one that fails does not stop the next. `journeys/pwa-update.sh` drives it end to end in a real browser.
+An installed Vault PWA that stays open or resumes from the background picks up a new release. A stale client would keep sending version 1 writes, which the API now answers with 409 for every user. `vite.config.ts` sets `registerType: 'autoUpdate'`, and `src/main.tsx` registers the service worker at module level. `src/utils/functions/pwaUpdate.ts` holds the check timing, and `src/utils/functions/pwaUpdate.test.ts` proves it: a check every hour and on becoming visible, a hide starts no check, none while an input holds text, and a failed check does not throw. `journeys/pwa-update.sh` drives it end to end in a real browser.
 
 ## Sub-features
 
