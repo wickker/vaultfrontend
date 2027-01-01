@@ -37,12 +37,13 @@ die() { log "SETUP FAIL: $*"; log "== result: FAIL"; exit 1; }
 
 # Every build is deterministic apart from its marker, so v1 and v2 are built up front and
 # in parallel, and `publish` copies one into the served dir when the check needs a new release.
+# --bypass-lock: Vite 8 refuses a second build of one project, and these two write to separate dirs.
 build_all() {
   log "== build v1 and v2 in parallel"
   local v pids=()
   for v in v1 v2; do
     (cd "$REPO" && VITE_BUILD_MARKER="$v" VITE_UPDATE_CHECK_SECONDS=2 node_modules/.bin/vite build \
-      --mode pwa-verify --outDir "$WORK/dist-$v" --emptyOutDir >"$EV/pwa-build-$v.log" 2>&1) & pids+=($!)
+      --mode pwa-verify --outDir "$WORK/dist-$v" --emptyOutDir --bypass-lock >"$EV/pwa-build-$v.log" 2>&1) & pids+=($!)
   done
   local pid; for pid in "${pids[@]}"; do wait "$pid" || die "a build failed, see pwa-build-*.log"; done
 }
@@ -50,7 +51,7 @@ build_all() {
 # cp, not rsync: macOS's rsync skips a file with the same size and the same second of mtime, and two builds made together can match, so sw.js stayed the old one.
 publish() { cp -Rf "$WORK/dist-$1/." "$DIST/"; log "published $1"; }
 # The marker of the build the page is running: read from the entry script it loaded.
-marker() { js 'fetch(document.querySelector("script[type=module][src]").src).then(r => r.text()).then(t => (t.match(/VITE_BUILD_MARKER:"([^"]*)"/) || [])[1])'; }
+marker() { js 'fetch(document.querySelector("script[type=module][src]").src).then(r => r.text()).then(t => (t.match(/VITE_BUILD_MARKER:["`]([^"`]*)["`]/) || [])[1])'; }
 entry() { js 'document.querySelector("script[type=module][src]").getAttribute("src")'; }
 waiting() { js 'navigator.serviceWorker.getRegistration().then(r => !!r?.waiting)'; }
 sw_requests() { grep -c 'GET /sw.js' "$REQ_LOG" || true; }

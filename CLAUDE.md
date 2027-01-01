@@ -4,7 +4,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 
 ## Stack
 
-- React 18, TypeScript, Vite 6, yarn
+- React 18, TypeScript, Vite 8, yarn
 - TanStack Query, axios, React Router 7
 - Tailwind CSS v4, react-hook-form with zod, Clerk, vite-plugin-pwa
 
