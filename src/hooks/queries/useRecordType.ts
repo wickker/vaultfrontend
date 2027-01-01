@@ -88,6 +88,8 @@ export const useUpdateRecordType = () => {
   const queryKey = QUERY_KEYS.GET_RECORD_TYPES
 
   return useMutation({
+    // One at a time, so a slow rename can't land after a later one.
+    scope: { id: 'update-record-type' },
     mutationFn: async (request: {
       id: number
       name: string
@@ -101,7 +103,12 @@ export const useUpdateRecordType = () => {
       return openRecordType(encryptionScope, wire)
     },
     onSuccess: async (type) => {
-      await queryClient.cancelQueries({ queryKey })
+      // An answer asked for before the change would put the old name back, and
+      // show a value you just hid.
+      await Promise.all([
+        queryClient.cancelQueries({ queryKey }),
+        queryClient.cancelQueries({ queryKey: ['records'] }),
+      ])
       queryClient.setQueryData(
         queryKey,
         (types) =>

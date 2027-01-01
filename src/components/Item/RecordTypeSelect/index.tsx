@@ -176,9 +176,18 @@ const RecordTypeSelect = ({
     if (deletingIdRef.current === id) return
     deletingIdRef.current = id
     deleteRecordType.mutate(id, {
+      // You may have moved on while it ran, so this touches only what still
+      // shows the deleted type.
       onSuccess: () => {
-        closeDeletion()
-        if (view?.kind === 'edit') handleBackToList()
+        setDeletion((d) => (d?.type.id === id ? { ...d, isOpen: false } : d))
+        let wasEditing = false
+        flushSync(() =>
+          setView((v) => {
+            wasEditing = v?.kind === 'edit' && v.type.id === id
+            return wasEditing ? { kind: 'list' } : v
+          })
+        )
+        if (wasEditing) focusInList()
       },
       onError: () => {
         deletingIdRef.current = undefined
@@ -305,11 +314,7 @@ const RecordTypeSelect = ({
           view?.kind === 'edit' ? (
             <IconButton
               label={`Delete ${recordTypeLabel(view.type)}`}
-              onClick={() =>
-                askToDelete(
-                  loaded?.find((t) => t.id === view.type.id) ?? view.type
-                )
-              }
+              onClick={() => askToDelete(view.type)}
             >
               <BsTrash className='text-app-danger h-7 w-7' />
             </IconButton>
@@ -348,7 +353,14 @@ const RecordTypeSelect = ({
         isVisible={!!deletion?.isOpen}
         onConfirm={() => deletion && handleDelete(deletion.type.id)}
         onClose={handleCancelDelete}
-        text={deletion ? deleteMessage(deletion.type) : ''}
+        text={
+          deletion
+            ? deleteMessage(
+                // The count may have been reloaded since you asked.
+                loaded?.find((t) => t.id === deletion.type.id) ?? deletion.type
+              )
+            : ''
+        }
         isLoading={
           deleteRecordType.isPending &&
           deleteRecordType.variables === deletion?.type.id

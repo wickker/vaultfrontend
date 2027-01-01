@@ -829,7 +829,32 @@ wait_dialogs "Add Record|Type" 15 || die "the swipe delete did not finish"
 sleep 1
 net_fail_stop
 check "swipe then Delete sends one DELETE and the row goes" '[[ "$(holds DELETE "$NETLOG-swipe-slow.log")" == 1 && "$(db "select count(*) from record_types where id=$SID and deleted_at is not null")" == 1 ]] && wait_js "!document.querySelector(\"[aria-label=\\\"Edit $MN\\\"]\")" 5'
-close_sheet "Add Record"; close_form
+close_sheet "Add Record"
+
+log "== a slow delete you walk away from leaves what you opened next alone"
+open_types Password; add_type "Spare One"; open_types "Spare One"; add_type "Spare Two"; NEEDLES+=("Spare One" "Spare Two")
+live_types() { db "select count(*) from record_types where clerk_user_id='$UA' and deleted_at is null"; }
+# lands <count>: the held delete is still running now, and then leaves that many types.
+lands() {
+  [[ "$(live_types)" == $(($1 + 1)) ]] || die "the delete landed before the next step was ready"
+  for _ in $(seq 40); do [[ "$(live_types)" == "$1" ]] && { sleep 1; return 0; }; sleep 0.25; done
+  die "the held delete never landed"
+}
+LIVE="$(live_types)"
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-left-delete.log" 5000 || die "interception"
+open_types "Spare Two"; edit_open "Spare One"; click_last button "Delete Spare One"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
+click_last button Delete; press Escape; press Escape; wait_dialogs "Add Record" 5 || die "Escape did not leave the delete"
+fill_label Value "still typing"; focus_label Value
+lands $((LIVE - 1))
+check "the sheet stays closed and the cursor stays in Value" '[[ "$(dialogs)" == "Add Record" && "$(focus_name)" == Value ]]'
+open_types "Spare Two"; edit_open "Spare Two"; click_last button "Delete Spare Two"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
+click_last button Delete; click_last button Cancel; wait_dialogs "Add Record|Update Type" 5; click_last button Cancel; wait_dialogs "Add Record|Type" 5
+new_type; fill_label Name "half typed"
+lands $((LIVE - 2))
+check "a New Type form opened meanwhile keeps its text" '[[ "$(dialogs)" == "Add Record|New Type" && "$(name_input)" == "half typed" ]]'
+net_fail_stop
+check "the record form went back from the deleted type to Password" 'has_control button "Type Password"'
+press Escape; wait_dialogs "Add Record" 5; close_form
 
 log "== a vault item swipes as before"
 go_dashboard; wait_toast_gone 8
