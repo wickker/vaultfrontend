@@ -1,11 +1,10 @@
-import { RefObject, useEffect } from 'react'
-import useLatest from './useLatest'
+import { RefObject, useEffect, useEffectEvent } from 'react'
 
 const useClickOutside = <T extends Node>(
   ref: RefObject<T | null>,
   cb: () => void
 ) => {
-  const latestCb = useLatest(cb)
+  const onClickOutside = useEffectEvent(cb)
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -14,7 +13,7 @@ const useClickOutside = <T extends Node>(
         event.target instanceof Node &&
         !ref.current.contains(event.target)
       ) {
-        latestCb.current()
+        onClickOutside()
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -22,7 +21,7 @@ const useClickOutside = <T extends Node>(
     return () => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
-  }, [ref, latestCb])
+  }, [ref])
 }
 
 export default useClickOutside
