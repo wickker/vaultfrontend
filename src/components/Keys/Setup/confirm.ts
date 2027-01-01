@@ -1,11 +1,11 @@
 import { RecoveryKey, parseRecoveryKey } from '@/crypto'
 
 export const matchesRecoveryKey = (
-  typed: string,
+  typedRecoveryKey: string,
   expected: RecoveryKey
 ): boolean => {
   try {
-    const parsed = parseRecoveryKey(typed)
+    const parsed = parseRecoveryKey(typedRecoveryKey)
     return parsed.every((byte, i) => byte === expected[i])
   } catch {
     return false
