@@ -49,6 +49,8 @@ export type OptionItem<T = string> = {
   heading?: string
   // A row that shows but can't be picked.
   disabled?: boolean
+  // Puts the row inside other controls, such as an edit button or a swipe.
+  wrap?: (option: JSX.Element) => JSX.Element
 }
 
 declare module '@tanstack/react-query' {

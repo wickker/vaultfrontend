@@ -42,10 +42,14 @@ export const WireRecordTypeSchema = z.object({
   enc_version: EncVersionSchema,
 })
 
-export const WireRecordTypesSchema = z.array(WireRecordTypeSchema)
+// Only the list of your types says how many records use each one.
+export const WireRecordTypesSchema = z.array(
+  WireRecordTypeSchema.extend({ record_count: z.number() })
+)
 
 export type CustomRecordType = z.infer<typeof CustomRecordTypeSchema>
 export type OwnRecordType = z.infer<typeof OwnRecordTypeSchema>
+export type ListedRecordType = OwnRecordType & { recordCount: number }
 export type RecordType = z.infer<typeof RecordTypeSchema>
 export type RecordTypeRef = z.infer<typeof RecordTypeRefSchema>
 export type WireRecordType = z.infer<typeof WireRecordTypeSchema>

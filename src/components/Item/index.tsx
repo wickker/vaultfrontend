@@ -34,6 +34,18 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
   const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
 
+  // A record that stops being hidden forgets that you revealed it, so turning
+  // Hide value back on hides it.
+  const shownNow = getRecords.data?.records.filter(
+    (r) => revealedIds.has(r.id) && !isSecret(r)
+  )
+  if (shownNow?.length)
+    setRevealedIds((prev) => {
+      const next = new Set(prev)
+      shownNow.forEach((r) => next.delete(r.id))
+      return next
+    })
+
   const handleGoBack = () => void navigate(Route.DASHBOARD)
 
   const toggleValueDisplay = (id: number) =>

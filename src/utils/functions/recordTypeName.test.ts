@@ -90,4 +90,17 @@ describe('the name checks', () => {
       kind: 'valid',
     })
   })
+
+  it('lets the type being renamed keep its own name', () => {
+    const types = [{ name: 'gym Number' }, { name: 'Passport Number' }]
+    const isSelf = (t: { name: string }) => t === types[0]
+
+    expect(checkTypeName('gym Number', types, isSelf)).toEqual({
+      kind: 'valid',
+      name: 'Gym Number',
+    })
+    expect(checkTypeName('passport number', types, isSelf)).toMatchObject({
+      kind: 'taken',
+    })
+  })
 })

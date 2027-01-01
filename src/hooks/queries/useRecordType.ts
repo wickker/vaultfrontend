@@ -1,12 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
+import { GetRecordsByItemResponse } from '@/@types/records'
 import useEncryptionScope from '@/hooks/useEncryptionScope'
 import vaultApi from '@/services'
-import { QUERY_KEYS } from '@/utils/constants/queryKeys'
+import { MUTATION_KEYS, QUERY_KEYS } from '@/utils/constants/queryKeys'
 import {
   BindError,
   createThenBind,
   openRecordType,
   sealRecordType,
+  sortRecords,
   sortRecordTypes,
 } from '@/utils/functions/rows'
 
@@ -20,7 +27,10 @@ export const useRecordTypesQuery = () => {
       const requiredEncryptionScope = requireEncryptionScope()
       return sortRecordTypes(
         await Promise.all(
-          rows.map((r) => openRecordType(requiredEncryptionScope, r))
+          rows.map(async (r) => ({
+            ...(await openRecordType(requiredEncryptionScope, r)),
+            recordCount: r.record_count,
+          }))
         )
       )
     },
@@ -37,6 +47,7 @@ export const useCreateRecordType = () => {
   const queryKey = QUERY_KEYS.GET_RECORD_TYPES
 
   return useMutation({
+    mutationKey: MUTATION_KEYS.CREATE_RECORD_TYPE,
     mutationFn: async (request: { name: string; isHidden: boolean }) => {
       const encryptionScope = requireEncryptionScope()
       const bound = await createThenBind(
@@ -57,12 +68,86 @@ export const useCreateRecordType = () => {
       await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData(
         queryKey,
-        (types) => types && sortRecordTypes([...types, type])
+        (types) =>
+          types && sortRecordTypes([...types, { ...type, recordCount: 0 }])
       )
     },
     onError: (err) => {
       if (!(err instanceof BindError)) return
       void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+}
+
+export const useIsCreatingRecordType = () =>
+  useIsMutating({ mutationKey: MUTATION_KEYS.CREATE_RECORD_TYPE }) > 0
+
+export const useUpdateRecordType = () => {
+  const { requireEncryptionScope } = useEncryptionScope()
+  const queryClient = useQueryClient()
+  const queryKey = QUERY_KEYS.GET_RECORD_TYPES
+
+  return useMutation({
+    mutationFn: async (request: {
+      id: number
+      name: string
+      isHidden: boolean
+    }) => {
+      const encryptionScope = requireEncryptionScope()
+      const wire = await vaultApi.updateRecordType({
+        id: request.id,
+        ...(await sealRecordType(encryptionScope, request.id, request)),
+      })
+      return openRecordType(encryptionScope, wire)
+    },
+    onSuccess: async (type) => {
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(
+        queryKey,
+        (types) =>
+          types &&
+          sortRecordTypes(
+            types.map((t) =>
+              t.id === type.id ? { ...type, recordCount: t.recordCount } : t
+            )
+          )
+      )
+      // Records show the change at once, and Hide value takes hold even if the
+      // reload below is slow.
+      queryClient.setQueriesData<GetRecordsByItemResponse>(
+        { queryKey: ['records'] },
+        (data) =>
+          data && {
+            ...data,
+            records: sortRecords(
+              data.records.map((r) =>
+                r.type?.kind === 'custom' && r.type.id === type.id
+                  ? { ...r, type }
+                  : r
+              )
+            ),
+          }
+      )
+      void queryClient.invalidateQueries({ queryKey })
+      void queryClient.invalidateQueries({ queryKey: ['records'] })
+    },
+  })
+}
+
+export const useDeleteRecordType = () => {
+  const queryClient = useQueryClient()
+  const queryKey = QUERY_KEYS.GET_RECORD_TYPES
+
+  return useMutation({
+    mutationFn: vaultApi.deleteRecordType,
+    onSuccess: async (_res, id) => {
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(
+        queryKey,
+        (types) => types && types.filter((t) => t.id !== id)
+      )
+      void queryClient.invalidateQueries({ queryKey })
+      void queryClient.invalidateQueries({ queryKey: ['records'] })
     },
   })
 }
