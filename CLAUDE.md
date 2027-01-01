@@ -4,7 +4,7 @@ The React PWA for Vault, a personal password and secrets manager. It calls the V
 
 ## Stack
 
-- React 19, TypeScript, Vite 8, yarn
+- React 19 with React Compiler, TypeScript, Vite 8, yarn
 - TanStack Query, axios, React Router 7
 - Tailwind CSS v4, react-hook-form with zod, Clerk, vite-plugin-pwa
 
@@ -45,6 +45,7 @@ Run `yarn build` before you call a change done.
 
 - Use the `@/` alias for imports from `src/`.
 - ESLint runs type-checked (`recommendedTypeChecked`, through `parserOptions.projectService`), and `noUncheckedIndexedAccess` is on. Narrow types instead of casting: `consistent-type-assertions` bans `as` and `<T>x` except `as const`, and an unused `eslint-disable` fails lint. For an effect that calls the latest callback, use `useLatest` from `src/hooks/useLatest.ts`. Mark a promise you do not await with `void`.
+- React Compiler memoizes components and hooks when Vite builds them, and its lint rules (`recommended-latest` of `eslint-plugin-react-hooks`) fail on code it can't trust. To turn it off for one component, put `'use no memo'` at the top of it. A component that calls `useForm` must have it, and ESLint checks that: `register` has to run on every render, and when the compiler caches it the form loses typed text and no longer focuses a field with an error. Only a production build shows that, so prove a form change with `run-all.sh`, or `up.sh` with `VERIFY_BUILD=1`.
 - Imports are ordered and alphabetized by ESLint `import/order`. Run `yarn lint` instead of sorting by hand.
 - Prettier: no semicolons, single quotes, JSX single quotes.
 - Style with Tailwind classes merged through `mc()` from `@/utils/functions/commons`. Theme colors are `app-*` tokens in `src/index.css` under `@theme`.
@@ -63,7 +64,7 @@ Run `yarn build` before you call a change done.
 
 A change that should not move a pixel proves it with `.claude/skills/verify/scripts/screens/capture.sh` on the base branch and on the branch, then `screens/pngdiff.mjs` on the two folders.
 
-Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs the three journeys (`smoke`, `auth`, `pwa-update`) against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. `.claude/skills/verify/coverage.md` says where each check of the earlier eleven journeys went. Evidence goes to `.verify/evidence/`, which is gitignored.
+Prove each change in the running app with the `verify` skill in `.claude/skills/verify/SKILL.md` before you call it done. It runs this app on `:5173` in a real browser against the local API from `../vault`'s verify skill, which uses a Postgres container it creates and deletes. `scripts/run-all.sh` runs the three journeys (`smoke`, `auth`, `pwa-update`) on a production build against one stack, with `scripts/reset.sh` clearing both test users' rows between journeys. It signs in as two Clerk test users through the real sign-in form. Never point verification at the production API. `.claude/skills/verify/coverage.md` says where each check of the earlier eleven journeys went. Evidence goes to `.verify/evidence/`, which is gitignored.
 
 ## Docs
 

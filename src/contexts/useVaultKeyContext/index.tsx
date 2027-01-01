@@ -20,12 +20,12 @@ const VaultKeyProvider = ({ children }: PropsWithChildren) => {
   const queryClient = useQueryClient()
   const [held, setHeld] = useState<Held>()
 
+  // Set during render, not in an effect, so the last user's key is gone before
+  // anything renders for the next one.
+  if (isLoaded && held && held.userId !== userId) setHeld(undefined)
+
   const mine = held && held.userId === userId ? held : undefined
   const vaultKey = mine?.key ?? null
-
-  useEffect(() => {
-    if (isLoaded && held && held.userId !== userId) setHeld(undefined)
-  }, [isLoaded, held, userId])
 
   useEffect(() => {
     if (!vaultKey) return

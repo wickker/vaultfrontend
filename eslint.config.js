@@ -30,10 +30,19 @@ export default tseslint.config(
       import: importOrder,
     },
     rules: {
-      ...reactHooks.configs.recommended.rules,
+      ...reactHooks.configs.flat['recommended-latest'].rules,
       '@typescript-eslint/consistent-type-assertions': [
         'error',
         { assertionStyle: 'never' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            ':function:not(:has(ExpressionStatement[directive="use no memo"])) > BlockStatement > VariableDeclaration > VariableDeclarator > CallExpression[callee.name="useForm"]',
+          message:
+            "Put 'use no memo' at the top of this component. React Compiler caches register(), and then the form loses what the user types. Only a production build shows it.",
+        },
       ],
       'react-refresh/only-export-components': [
         'warn',

@@ -51,6 +51,8 @@ const ItemModal = () => {
 }
 
 const ItemForm = ({ target }: { target: ItemTarget }) => {
+  'use no memo' // react-hook-form needs register() to run on every render
+
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 

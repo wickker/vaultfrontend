@@ -45,6 +45,8 @@ const CategoryModal = () => {
 }
 
 const CategoryForm = ({ target }: { target: CategoryTarget }) => {
+  'use no memo' // react-hook-form needs register() to run on every render
+
   const [isDeleteConfirmationVisible, setIsDeleteConfirmationVisible] =
     useState(false)
 
