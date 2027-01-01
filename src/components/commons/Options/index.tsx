@@ -33,26 +33,33 @@ const Options = <T,>({ options, value, label, onSelect }: OptionsProps<T>) => (
 
       return (
         <Fragment key={String(o.value)}>
-          <button
-            type='button'
-            role='option'
-            aria-selected={isSelected}
-            className='grid w-full grid-cols-[1fr_auto] items-center gap-x-2 py-3'
-            onClick={() => onSelect(o.value)}
-            onKeyDown={handleKeyDown}
-          >
-            <div
-              className={mc(
-                'text-app-default truncate text-left',
-                isSelected && 'font-semibold'
-              )}
+          {o.heading && (
+            <p className='pt-5 pb-1 text-sm text-slate-500'>{o.heading}</p>
+          )}
+          {o.disabled ? (
+            <p className='text-app-default truncate py-3'>{o.text}</p>
+          ) : (
+            <button
+              type='button'
+              role='option'
+              aria-selected={isSelected}
+              className='grid w-full grid-cols-[1fr_auto] items-center gap-x-2 py-3'
+              onClick={() => onSelect(o.value)}
+              onKeyDown={handleKeyDown}
             >
-              {o.text}
-            </div>
-            {isSelected && (
-              <FaCheck className='h-5 w-5 font-normal text-[#50d764]' />
-            )}
-          </button>
+              <div
+                className={mc(
+                  'text-app-default truncate text-left',
+                  isSelected && 'font-semibold'
+                )}
+              >
+                {o.text}
+              </div>
+              {isSelected && (
+                <FaCheck className='h-5 w-5 font-normal text-[#50d764]' />
+              )}
+            </button>
+          )}
           <div className='h-[1px] w-full bg-slate-200' aria-hidden='true' />
         </Fragment>
       )
