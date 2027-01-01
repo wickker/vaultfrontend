@@ -6,6 +6,7 @@ import { RxCross2 } from 'react-icons/rx'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { RecordModalStateSchema } from '@/@types/commons'
 import { Record, RecordFormSchema } from '@/@types/records'
+import { RecordTypeRef } from '@/@types/recordTypes'
 import {
   FormItem,
   IconButton,
@@ -23,11 +24,20 @@ import {
 } from '@/hooks/queries/useRecord'
 import { useModalTarget } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType } from '@/utils/constants/enums'
+import { BuiltInRecordType } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import { parseItemId } from '@/utils/functions/items'
+import { recordTypeLabel } from '@/utils/functions/recordTypes'
 
 type RecordTarget = { kind: 'create' } | { kind: 'edit'; record: Record }
+
+const BUILT_IN_TYPES = Object.values(BuiltInRecordType).map((name) => ({
+  kind: 'builtin' as const,
+  name,
+}))
+
+const typeKey = (type: RecordTypeRef) =>
+  type.kind === 'builtin' ? type.name : String(type.id)
 
 const RecordModal = () => {
   const itemId = parseItemId(useParams().id)
@@ -62,13 +72,21 @@ const RecordForm = ({
     useState(false)
 
   const navigate = useNavigate()
-  const defaultValues =
+  const readableRecord =
     target.kind === 'edit' && !target.record.unreadable
-      ? { name: target.record.name, value: target.record.value }
-      : {
-          name: RecordType.PASSWORD,
-          value: '',
-        }
+      ? target.record
+      : undefined
+  // The list holds your type only while you edit a record that has it.
+  const typeOptions =
+    readableRecord?.type.kind === 'custom'
+      ? [...BUILT_IN_TYPES, readableRecord.type]
+      : BUILT_IN_TYPES
+  const defaultValues: { type: RecordTypeRef; value: string } = readableRecord
+    ? { type: readableRecord.type, value: readableRecord.value }
+    : {
+        type: { kind: 'builtin', name: BuiltInRecordType.PASSWORD },
+        value: '',
+      }
   const {
     control,
     register,
@@ -80,7 +98,7 @@ const RecordForm = ({
     resolver: zodResolver(RecordFormSchema),
     values: defaultValues,
   })
-  const name = useWatch({ control, name: 'name' })
+  const type = useWatch({ control, name: 'type' })
   const titleId = useId()
   const title = target.kind === 'edit' ? 'Update Record' : 'Add Record'
 
@@ -94,12 +112,12 @@ const RecordForm = ({
   const handleSave = (e?: BaseSyntheticEvent) => {
     void handleSubmit((d) => {
       if (target.kind === 'create') {
-        createRecord.mutate({ name: d.name, value: d.value, item_id: itemId })
+        createRecord.mutate({ type: d.type, value: d.value, item_id: itemId })
         return
       }
       updateRecord.mutate({
         id: target.record.id,
-        name: d.name,
+        type: d.type,
         value: d.value,
       })
     })(e)
@@ -135,7 +153,7 @@ const RecordForm = ({
                 label={`Delete ${
                   target.record.unreadable
                     ? UNREADABLE_LABEL
-                    : target.record.name
+                    : recordTypeLabel(target.record.type)
                 }`}
                 onClick={() => setIsDeleteConfirmationVisible(true)}
               >
@@ -151,18 +169,20 @@ const RecordForm = ({
       >
         <div className='flex flex-col p-6'>
           <form onSubmit={handleSave}>
-            <FormItem label='Type' error={errors.name?.message}>
+            <FormItem label='Type' error={errors.type?.message}>
               <Controller
                 control={control}
-                name='name'
+                name='type'
                 render={({ field: { onChange, value } }) => (
-                  <Select<RecordType>
-                    options={Object.values(RecordType).map((r) => ({
-                      text: r,
-                      value: r,
+                  <Select
+                    options={typeOptions.map((t) => ({
+                      text: recordTypeLabel(t),
+                      value: typeKey(t),
                     }))}
-                    value={value}
-                    onChange={onChange}
+                    value={typeKey(value)}
+                    onChange={(key) =>
+                      onChange(typeOptions.find((t) => typeKey(t) === key))
+                    }
                   />
                 )}
               />
@@ -176,9 +196,10 @@ const RecordForm = ({
               />
             </FormItem>
 
-            {name === RecordType.PASSWORD && (
-              <GeneratePassword onAutofill={handleAutofill} />
-            )}
+            {type.kind === 'builtin' &&
+              type.name === BuiltInRecordType.PASSWORD && (
+                <GeneratePassword onAutofill={handleAutofill} />
+              )}
           </form>
         </div>
       </Modal>

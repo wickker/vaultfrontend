@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CLIENT_ENC_VERSION } from '@/@types/enc'
 import { CreateRecordRequest, UpdateRecordRequest } from '@/@types/records'
 import useEncryptionScope from '@/hooks/useEncryptionScope'
 import vaultApi from '@/services'
@@ -9,22 +8,9 @@ import {
   createThenBind,
   openRecord,
   openRecordsByItem,
-  EncryptionScope,
-  sealField,
+  sealRecord,
   sortRecords,
 } from '@/utils/functions/rows'
-
-const sealRecord = async (
-  encryptionScope: EncryptionScope,
-  id: number | 'pending',
-  request: { name: string; value: string }
-) => {
-  const [name, value] = await Promise.all([
-    sealField(encryptionScope, 'records', id, 'name', request.name),
-    sealField(encryptionScope, 'records', id, 'value', request.value),
-  ])
-  return { name, value, enc_version: CLIENT_ENC_VERSION }
-}
 
 export const useRecordsByItemQuery = (itemId: number) => {
   const { encryptionScope, requireEncryptionScope } = useEncryptionScope()

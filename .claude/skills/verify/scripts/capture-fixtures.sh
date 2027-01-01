@@ -42,5 +42,9 @@ call items-list 200 GET '/items?order_by=name_asc'
 
 call record-created 201 POST /records "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" --argjson i "$ITEM" '{name:$n,value:$v,item_id:$i,enc_version:2}')"
 REC="$(jq -r .id "$OUT/record-created.json")"
-call record-updated 200 PUT "/records/$REC" "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" '{name:$n,value:$v,enc_version:2}')"
+# A type of the user's own, so the update and the list carry a record_type that isn't null.
+r="$("$API_SH" a good POST /record-types "$(jq -cn --arg n "$(b64 48)" '{name:$n,is_hidden:true,enc_version:2}')")"
+[[ "${r%% *}" == 201 ]] || { echo "FAIL record type: got ${r%% *}, want 201: $r" >&2; exit 1; }
+TYPE="$(jq -r .id <<<"${r#* }")"
+call record-updated 200 PUT "/records/$REC" "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" --argjson t "$TYPE" '{name:$n,value:$v,record_type_id:$t,enc_version:2}')"
 call records-by-item 200 GET "/records?itemId=$ITEM"

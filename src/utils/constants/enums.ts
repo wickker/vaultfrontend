@@ -16,7 +16,7 @@ export const RelativeRoute = {
 
 export type RelativeRoute = (typeof RelativeRoute)[keyof typeof RelativeRoute]
 
-export const RecordType = {
+export const BuiltInRecordType = {
   ADDRESS: 'Address',
   BIRTHDAY: 'Birthday',
   EMAIL: 'Email',
@@ -27,7 +27,8 @@ export const RecordType = {
   USERNAME: 'Username',
 } as const
 
-export type RecordType = (typeof RecordType)[keyof typeof RecordType]
+export type BuiltInRecordType =
+  (typeof BuiltInRecordType)[keyof typeof BuiltInRecordType]
 
 export const GetItemsOrderBy = {
   CREATED_AT_ASC: 'created_at_asc',

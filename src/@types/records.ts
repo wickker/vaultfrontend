@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { CLIENT_ENC_VERSION, EncVersionSchema } from './enc'
 import { ItemSchema, WireItemSchema } from './items'
-import { RecordType } from '@/utils/constants/enums'
-
-export const RecordTypeSchema = z.nativeEnum(RecordType)
+import {
+  RecordTypeRefSchema,
+  RecordTypeSchema,
+  WireRecordTypeSchema,
+} from './recordTypes'
 
 export const RecordFormSchema = z.object({
-  name: RecordTypeSchema,
+  type: RecordTypeRefSchema,
   value: z.string().trim().min(1),
 })
 
@@ -27,12 +29,13 @@ export const WireRecordSchema = z.object({
   name: z.string(),
   value: z.string(),
   enc_version: EncVersionSchema,
+  record_type: WireRecordTypeSchema.nullable(),
 })
 
 export const RecordSchema = z.discriminatedUnion('unreadable', [
   z.object({
     id: z.number(),
-    name: RecordTypeSchema,
+    type: RecordTypeSchema,
     value: z.string(),
     unreadable: z.literal(false),
   }),
@@ -67,5 +70,6 @@ export type WireRecordRequest = {
   name: string
   value: string
   enc_version: typeof CLIENT_ENC_VERSION
+  record_type_id: number | null
 }
 export type WireCreateRecordRequest = WireRecordRequest & { item_id: number }

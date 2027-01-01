@@ -278,6 +278,7 @@ describe('field encryption', () => {
     const swaps: Partial<FieldContext>[] = [
       { userId: 'user_2' },
       { table: 'items' },
+      { table: 'record_types' },
       { rowId: 43 },
       { field: 'name' },
     ]

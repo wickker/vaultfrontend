@@ -120,6 +120,7 @@ const updateRecord = async (request: WireRecordRequest & { id: number }) =>
         name: request.name,
         value: request.value,
         enc_version: request.enc_version,
+        record_type_id: request.record_type_id,
       })
     ).data
   )

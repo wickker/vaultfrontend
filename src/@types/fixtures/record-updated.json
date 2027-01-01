@@ -1,6 +1,12 @@
 {
   "enc_version": 2,
   "id": 1,
-  "name": "ZwMbQ7sTi5SwmP3L40GY6HzexT8Y6snQigmrmp4jvJSntqyDPa46Fw==",
-  "value": "shXrIqnEvvEZE5Mx3H3sdxsfbqwZ9Cm/Iec+bVZYco2jESKQomTiOq0J9hIanWB1R9bP8jlW+OQj8j5CrxQFbg=="
+  "name": "k2w1+slPHaNXX10LVbYgeK6l3y0c2vry0mZMl8m99SBBr+/1qqtumw==",
+  "record_type": {
+    "enc_version": 2,
+    "id": 1,
+    "is_hidden": true,
+    "name": "ceWZbyrOAqZcShgeZ0JznyVYW4igX02RSgB+NWe5w+0KknpaBEvwP6apbEzKjuIx"
+  },
+  "value": "gNj+SXzd6I2zGv8dsshZGTRcjL6WyE2RxTv+BaY0kwyOH4vElW/rdrhHUW4z0vynuEj9gnclaW3Btywqpdrw4g=="
 }
