@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CLIENT_ENC_VERSION } from '@/@types/enc'
 import { CreateItemRequest, UpdateItemRequest } from '@/@types/items'
-import useScope from '@/hooks/useScope'
+import useEncryptionScope from '@/hooks/useEncryptionScope'
 import vaultApi from '@/services'
 import { GetItemsOrderBy } from '@/utils/constants/enums'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
@@ -13,16 +13,16 @@ import {
 } from '@/utils/functions/rows'
 
 export const useItemsQuery = () => {
-  const { scope, requireScope } = useScope()
+  const { encryptionScope, requireEncryptionScope } = useEncryptionScope()
 
   return useQuery({
     queryKey: QUERY_KEYS.GET_ITEMS,
     queryFn: async () => {
       const rows = await vaultApi.getItems(GetItemsOrderBy.NAME_ASC)
-      const s = requireScope()
-      return Promise.all(rows.map((r) => openItem(s, r)))
+      const requiredEncryptionScope = requireEncryptionScope()
+      return Promise.all(rows.map((r) => openItem(requiredEncryptionScope, r)))
     },
-    enabled: !!scope,
+    enabled: !!encryptionScope,
     retry: false,
   })
 }
@@ -31,28 +31,40 @@ export const useCreateItem = (
   onSuccess: () => void,
   onBindError: () => void
 ) => {
-  const { requireScope } = useScope()
+  const { requireEncryptionScope } = useEncryptionScope()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: CreateItemRequest) => {
-      const s = requireScope()
+      const encryptionScope = requireEncryptionScope()
       const bound = await createThenBind(
         async () =>
           vaultApi.createItem({
-            name: await sealField(s, 'items', 'pending', 'name', request.name),
+            name: await sealField(
+              encryptionScope,
+              'items',
+              'pending',
+              'name',
+              request.name
+            ),
             category_id: request.category_id,
             enc_version: CLIENT_ENC_VERSION,
           }),
         async (id) =>
           vaultApi.updateItem({
             id,
-            name: await sealField(s, 'items', id, 'name', request.name),
+            name: await sealField(
+              encryptionScope,
+              'items',
+              id,
+              'name',
+              request.name
+            ),
             category_id: request.category_id,
             enc_version: CLIENT_ENC_VERSION,
           })
       )
-      return openItem(s, bound)
+      return openItem(encryptionScope, bound)
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.GET_ITEMS })
@@ -67,19 +79,25 @@ export const useCreateItem = (
 }
 
 export const useUpdateItem = (onSuccess: () => void) => {
-  const { requireScope } = useScope()
+  const { requireEncryptionScope } = useEncryptionScope()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: UpdateItemRequest) => {
-      const s = requireScope()
+      const encryptionScope = requireEncryptionScope()
       const wire = await vaultApi.updateItem({
         id: request.id,
-        name: await sealField(s, 'items', request.id, 'name', request.name),
+        name: await sealField(
+          encryptionScope,
+          'items',
+          request.id,
+          'name',
+          request.name
+        ),
         category_id: request.category_id,
         enc_version: CLIENT_ENC_VERSION,
       })
-      return openItem(s, wire)
+      return openItem(encryptionScope, wire)
     },
     onSuccess: (item) => {
       queryClient.setQueryData(QUERY_KEYS.GET_ITEMS, (items) =>

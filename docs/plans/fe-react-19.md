@@ -1,6 +1,6 @@
 # React 19 and React Compiler plan
 
-## Status: PR 1 merged into the release branch, PRs 2 to 4 and S1 in review, 2027-01-01
+## Status: done 2027-01-01
 
 ## What changes
 
@@ -165,4 +165,4 @@ The three form components opt out (see PR 3). Four more keep a `try` with `final
 - [x] Accept a 10% larger entry script.
 - [x] Accept 16% with Clerk instead of 10%.
 - [x] Sign in once with Google on a build of the release branch. The test users sign in by email only.
-- [ ] Say go for R, because it deploys.
+- [x] Say go for R, because it deploys.

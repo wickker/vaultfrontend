@@ -4,7 +4,7 @@ import {
   UpdateCategoryRequest,
 } from '@/@types/categories'
 import { CLIENT_ENC_VERSION } from '@/@types/enc'
-import useScope from '@/hooks/useScope'
+import useEncryptionScope from '@/hooks/useEncryptionScope'
 import vaultApi from '@/services'
 import { QUERY_KEYS } from '@/utils/constants/queryKeys'
 import {
@@ -15,27 +15,42 @@ import {
   BindError,
   createThenBind,
   openCategory,
-  Scope,
+  EncryptionScope,
   sealField,
 } from '@/utils/functions/rows'
 
-const createCategory = async (s: Scope, request: CreateCategoryRequest) => {
+const createCategory = async (
+  encryptionScope: EncryptionScope,
+  request: CreateCategoryRequest
+) => {
   const bound = await createThenBind(
     async () =>
       vaultApi.createCategory({
-        name: await sealField(s, 'categories', 'pending', 'name', request.name),
+        name: await sealField(
+          encryptionScope,
+          'categories',
+          'pending',
+          'name',
+          request.name
+        ),
         color: request.color,
         enc_version: CLIENT_ENC_VERSION,
       }),
     async (id) =>
       vaultApi.updateCategory({
         id,
-        name: await sealField(s, 'categories', id, 'name', request.name),
+        name: await sealField(
+          encryptionScope,
+          'categories',
+          id,
+          'name',
+          request.name
+        ),
         color: request.color,
         enc_version: CLIENT_ENC_VERSION,
       })
   )
-  return openCategory(s, bound)
+  return openCategory(encryptionScope, bound)
 }
 
 const useInvalidateCategories = () => {
@@ -46,15 +61,17 @@ const useInvalidateCategories = () => {
 }
 
 export const useCategoriesQuery = () => {
-  const { scope, requireScope } = useScope()
+  const { encryptionScope, requireEncryptionScope } = useEncryptionScope()
 
   return useQuery({
     queryKey: QUERY_KEYS.GET_CATEGORIES,
     queryFn: async () => {
       const rows = await vaultApi.getCategories()
-      return Promise.all(rows.map((r) => openCategory(requireScope(), r)))
+      return Promise.all(
+        rows.map((r) => openCategory(requireEncryptionScope(), r))
+      )
     },
-    enabled: !!scope,
+    enabled: !!encryptionScope,
     retry: false,
   })
 }
@@ -63,12 +80,12 @@ export const useCreateCategory = (
   onSuccess: () => void,
   onBindError: () => void
 ) => {
-  const { requireScope } = useScope()
+  const { requireEncryptionScope } = useEncryptionScope()
   const invalidateCategories = useInvalidateCategories()
 
   return useMutation({
     mutationFn: (request: CreateCategoryRequest) =>
-      createCategory(requireScope(), request),
+      createCategory(requireEncryptionScope(), request),
     onSuccess: () => {
       invalidateCategories()
       onSuccess()
@@ -82,15 +99,15 @@ export const useCreateCategory = (
 }
 
 export const useEnsureDefaultCategory = () => {
-  const { requireScope } = useScope()
+  const { requireEncryptionScope } = useEncryptionScope()
   const invalidateCategories = useInvalidateCategories()
 
   return useMutation({
     mutationFn: () =>
       ensureDefaultCategory(
-        requireScope().userId,
+        requireEncryptionScope().userId,
         async () => (await vaultApi.getCategories()).length,
-        () => createCategory(requireScope(), DEFAULT_CATEGORY)
+        () => createCategory(requireEncryptionScope(), DEFAULT_CATEGORY)
       ),
     onSuccess: (created) => {
       if (created) invalidateCategories()
@@ -102,16 +119,16 @@ export const useEnsureDefaultCategory = () => {
 }
 
 export const useUpdateCategory = (onSuccess: () => void) => {
-  const { requireScope } = useScope()
+  const { requireEncryptionScope } = useEncryptionScope()
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: async (request: UpdateCategoryRequest) => {
-      const s = requireScope()
+      const encryptionScope = requireEncryptionScope()
       const wire = await vaultApi.updateCategory({
         id: request.id,
         name: await sealField(
-          s,
+          encryptionScope,
           'categories',
           request.id,
           'name',
@@ -120,7 +137,7 @@ export const useUpdateCategory = (onSuccess: () => void) => {
         color: request.color,
         enc_version: CLIENT_ENC_VERSION,
       })
-      return openCategory(s, wire)
+      return openCategory(encryptionScope, wire)
     },
     onSuccess: (category) => {
       queryClient.setQueryData(QUERY_KEYS.GET_CATEGORIES, (categories) =>

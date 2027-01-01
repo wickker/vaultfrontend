@@ -4,23 +4,23 @@ import { Button, FormItem, Input } from '@/components/commons'
 import { useToastContext } from '@/contexts/useToastContext/context'
 
 type KeyStepProps = {
-  onSubmit: (typed: string) => Promise<boolean>
+  onSubmit: (typedRecoveryKey: string) => Promise<boolean>
   onBack: () => void
 }
 
 const KeyStep = ({ onSubmit, onBack }: KeyStepProps) => {
-  const [typed, setTyped] = useState('')
+  const [typedRecoveryKey, setTypedRecoveryKey] = useState('')
   const [error, setError] = useState<string>()
   const [isBusy, setIsBusy] = useState(false)
   const { toast } = useToastContext()
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!typed.trim() || isBusy) return
+    if (!typedRecoveryKey.trim() || isBusy) return
     setIsBusy(true)
     setError(undefined)
     try {
-      if (!(await onSubmit(typed))) {
+      if (!(await onSubmit(typedRecoveryKey))) {
         setError("That recovery key doesn't open this vault.")
       }
     } catch {
@@ -52,9 +52,9 @@ const KeyStep = ({ onSubmit, onBack }: KeyStepProps) => {
             spellCheck={false}
             className='font-mono'
             placeholder='K7QF-2M9X-HB4T-W8RN-5CJD-...'
-            value={typed}
+            value={typedRecoveryKey}
             onChange={(e) => {
-              setTyped(e.target.value)
+              setTypedRecoveryKey(e.target.value)
               setError(undefined)
             }}
           />
@@ -62,7 +62,7 @@ const KeyStep = ({ onSubmit, onBack }: KeyStepProps) => {
         <Button
           type='submit'
           className='mt-4 w-full'
-          disabled={!typed.trim() || isBusy}
+          disabled={!typedRecoveryKey.trim() || isBusy}
           isLoading={isBusy}
         >
           Continue

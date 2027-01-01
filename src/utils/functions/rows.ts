@@ -18,7 +18,7 @@ import {
 } from '@/crypto'
 import { RecordType } from '@/utils/constants/enums'
 
-export type Scope = { key: VaultKey; userId: string }
+export type EncryptionScope = { key: VaultKey; userId: string }
 
 type Table = FieldContext['table']
 type Field = FieldContext['field']
@@ -33,12 +33,12 @@ export class BindError extends Error {
 }
 
 const fieldContext = (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   table: Table,
   rowId: RowId,
   field: Field
 ): FieldContext => ({
-  userId: scope.userId,
+  userId: encryptionScope.userId,
   table,
   rowId,
   field,
@@ -46,31 +46,40 @@ const fieldContext = (
 })
 
 export const sealField = (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   table: Table,
   rowId: RowId,
   field: Field,
   plaintext: string
 ) =>
-  encryptField(scope.key, plaintext, fieldContext(scope, table, rowId, field))
+  encryptField(
+    encryptionScope.key,
+    plaintext,
+    fieldContext(encryptionScope, table, rowId, field)
+  )
 
 const unsealField = (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   table: Table,
   rowId: RowId,
   field: Field,
   sealed: string
-) => decryptField(scope.key, sealed, fieldContext(scope, table, rowId, field))
+) =>
+  decryptField(
+    encryptionScope.key,
+    sealed,
+    fieldContext(encryptionScope, table, rowId, field)
+  )
 
 const openField = async (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   table: Table,
   row: { id: number },
   field: Field,
   stored: string
 ): Promise<string | null> => {
   try {
-    return await unsealField(scope, table, row.id, field, stored)
+    return await unsealField(encryptionScope, table, row.id, field, stored)
   } catch (err) {
     if (err instanceof VaultCryptoError) return null
     throw err
@@ -78,10 +87,16 @@ const openField = async (
 }
 
 export const openCategory = async (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   wire: WireCategory
 ): Promise<Category> => {
-  const name = await openField(scope, 'categories', wire, 'name', wire.name)
+  const name = await openField(
+    encryptionScope,
+    'categories',
+    wire,
+    'name',
+    wire.name
+  )
   return {
     id: wire.id,
     color: wire.color,
@@ -90,8 +105,17 @@ export const openCategory = async (
   }
 }
 
-export const openItem = async (scope: Scope, wire: WireItem): Promise<Item> => {
-  const name = await openField(scope, 'items', wire, 'name', wire.name)
+export const openItem = async (
+  encryptionScope: EncryptionScope,
+  wire: WireItem
+): Promise<Item> => {
+  const name = await openField(
+    encryptionScope,
+    'items',
+    wire,
+    'name',
+    wire.name
+  )
   return {
     id: wire.id,
     category_id: wire.category_id,
@@ -106,12 +130,12 @@ export const openItem = async (scope: Scope, wire: WireItem): Promise<Item> => {
 const RecordNameSchema = RecordTypeSchema.catch(RecordType.SECRET)
 
 export const openRecord = async (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   wire: WireRecord
 ): Promise<Record> => {
   const [name, value] = await Promise.all([
-    openField(scope, 'records', wire, 'name', wire.name),
-    openField(scope, 'records', wire, 'value', wire.value),
+    openField(encryptionScope, 'records', wire, 'name', wire.name),
+    openField(encryptionScope, 'records', wire, 'value', wire.value),
   ])
   if (name === null || value === null) return { id: wire.id, unreadable: true }
   return {
@@ -123,12 +147,12 @@ export const openRecord = async (
 }
 
 export const openRecordsByItem = async (
-  scope: Scope,
+  encryptionScope: EncryptionScope,
   wire: WireRecordsByItem
 ): Promise<GetRecordsByItemResponse> => {
   const [name, records] = await Promise.all([
-    openField(scope, 'items', wire, 'name', wire.name),
-    Promise.all(wire.records.map((r) => openRecord(scope, r))),
+    openField(encryptionScope, 'items', wire, 'name', wire.name),
+    Promise.all(wire.records.map((r) => openRecord(encryptionScope, r))),
   ])
   return {
     id: wire.id,

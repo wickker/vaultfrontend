@@ -20,7 +20,7 @@ import {
 import { useCreateKeys, useKeysQuery } from '@/hooks/queries/useKeys'
 import { Route } from '@/utils/constants/enums'
 
-type Created = {
+type NewVaultKeys = {
   bundle: KeyBundle
   recoveryKey: RecoveryKey
   vaultKey: VaultKey
@@ -36,7 +36,7 @@ const Setup = () => {
   const { unlock } = useVaultKeyContext()
   const { toast } = useToastContext()
   const [step, setStep] = useState<Step>('password')
-  const [created, setCreated] = useState<Created>()
+  const [newVaultKeys, setNewVaultKeys] = useState<NewVaultKeys>()
 
   if (isLoaded && !isSignedIn) return <Navigate to={Route.DASHBOARD} replace />
   if (keys.isSuccess && keys.data) {
@@ -62,18 +62,18 @@ const Setup = () => {
   }
 
   const handlePassword = async (password: string) => {
-    setCreated(await createKeyBundle(password))
+    setNewVaultKeys(await createKeyBundle(password))
     setStep('show')
   }
 
-  if (step === 'password' || !created) {
+  if (step === 'password' || !newVaultKeys) {
     return <PasswordStep onContinue={handlePassword} />
   }
 
   if (step === 'show') {
     return (
       <RecoveryKeyStep
-        recoveryKey={formatRecoveryKey(created.recoveryKey)}
+        recoveryKey={formatRecoveryKey(newVaultKeys.recoveryKey)}
         onContinue={() => setStep('confirm')}
       />
     )
@@ -81,14 +81,14 @@ const Setup = () => {
 
   return (
     <ConfirmStep
-      recoveryKey={created.recoveryKey}
+      recoveryKey={newVaultKeys.recoveryKey}
       isSaving={createKeys.isPending}
       onBack={() => setStep('show')}
       onFinish={() =>
         createKeys.mutate(
-          { ...created.bundle, verifier: created.verifier },
+          { ...newVaultKeys.bundle, verifier: newVaultKeys.verifier },
           {
-            onSuccess: () => unlock(created.vaultKey),
+            onSuccess: () => unlock(newVaultKeys.vaultKey),
             onError: (err) => {
               if (axios.isAxiosError(err) && err.response?.status === 409)
                 return

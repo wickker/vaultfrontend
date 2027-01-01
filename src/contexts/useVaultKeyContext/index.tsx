@@ -7,19 +7,25 @@ import { watchIdle } from './idle'
 import { VaultKey } from '@/crypto'
 import { KEYS_QUERY_ROOT } from '@/utils/constants/queryKeys'
 
-type Held = { userId: string; key: VaultKey | null; lockedByIdle: boolean }
+type VaultKeyState = {
+  userId: string
+  key: VaultKey | null
+  lockedByIdle: boolean
+}
 
 const VaultKeyProvider = ({ children }: PropsWithChildren) => {
   const { isLoaded, userId } = useAuth()
   const queryClient = useQueryClient()
-  const [held, setHeld] = useState<Held>()
+  const [vaultKeyState, setVaultKeyState] = useState<VaultKeyState>()
 
   // Set during render, not in an effect, so the last user's key is gone before
   // anything renders for the next one.
-  if (isLoaded && held && held.userId !== userId) setHeld(undefined)
+  if (isLoaded && vaultKeyState && vaultKeyState.userId !== userId)
+    setVaultKeyState(undefined)
 
-  const mine = held && held.userId === userId ? held : undefined
-  const vaultKey = mine?.key ?? null
+  const currentUserKeyState =
+    vaultKeyState && vaultKeyState.userId === userId ? vaultKeyState : undefined
+  const vaultKey = currentUserKeyState?.key ?? null
 
   useEffect(() => {
     if (!vaultKey) return
@@ -34,17 +40,23 @@ const VaultKeyProvider = ({ children }: PropsWithChildren) => {
   useEffect(() => {
     if (!vaultKey) return
     return watchIdle(window, AUTO_LOCK_SECONDS, () =>
-      setHeld((h) => h && { ...h, key: null, lockedByIdle: true })
+      setVaultKeyState(
+        (prev) => prev && { ...prev, key: null, lockedByIdle: true }
+      )
     )
   }, [vaultKey])
 
   const unlock = (key: VaultKey) => {
-    if (userId) setHeld({ userId, key, lockedByIdle: false })
+    if (userId) setVaultKeyState({ userId, key, lockedByIdle: false })
   }
 
   return (
     <VaultKeyContext
-      value={{ vaultKey, lockedByIdle: mine?.lockedByIdle ?? false, unlock }}
+      value={{
+        vaultKey,
+        lockedByIdle: currentUserKeyState?.lockedByIdle ?? false,
+        unlock,
+      }}
     >
       {children}
     </VaultKeyContext>

@@ -120,11 +120,11 @@ const deriveVerifier = async (raw: Uint8Array): Promise<KeyVerifier> => {
   return verifier
 }
 
-type Unwrapped = { vaultKey: VaultKey; verifier: KeyVerifier }
+type VaultKeyAndVerifier = { vaultKey: VaultKey; verifier: KeyVerifier }
 
 const finish = async <T>(
   raw: Uint8Array,
-  build: (unwrapped: Unwrapped) => Promise<T> | T
+  build: (keyAndVerifier: VaultKeyAndVerifier) => Promise<T> | T
 ): Promise<T> => {
   try {
     return await build({
@@ -156,10 +156,10 @@ export const createKeyBundle = async (
       ...passwordCopy,
       wrapped_key_recovery: toBase64(wrappedRecovery),
     }
-    return await finish(raw, (unwrapped) => ({
+    return await finish(raw, (keyAndVerifier) => ({
       bundle,
       recoveryKey,
-      ...unwrapped,
+      ...keyAndVerifier,
     }))
   } finally {
     raw.fill(0)
@@ -169,19 +169,19 @@ export const createKeyBundle = async (
 export const unwrapWithPassword = async (
   bundle: KeyBundle,
   password: string
-): Promise<Unwrapped> =>
+): Promise<VaultKeyAndVerifier> =>
   finish(
     await unwrapRawWithPassword(bundle, password),
-    (unwrapped) => unwrapped
+    (keyAndVerifier) => keyAndVerifier
   )
 
 export const unwrapWithRecoveryKey = async (
   bundle: KeyBundle,
   recoveryKey: RecoveryKey
-): Promise<Unwrapped> =>
+): Promise<VaultKeyAndVerifier> =>
   finish(
     await unwrapRawWithRecoveryKey(bundle, recoveryKey),
-    (unwrapped) => unwrapped
+    (keyAndVerifier) => keyAndVerifier
   )
 
 export const resetPasswordWithRecoveryKey = async (
@@ -189,10 +189,10 @@ export const resetPasswordWithRecoveryKey = async (
   recoveryKey: RecoveryKey,
   newPassword: string,
   params: KdfParams = DEFAULT_KDF_PARAMS
-): Promise<Unwrapped & { passwordCopy: PasswordKeyCopy }> => {
+): Promise<VaultKeyAndVerifier & { passwordCopy: PasswordKeyCopy }> => {
   const raw = await unwrapRawWithRecoveryKey(bundle, recoveryKey)
-  return finish(raw, async (unwrapped) => ({
+  return finish(raw, async (keyAndVerifier) => ({
     passwordCopy: await wrapWithPassword(raw, newPassword, params),
-    ...unwrapped,
+    ...keyAndVerifier,
   }))
 }

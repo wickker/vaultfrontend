@@ -1,6 +1,6 @@
 # Clerk React 6 plan
 
-## Status: in review, 2026-12-30
+## Status: done 2027-01-01
 
 ## What changes
 
