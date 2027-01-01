@@ -44,7 +44,7 @@ Steps, in order:
 1. Refuses unless `.env.local` has `VITE_BE_BASE_URL=http://localhost:9000` and a `pk_test_` Clerk key, `agent-browser` is installed, and `../vault`'s verify skill exists.
 2. Refuses if 5173 is held by a process it did not start.
 3. Reuses a healthy vault API, or runs vault's `up.sh` (fresh Postgres, schema, `go build`, Clerk test users).
-4. Starts `node_modules/.bin/vite --port 5173 --strictPort` and waits for `ready in` plus a page that loads `/@vite/client`.
+4. Starts `node_modules/.bin/vite --port 5173 --strictPort` and waits for a page that loads `/@vite/client`. With `VERIFY_BUILD=1` it runs `vite build --mode verify` into `.verify/state/dist` and serves that with `vite preview` instead. That mode reads `.env.local` and not `.env.production`, and `up.sh` refuses a build that doesn't point at `localhost:9000`.
 5. Opens a fresh browser session on `/` with reduced motion and a 390x844 viewport, and waits for the Clerk sign-in form (`input[name=identifier]`).
 
 Ready when it prints `up: app=http://localhost:5173 api=http://localhost:9000 browser-session=vaultfe-verify vite-pid=... vault-owned=yes|no evidence=<dir>`. A cold run takes about 10 seconds.
@@ -57,7 +57,7 @@ Vite hot-reloads source changes, so you don't need to restart after editing `src
 .claude/skills/verify/scripts/doctor.sh
 ```
 
-Read-only. Checks that the vite pid is alive and owns 5173, the page serves the vite client, `.env.local` points at the local API with a dev key, and the browser session is on the app. Then it runs vault's own doctor: API pid and port, Postgres and schema, fresh binary, Clerk users, and a good token getting 200. Drive only when it exits 0.
+Read-only. Checks that the vite pid is alive and owns 5173, the page serves the vite client or a build, `.env.local` points at the local API with a dev key, and the browser session is on the app. Then it runs vault's own doctor: API pid and port, Postgres and schema, fresh binary, Clerk users, and a good token getting 200. Drive only when it exits 0.
 
 ## Drive
 
@@ -102,7 +102,7 @@ Run every journey in the documented order with one command:
 .claude/skills/verify/scripts/run-all.sh [result-file]
 ```
 
-It runs `up.sh all` once and starts `pwa-update` beside the others at once, then runs `reset.sh` and a journey, twice: `smoke`, then `auth`. `auth` is last because it leaves vite on its 5 s limit (`VERIFY_KEEP_SHORT_LOCK=1`). `down.sh` runs at the end. It prints one line per journey (exit code, `ok` and `FAIL` counts, seconds) and the total, and exits 1 if any journey exits non-zero. `reset.sh` deletes both test users' records, items, categories and key bundles with `psql` in the throwaway `vault-verify-pg` container, drops the saved recovery keys and reloads the page. It takes about a second, so every journey that needs "a fresh API database" gets one without a restart. A journey sets what it needs itself: `auth` restarts vite with `VITE_AUTO_LOCK_SECONDS=5` as process env for its last phase, opens a fresh browser session, and restores both when it ends.
+It tests a production build (`VERIFY_BUILD=1`), because the dev server can hide a bug: `StrictMode` mounts everything twice there. Set `VERIFY_BUILD=0` to run it on the dev server, which is the one that prints React's warnings. It runs `up.sh all` once and starts `pwa-update` beside the others at once, then runs `reset.sh` and a journey, twice: `smoke`, then `auth`. `auth` is last because it leaves vite on its 5 s limit (`VERIFY_KEEP_SHORT_LOCK=1`). `down.sh` runs at the end. It prints one line per journey (exit code, `ok` and `FAIL` counts, seconds) and the total, and exits 1 if any journey exits non-zero. `reset.sh` deletes both test users' records, items, categories and key bundles with `psql` in the throwaway `vault-verify-pg` container, drops the saved recovery keys and reloads the page. It takes about a second, so every journey that needs "a fresh API database" gets one without a restart. A journey sets what it needs itself: `auth` restarts vite with `VITE_AUTO_LOCK_SECONDS=5` as process env for its last phase, opens a fresh browser session, and restores both when it ends.
 
 Each journey needs a fresh API database, so run `reset.sh` before it when you run one alone. Evidence goes to one folder per run, and a screenshot is named for its journey (`smoke-a-08-add-category.png`).
 
@@ -138,7 +138,7 @@ docker exec vault-verify-pg psql -U vault -d vault -c 'select id, name, clerk_us
 
 Each run writes to `.verify/evidence/<YYYY-MM-DD_HHMM>_<branch>_<feature>/` in this repo (gitignored; `down.sh` keeps it). The branch names the PR, and `<feature>` is the argument to `up.sh`. A journey run without `up.sh` uses its own name as `<feature>`:
 
-- `vite.log` is the dev server's output.
+- `vite.log` is the output of the dev server or the preview server, and `vite.log.build` is the build's.
 - `<journey>.txt` holds every step, the browser's network lines for `/protected/items`, the DB row, and the API cross-check.
 - `*.png` are screenshots named `<user>-<nn>-<state>.png`. A `b-LEAK-frame-*.png` only appears when another user's data rendered.
 - The API's own `server.log` and `calls.log` are in vault's evidence folder, which `up.sh` prints.
