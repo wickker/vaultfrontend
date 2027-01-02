@@ -12,7 +12,7 @@ Unit tests: `src/utils/functions/recordTypeName.test.ts` (the name rules), `src/
 - `types-edit` changes the name and Hide value for every record of the type, under the same name rules, leaving the type's own name out of the duplicate check. The open item's records reload. A value you revealed is hidden again once Hide value is turned off and back on.
 - `types-delete` asks first and says how many records use the type. Those records keep its name and hide setting, and can still be edited. A new record that had picked it goes back to Password. A saved record that had picked it without saving goes back to its own type.
 - `types-swipe`: past 140 px "Are you sure?" opens after 500 ms. Dragging back first cancels it, and so does Cancel. Built-in types don't swipe.
-- `types-record`: a record keeps its own type while you edit it, even when that type is deleted or the record itself won't decrypt. A deleted type has no edit icon and no swipe.
+- `types-record`: a record keeps its own type while you edit it, even when that type is deleted or the record itself won't decrypt. A deleted type has no edit icon and no swipe. It isn't listed while it is picked, and is listed again once you pick another.
 
 ## How to get to it (user POV)
 
@@ -35,7 +35,7 @@ Preconditions:
 
 ## Gotchas
 
-- The sheet and the record form under it both have a `Cancel` and a `Close`. Use `click_last` for the sheet's.
+- The New Type and Update Type sheets and the record form under them each have a `Cancel`. Use `click_last` for the sheet's. New Type has its own `Close` too, and Update Type has none.
 - The sheet closes on a press on its own backdrop, not on a toast.
 - The edit buttons sit outside the listbox element, which owns your types' options with `aria-owns`.
 - A draggable `motion` element never signs off from the `AnimatePresence` around it (motion 12.4.2). `YourTypeRow` gives each row its own, or the sheet stays in the page, invisible, after it closes.
