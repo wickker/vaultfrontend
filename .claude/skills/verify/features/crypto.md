@@ -1,6 +1,6 @@
 # Vault key module
 
-`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records and categories use it. Its rules are proven by `src/crypto/crypto.test.ts`. `journeys/auth.sh` drives the module through the real setup, unlock and recovery screens against the API, and `scripts/crypto/perf.mjs` times the unwrap by hand.
+`src/crypto` creates and unwraps the key bundle that `POST /keys` stores, and encrypts record fields. Setup (`keys-setup.md`), unlock (`keys-unlock.md`), recovery (`keys-recover.md`) and the row encryption in items, records, categories and record types use it. Its rules are proven by `src/crypto/crypto.test.ts`. `journeys/auth.sh` drives the module through the real setup, unlock and recovery screens against the API, and `scripts/crypto/perf.mjs` times the unwrap by hand.
 
 ## Sub-features
 
