@@ -1,7 +1,7 @@
 import { useClerk } from '@clerk/react'
 import { RiLogoutBoxRLine } from 'react-icons/ri'
-import Button from '../Button'
-import { ButtonVariant } from '../Button/types'
+import Button from '@/components/commons/Button'
+import { ButtonVariant } from '@/components/commons/Button/types'
 
 type KeysLoadFailedProps = {
   onRetry: () => void

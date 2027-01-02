@@ -1,6 +1,6 @@
 import { PropsWithChildren, useId } from 'react'
 import { FaChevronDown } from 'react-icons/fa6'
-import { useFormItem } from '../FormItem/context'
+import { useFormItem } from '@/components/commons/FormItem/context'
 
 type SelectButtonProps = {
   isOpen: boolean

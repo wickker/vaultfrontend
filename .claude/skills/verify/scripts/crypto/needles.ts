@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { argon2id } from 'hash-wasm'
-import { KeyBundleSchema } from '../../../../../src/@types/keys'
+import { KeyBundleSchema } from '@/@types/keys'
 
 const bundle = KeyBundleSchema.omit({ has_verifier: true }).parse(
   JSON.parse(readFileSync(process.env.BUNDLE_FILE!, 'utf8'))

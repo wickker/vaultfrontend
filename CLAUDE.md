@@ -43,7 +43,7 @@ Run `yarn build` before you call a change done.
 
 ## Conventions
 
-- Use the `@/` alias for imports from `src/`.
+- Import with the `@/` alias, or `./` for a file in the same folder or below it. ESLint rejects `../`.
 - Name a variable or type after what it represents, so it makes sense without reading the code around it: `vaultKeyState`, not `held`.
 - ESLint runs type-checked (`recommendedTypeChecked`, through `parserOptions.projectService`), and `noUncheckedIndexedAccess` is on. Narrow types instead of casting: `consistent-type-assertions` bans `as` and `<T>x` except `as const`, and an unused `eslint-disable` fails lint. For an effect that calls the latest callback, use React's `useEffectEvent`. Mark a promise you do not await with `void`.
 - React Compiler memoizes components and hooks when Vite builds them, and its lint rules (`recommended-latest` of `eslint-plugin-react-hooks`) fail on code it can't trust. To turn it off for one component, put `'use no memo'` at the top of it. A component that calls `useForm` must have it, and ESLint checks that: `register` has to run on every render, and when the compiler caches it the form loses typed text and no longer focuses a field with an error. Only a production build shows that, so prove a form change with `run-all.sh`, or `up.sh` with `VERIFY_BUILD=1`.

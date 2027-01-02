@@ -1,7 +1,7 @@
 import { Show } from '@clerk/react'
-import { KeysRequired } from '../commons'
 import Dashboard from './Dashboard'
 import Login from './Login'
+import { KeysRequired } from '@/components/commons'
 
 const Main = () => {
   return (

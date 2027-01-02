@@ -1,6 +1,6 @@
 import { useAuth } from '@clerk/react'
 import { Navigate, Outlet } from 'react-router'
-import KeysRequired from '../KeysRequired'
+import KeysRequired from '@/components/commons/KeysRequired'
 import { Route } from '@/utils/constants/enums'
 
 const AuthRequired = () => {
