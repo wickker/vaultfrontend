@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import SelectButton from './SelectButton'
-import { useFormItem } from '../FormItem/context'
 import { OptionItem } from '@/@types/commons'
 import { Options, Menu } from '@/components/commons'
+import { useFormItem } from '@/components/commons/FormItem/context'
 
 type SelectProps<T = string> = {
   options: Array<OptionItem<T>>

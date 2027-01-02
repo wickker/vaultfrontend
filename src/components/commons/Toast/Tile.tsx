@@ -5,8 +5,8 @@ import { FaCircleCheck } from 'react-icons/fa6'
 import { PiWarningCircleFill } from 'react-icons/pi'
 import { RxCross2 } from 'react-icons/rx'
 import { RxCrossCircled } from 'react-icons/rx'
-import IconButton from '../IconButton'
 import { Toast } from './types'
+import IconButton from '@/components/commons/IconButton'
 
 const TOAST_STYLE: Record<Toast, { icon: IconType; color: string }> = {
   [Toast.ERROR]: { icon: RxCrossCircled, color: '#f2355c' },

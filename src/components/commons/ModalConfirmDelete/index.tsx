@@ -3,9 +3,9 @@ import { AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { RxCrossCircled } from 'react-icons/rx'
 import { RxCross2 } from 'react-icons/rx'
-import Dialog from '../Dialog'
 import { Button, IconButton } from '@/components/commons'
 import { ButtonVariant } from '@/components/commons/Button/types'
+import Dialog from '@/components/commons/Dialog'
 
 type ModalConfirmDeleteProps = {
   isVisible: boolean

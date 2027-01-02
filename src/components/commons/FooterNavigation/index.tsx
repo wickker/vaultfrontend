@@ -1,7 +1,7 @@
 import { BiHomeAlt } from 'react-icons/bi'
 import { FaRegUser } from 'react-icons/fa'
 import { useLocation, useNavigate } from 'react-router'
-import IconButton from '../IconButton'
+import IconButton from '@/components/commons/IconButton'
 import { Route } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
 

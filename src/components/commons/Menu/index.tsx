@@ -2,8 +2,8 @@ import { JSX, MouseEvent, PropsWithChildren, useRef } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createPortal } from 'react-dom'
 import { RxCross2 } from 'react-icons/rx'
-import Dialog from '../Dialog'
-import IconButton from '../IconButton'
+import Dialog from '@/components/commons/Dialog'
+import IconButton from '@/components/commons/IconButton'
 import { mc } from '@/utils/functions/commons'
 
 type MenuProps = {
