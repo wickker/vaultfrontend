@@ -34,8 +34,10 @@ const Menu = ({
   // Only a press on the sheet's own backdrop closes it. A toast or another
   // dialog is outside the sheet too, and pressing one must leave it open.
   const closeFromBackdrop = (e: MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget || e.target === backdropRef.current)
-      onClose()
+    if (e.target !== e.currentTarget && e.target !== backdropRef.current) return
+    // The press would take focus from wherever onClose puts it.
+    e.preventDefault()
+    onClose()
   }
 
   const close = (e: MouseEvent<HTMLButtonElement>) => {

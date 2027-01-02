@@ -156,6 +156,13 @@ const RecordTypeSelect = ({
     focusInList(editedId)
   }
 
+  // Leaving a form, however you do it, goes back to the list it opened from.
+  const handleClose = () => {
+    if (view?.kind === 'edit') handleBackToList(view.type.id)
+    else if (view?.kind === 'new') handleBackToList()
+    else setView(null)
+  }
+
   const handleEdit = (type: ListedRecordType) => {
     flushSync(() => setView({ kind: 'edit', type }))
     nameRef.current?.focus()
@@ -243,7 +250,7 @@ const RecordTypeSelect = ({
           existingTypes={existingTypes}
           onPick={handleAdded}
           onPartlySaved={() => handleBackToList()}
-          onCancel={() => handleBackToList()}
+          onCancel={handleClose}
         />
       )
     if (view?.kind === 'edit')
@@ -255,7 +262,7 @@ const RecordTypeSelect = ({
           type={view.type}
           existingTypes={existingTypes}
           onSaved={() => handleBackToList(view.type.id)}
-          onCancel={() => handleBackToList(view.type.id)}
+          onCancel={handleClose}
         />
       )
     return (
@@ -320,7 +327,7 @@ const RecordTypeSelect = ({
             </IconButton>
           ) : undefined
         }
-        onClose={() => setView(null)}
+        onClose={handleClose}
         className={isList ? 'max-h-[calc(100%-64px)]' : undefined}
         bodyClassName={
           isList
