@@ -10,9 +10,10 @@ import {
 } from '@/@types/records'
 import {
   BuiltInRecordTypeSchema,
-  RecordType,
+  OwnRecordType,
   RecordTypeRef,
   WireRecordType,
+  WireRecordTypeRequest,
 } from '@/@types/recordTypes'
 import {
   FieldContext,
@@ -136,10 +137,10 @@ export const openItem = async (
 // another client. The row stays visible and readable as a generic Secret.
 const RecordNameSchema = BuiltInRecordTypeSchema.catch(BuiltInRecordType.SECRET)
 
-const openRecordType = async (
+export const openRecordType = async (
   encryptionScope: EncryptionScope,
   wire: WireRecordType
-): Promise<RecordType> => {
+): Promise<OwnRecordType> => {
   const name = await openField(
     encryptionScope,
     'record_types',
@@ -166,7 +167,12 @@ export const openRecord = async (
     openField(encryptionScope, 'records', wire, 'value', wire.value),
     wire.record_type && openRecordType(encryptionScope, wire.record_type),
   ])
-  if (name === null || value === null) return { id: wire.id, unreadable: true }
+  if (name === null || value === null)
+    return {
+      id: wire.id,
+      ...(customType && { type: customType }),
+      unreadable: true,
+    }
   return {
     id: wire.id,
     type: customType ?? { kind: 'builtin', name: RecordNameSchema.parse(name) },
@@ -200,6 +206,29 @@ export const sortRecords = (records: Array<Record>) =>
       a.id - b.id
     )
   })
+
+export const sortRecordTypes = (types: Array<OwnRecordType>) =>
+  [...types].sort((a, b) => {
+    if (a.unreadable || b.unreadable)
+      return Number(a.unreadable) - Number(b.unreadable) || a.id - b.id
+    return a.name.localeCompare(b.name) || a.id - b.id
+  })
+
+export const sealRecordType = async (
+  encryptionScope: EncryptionScope,
+  id: number | 'pending',
+  request: { name: string; isHidden: boolean }
+): Promise<WireRecordTypeRequest> => ({
+  name: await sealField(
+    encryptionScope,
+    'record_types',
+    id,
+    'name',
+    request.name
+  ),
+  is_hidden: request.isHidden,
+  enc_version: CLIENT_ENC_VERSION,
+})
 
 export const sealRecord = async (
   encryptionScope: EncryptionScope,

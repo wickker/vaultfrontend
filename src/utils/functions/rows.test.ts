@@ -249,6 +249,31 @@ describe('opening a record with a type you named', () => {
     })
   })
 
+  // A failed second save leaves the record's own fields sealed for no row.
+  it('keeps your type on a record that will not decrypt', async () => {
+    const wire = await wireTypedRecord(5, 'Membership Number', true)
+    const pending = await sealField(
+      encryptionScope,
+      'records',
+      'pending',
+      'value',
+      'S1234567'
+    )
+    expect(
+      await openRecord(encryptionScope, { ...wire, value: pending })
+    ).toEqual({
+      id: 5,
+      unreadable: true,
+      type: {
+        kind: 'custom',
+        id: 30,
+        isHidden: true,
+        unreadable: false,
+        name: 'Membership Number',
+      },
+    })
+  })
+
   it('hides the value when the type will not decrypt, even one set to show', async () => {
     const wire = await wireTypedRecord(5, 'Renewal Date', false, 'pending')
     expect(await opened(wire)).toEqual({

@@ -92,7 +92,10 @@ const App = () => {
         },
       },
       queryCache: new QueryCache({
-        onError: handleError,
+        onError: (err, query) => {
+          if (query.meta?.silent) return
+          handleError(err)
+        },
       }),
       mutationCache: new MutationCache({
         onError: (err, _variables, _context, mutation) => {

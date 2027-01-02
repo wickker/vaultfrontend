@@ -7,7 +7,8 @@
 # Every browser POST and PUT of a category, item or record must hold ciphertext with enc_version 2, and so
 # must the DB rows. Setup gives each user a real "Default" category that item requests carry. A create is a
 # POST then a PUT, and one whose second step fails must show "Couldn't decrypt" and be fixable by saving it
-# again. Sort, filter and search run in the browser with no request. The HAR, console and storage hold no
+# again. Sort, filter and search run in the browser with no request. A then names record types of their
+# own, through the Type list: the name checks, each failed step, and a record that keeps its type. The HAR, console and storage hold no
 # plaintext, and every /protected request carries a Bearer token whose sub is the signed-in user's.
 # The keyboard and screen-reader rules (focus in and out of dialogs, Escape, Tab, the listbox keys, the
 # switch, landmarks and names) are checked on the same screens, as they are used.
@@ -15,7 +16,7 @@ source "$(dirname "$0")/../lib.sh"
 S="$(cd "$(dirname "$0")/.." && pwd)"
 begin smoke
 HAR_A="$EV/smoke-a.har"; HAR_B="$EV/smoke-b.har"
-trap 'ab network unroute >/dev/null 2>&1 || true' EXIT
+trap 'ab network unroute >/dev/null 2>&1 || true; net_fail_stop' EXIT
 tile_names() { edit_names; }
 reload_unlock() {
   go_dashboard
@@ -400,13 +401,222 @@ check "the Categories page lists Default alone again" '[[ "$(edit_names)" == Def
 check "DB: the category has deleted_at, and Default is the one live category" '[[ "$(db "select count(*) from categories where deleted_at is not null and clerk_user_id='"'$UA'"'")" == 1 && "$(db "select count(*) from categories where deleted_at is null and clerk_user_id='"'$UA'"'")" == 1 ]]'
 go_dashboard
 
+# --- Your own record types. Screenshots are named by hifis frame.
+MN="Membership Number"; RD="Renewal Date"; LONG="Emergency Contact Phone Number"
+CAPS="WORLDWIDE MEMBERSHIP NUMBER ID"; WIDE="WWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"
+NEEDLES+=("membership number" "$MN" "$RD" "$LONG" "$CAPS" "$WIDE")
+NETLOG="$EV/smoke-types-net"
+frame() { frames; ab screenshot "$EV/$1.png" >/dev/null; }
+type_list_ready() { wait_js '[...document.querySelectorAll("[role=dialog] button")].some((b) => b.innerText.trim() === "New type" && !b.disabled)' 10; }
+open_types() { click button "Type $1"; wait_js "($JS_DIALOGS).endsWith('|Type')" 10 || die "the Type list did not open"; }
+new_type() { type_list_ready || die "New type stayed off"; click button "New type"; wait_js "($JS_DIALOGS).endsWith('|New Type')" 10 || die "New Type did not open"; }
+# The focused element: its label when it has one, else its name.
+focus_name() { js '(() => { const e = document.activeElement; return e?.labels?.[0]?.innerText ?? e?.getAttribute("aria-label") ?? e?.innerText?.trim() })()'; }
+name_input() { js '[...document.querySelectorAll("[role=dialog]")].pop().querySelector("input:not([type=checkbox])").value'; }
+name_message() { js '[...document.querySelectorAll("[role=dialog]")].pop().querySelector("p[id$=-msg]").innerText'; }
+type_options() { js '[...document.querySelectorAll("[role=option]")].map((o) => o.innerText.trim() + (o.getAttribute("aria-selected") === "true" ? "*" : "")).join("|")'; }
+BUILT_INS="Address|Birthday|Email|Key|Password|Pin|Secret|Username"
+own_options() { local o; o="$(type_options)"; o="${o//\*/}"; echo "${o#"$BUILT_INS"}" | sed 's/^|//'; }
+type_id() { db "select max(id) from record_types where clerk_user_id='$UA'"; }
+record_type_of() { db "select coalesce(record_type_id::text, 'null') from records where item_id in (select id from items where clerk_user_id='$UA') order by id desc limit 1"; }
+# add_type <name>: from an open Type list, add a type and wait for the sheet to close.
+add_type() {
+  new_type; fill_label Name "$1"; click button "Add type"
+  wait_dialogs "Add Record" 10 || die "Add type did not close the sheet for $1"
+}
+save_record() { fill_label Value "$1"; click button Save; wait_dialogs "" 20 || die "the record did not save"; settle; }
+open_add_record() { settle; click button "Add record"; wait_dialogs "Add Record" 10 || die "Add Record did not open"; }
+open_item() { go_dashboard; click button "$1"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "$1 did not open"; settle; }
+# inside_screen <aria-label>: every control of that name is whole on the 390px screen.
+inside_screen() { js "[...document.querySelectorAll('main button[aria-label=\"$1\"]')].every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth })"; }
+
+log "== your types: the list, and the checks on a new name"
+go_dashboard
+add_item Gym types-gym
+add_item Pool types-pool
+open_item Gym
+open_add_record
+open_types Password; type_list_ready || die "New type stayed off"
+check "with no types of your own the list is the eight built-in ones, with no Your types heading" '[[ "$(type_options)" == "${BUILT_INS/Password/Password*}" ]] && no_text "Your types"'
+frame L1-a
+new_type
+check "New type puts the cursor in Name" '[[ "$(focus_name)" == Name ]]'
+check "Name asks the keyboard not to capitalise or correct" '[[ "$(js "const i = document.activeElement; i.getAttribute(\"autocapitalize\") + \"|\" + i.getAttribute(\"autocorrect\")")" == "none|off" ]]'
+frame N1-a
+click button "Add type"; frames
+check "a blank name says Enter a name, and Add type leaves the cursor in Name" '[[ "$(name_message)" == "Enter a name." && "$(focus_name)" == Name ]]'
+frame N1-d
+fill_label Name '***'; frames
+check "*** asks for a letter or number" '[[ "$(name_message)" == "Include a letter or number." ]]'
+frame N1-f
+fill_label Name "Emergency contact phone number for home"; frames
+check "31 characters or more are refused" '[[ "$(name_message)" == "Use 30 characters or fewer." ]]'
+frame N1-e
+fill_label Name pin; frames
+frame N1-g
+fill_label Name PIN; frames
+check "PIN is Pin already, and the button offers it" '[[ "$(name_message)" == "You already have “Pin”." ]] && has_control button "Use Pin"'
+click button "Use Pin"
+wait_dialogs "Add Record" 10 || die "Use Pin did not close the sheet"
+check "Use Pin picks Pin and puts the cursor in Value" 'has_control button "Type Pin" && [[ "$(focus_name)" == Value ]]'
+check "none of that saved a type" '[[ "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == 0 ]]'
+
+log "== a failed first step keeps the name, and closing its toast keeps the sheet"
+open_types Pin; new_type
+fill_label Name "membership number"; frames
+check "the green line says what will be saved" '[[ "$(name_message)" == "Saves as “${MN}”." ]]'
+frame N1-b
+net_fail_start POST /protected/record-types "$NETLOG-post.log" || die "interception"
+click button "Add type"; wait_text "Network Error" 10 || die "the failed POST raised no toast"
+frame N1-i
+click button "Dismiss Error notification"; wait_toast_gone 8
+check "closing the toast keeps the sheet and the typed name" '[[ "$(dialogs)" == "Add Record|New Type" && "$(name_input)" == "membership number" ]]'
+net_fail_stop
+check "nothing was saved" '[[ "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == 0 ]]'
+
+log "== two taps on Add type make one type, and the cursor goes to Value"
+net_fail_start POST /protected/record-types "$NETLOG-slow-post.log" 2500 || die "interception"
+focus_label Name
+js "$JS_BYNAME const b = byName(\"Add type\"); b.click(); b.click()" >/dev/null
+frame N1-h
+click button "Add type"
+wait_dialogs "Add Record" 15 || die "Add type did not close the sheet"
+net_fail_stop
+check "three taps sent one POST" '[[ "$(grep -c "^hold POST" "$NETLOG-slow-post.log")" == 1 && "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == 1 ]]'
+check "the type is picked and the cursor is in Value" 'has_control button "Type $MN" && [[ "$(focus_name)" == Value ]]'
+MNID="$(type_id)"
+check "DB: the type is A's, version 2, hidden, and its name is ciphertext" '[[ "$(db "select enc_version::text || is_hidden || (name <> '"'$MN'"')::text from record_types where id=$MNID")" == 2truetrue ]]'
+frame F2-a
+save_record S1234567
+check "DB: the record points at the type" '[[ "$(record_type_of)" == "$MNID" ]]'
+
+log "== a shown type, and a built-in one beside it"
+open_add_record; open_types Password; new_type
+fill_label Name "$RD"; click_switch "Hide value"; frames
+focus_label Name; press Enter
+wait_dialogs "Add Record" 10 || die "Enter did not close the sheet"
+check "Enter in Name adds the type and leaves the record form unsent" '[[ "$(focus_name)" == Value && "$(alerts)" == "" ]]'
+check "Hide value off is saved" '[[ "$(db "select is_hidden from record_types where id=$(type_id)")" == f ]]'
+save_record "3 Mar 2027"
+open_add_record; open_types Password; click option Username; wait_dialogs "Add Record" 10; save_record dana
+check "the hidden type has an eye and stars, and the shown one neither" 'has_control button "Show $MN" && no_control button "Show $RD" && no_text S1234567 && has_text "3 Mar 2027"'
+frame I1-a
+click button "Show $MN"; wait_text S1234567 5 || die "the eye showed nothing"
+frame I1-b
+
+log "== after a reload the type is still yours, and another item can use it"
+reload_unlock
+open_item Pool; open_add_record; open_types Password; type_list_ready || die "types did not load"
+check "Your types lists both, in name order" '[[ "$(own_options)" == "$MN|$RD" ]] && has_text "Your types"'
+click option "$MN"; wait_dialogs "Add Record" 10
+save_record P-77
+check "DB: the second item's record points at the same type" '[[ "$(record_type_of)" == "$MNID" ]]'
+open_add_record; open_types Password; new_type
+fill_label Name " membership   NUMBER "; ab press Tab >/dev/null; frames
+check "a name that differs only by case and spacing is one you have" '[[ "$(name_message)" == "You already have “${MN}”." ]] && has_control button "Use $MN"'
+click_last button Cancel; wait_dialogs "Add Record|Type" 10 || die "Cancel did not go back to the list"
+check "Cancel goes back to the list, on New type" '[[ "$(focus_name)" == "New type" ]]'
+ab mouse move 195 20 >/dev/null; ab mouse down >/dev/null; ab mouse up >/dev/null
+check "a press on the backdrop closes the sheet and leaves the form" 'wait_dialogs "Add Record" 5'
+click button Cancel; wait_dialogs "" 10
+
+log "== taps that go on while the sheet closes still make one type, and a long name"
+open_add_record; open_types Password; new_type; fill_label Name "$LONG"
+TYPES="$(db "select count(*) from record_types where clerk_user_id='$UA'")"
+js "$JS_BYNAME var adding = byName(\"Add type\"); var taps = setInterval(() => adding.isConnected ? adding.click() : clearInterval(taps), 20)" >/dev/null
+wait_dialogs "Add Record" 10 || die "Add type did not close the sheet for $LONG"
+sleep 1 # a second POST would land by now
+check "taps from the first save until the sheet is gone make one type" '[[ "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == $((TYPES + 1)) ]]'
+frame F2-b
+save_record 91234567
+open_add_record; open_types Password; add_type "$CAPS"
+# This name overflows by under a pixel, which scrollWidth rounds away, so the text is measured.
+field="$(js "$JS_BYNAME const d = byName(\"Type $CAPS\").querySelector(\"div\"); const r = document.createRange(); r.selectNodeContents(d); r.getBoundingClientRect().width + \" \" + d.getBoundingClientRect().width + \" \" + getComputedStyle(d).textOverflow")"
+log "  Type field: text width, box width, text-overflow = $field"
+check "a 30-character name too wide for the Type field ends in an ellipsis" 'awk "{ exit !(\$1 > \$2 && \$3 == \"ellipsis\") }" <<<"$field"'
+frame F2-c
+click button Cancel; wait_dialogs "" 10
+open_add_record; open_types Password; add_type "$WIDE"
+save_record wide-value
+check "with 30 capital Ws as the type, its buttons stay on the screen" '[[ "$(inside_screen "Copy $WIDE")" == true && "$(inside_screen "Show $WIDE")" == true ]]'
+frame I1-c-wide
+open_add_record; open_types Password; new_type
+fill_label Name "$WIDE"; ab press Tab >/dev/null; frames
+check "the message and the Use button stay on one line, inside the screen" '[[ "$(js "(() => { const d = [...document.querySelectorAll(\"[role=dialog]\")].pop(); const m = d.querySelector(\"p[id$=-msg]\"); const b = [...d.querySelectorAll(\"button\")].pop(); return m.offsetHeight === 16 && m.scrollWidth > m.clientWidth && b.offsetHeight === 40 && b.getBoundingClientRect().right <= innerWidth })()")" == true ]]'
+frame N1-g-wide
+ab press Escape >/dev/null; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
+open_item Pool
+open_add_record; open_types Password; click option "$LONG"; wait_dialogs "Add Record" 10; save_record 91234567
+frame I1-c
+
+log "== the types load: slow, then failing, then Retry"
+reload_unlock; open_item Gym
+net_fail_start GET /protected/record-types "$NETLOG-slow-get.log" 4000 || die "interception"
+open_add_record; open_types Password
+frame L1-e
+check "while the types load, a spinner shows and New type is off" '[[ "$(js "Boolean(document.querySelector(\"[aria-label=\\\"Loading your types\\\"]\")) + \"|\" + [...document.querySelectorAll(\"[role=dialog] button\")].pop().disabled")" == "true|true" ]]'
+type_list_ready || die "types never loaded"
+net_fail_stop
+click_last button Close; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
+reload_unlock; open_item Gym
+net_fail_start GET /protected/record-types "$NETLOG-get.log" || die "interception"
+open_add_record; open_types Password
+wait_text "Couldn't load your types." 10 || die "no load error"
+check "a failed load shows Retry in the list, keeps New type off and raises no toast" '[[ -z "$(js "$JS_TOAST")" ]] && has_control button Retry && [[ "$(js "[...document.querySelectorAll(\"[role=dialog] button\")].pop().disabled")" == true ]]'
+frame L1-f
+click button Retry; wait_text "Couldn't load your types." 10
+net_fail_stop
+click button Retry
+check "Retry loads them" 'type_list_ready && has_text "$MN"'
+click_last button Close; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
+
+log "== a type whose second step fails is listed unreadable"
+open_add_record; open_types Password; new_type
+fill_label Name "Locker Code"; NEEDLES+=("Locker Code")
+net_fail_start PUT '/protected/record-types/*' "$NETLOG-put.log" || die "interception"
+click button "Add type"
+wait_text "Not fully saved" 15 || die "no partial-save toast"
+net_fail_stop
+check "the list is back, with Couldn't decrypt as a row you can't pick" 'wait_dialogs "Add Record|Type" 5 && wait_text "Couldn'"'"'t decrypt" 10 && [[ "$(type_options)" != *"Couldn'"'"'t decrypt"* ]]'
+frame L1-g
+dismiss_toasts; click_last button Close; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
+
+log "== a record whose second step fails keeps your type"
+go_dashboard; add_item Locker types-locker
+open_item Locker; open_add_record; open_types Password; click option "$MN"; wait_dialogs "Add Record" 10
+fill_label Value L-1
+net_fail_start PUT '/protected/records/*' "$NETLOG-record-put.log" || die "interception"
+click button Save; wait_text "Not fully saved" 15 || die "no partial-save toast"
+wait_dialogs "" 10; settle; net_fail_stop
+click button "Couldn't decrypt"; wait_dialogs "Update Record" 10 || die "the unreadable record did not open"
+check "its form opens on the type it was created with" 'has_control button "Type $MN"'
+frame record-unreadable-keeps-type
+dismiss_toasts
+save_record L-2
+check "DB: saved again, it still points at the type" '[[ "$(record_type_of)" == "$MNID" ]] && has_control button "Show $MN"'
+
+log "== a record keeps its type after the type is deleted"
+r="$(vault api.sh a good DELETE "/record-types/$MNID")"; [[ "${r%% *}" == 204 ]] || die "delete type: $r"
+reload_unlock; open_item Locker
+click button "$MN"; wait_dialogs "Update Record" 10 || die "the record did not open"
+open_types "$MN"; type_list_ready || die "types did not load"
+check "the deleted type is not listed and no row has a tick" '[[ "$(type_options)" != *"$MN"* && "$(type_options)" != *"*"* ]]'
+click option Password; wait_dialogs "Update Record" 10
+open_types Password
+check "after picking another type, you can go back to it" '[[ "$(type_options)" == *"|$MN" ]]'
+click option "$MN"; wait_dialogs "Update Record" 10
+save_record L-3
+check "DB: it still points at the deleted type" '[[ "$(record_type_of)" == "$MNID" ]]'
+go_dashboard
+for i in Gym Pool Locker; do click_edit_for "$i"; modal_open "Update Item"; confirm_delete "Delete $i" "Update Item"; settle; done
+
 log "== the wire, logs, URLs, toasts and storage hold no plaintext"
 ab network har stop "$HAR_A" >/dev/null
 [[ "$(har_entries "$HAR_A")" -gt 0 ]] || die "A's HAR is empty"
 for n in "${NEEDLES[@]}"; do
   if grep -qF -- "$n" "$HAR_A"; then log "  FAIL: the HAR contains $n"; fail=1; else log "  ok: the HAR does not contain $n"; fi
 done
-bad="$(jq -r '[.log.entries[] | select((.request.method == "POST" or .request.method == "PUT") and (.request.url | test("/protected/(categories|items|records)"))) | .request.postData.text | fromjson | select((.enc_version != 2) or ((.name // "") | IN("Address","Birthday","Email","Key","Password","Pin","Secret","Username")))] | length' "$HAR_A")"
+bad="$(jq -r '[.log.entries[] | select((.request.method == "POST" or .request.method == "PUT") and (.request.url | test("/protected/(categories|items|records|record-types)"))) | .request.postData.text | fromjson | select((.enc_version != 2) or ((.name // "") | IN("Address","Birthday","Email","Key","Password","Pin","Secret","Username")))] | length' "$HAR_A")"
 check "every browser POST and PUT of a category, item or record has enc_version 2 and no plaintext record type (bad: $bad)" '[[ "$bad" == 0 ]]'
 nwrites="$(jq '[.log.entries[] | select((.request.method == "POST" or .request.method == "PUT") and (.request.url | test("/protected/(categories|items|records)")))] | length' "$HAR_A")"
 log "  $nwrites browser writes in the HAR; creates are a POST then a PUT: $(jq -r '[.log.entries[] | select((.request.method == "POST" or .request.method == "PUT") and (.request.url | test("/protected/(categories|items|records)"))) | .request.method + " " + (.request.url | sub(".*/protected"; ""))] | join(", ")' "$HAR_A" | cut -c1-400)"
@@ -455,6 +665,8 @@ check "B's settled dashboard has none of A's item names" 'no_text "$ITEMA" && no
 log "[B] network:"; net_lines --filter /protected/items | sed 's/^/     /' | tee -a "$OUT"
 
 log "== API cross-check with each user's own token"
+rt="$(vault api.sh b good GET /record-types)"
+check "B's API lists none of A's types" '[[ "${rt%% *}" == 200 && "$(jq length <<<"${rt#* }")" == 0 ]]'
 ra="$(vault api.sh a good GET '/items?order_by=name_asc')"; rb="$(vault api.sh b good GET '/items?order_by=name_asc')"
 log "[api] A: ${ra:0:300}"; log "[api] B: ${rb:0:300}"
 check "A's listing has two ciphertext rows and no plaintext" '[[ "${ra%% *}" == 200 && "$(jq "length" <<<"${ra#* }")" == 2 ]] && ! grep -qF -e "$ITEMA" -e "$ITEMF2" <<<"$ra"'
@@ -467,6 +679,10 @@ check "B has its own category, not A's" '[[ -n "$BCAT" && "$BCAT" != "$ACAT" && 
 check "DB: B's is version 2, yellow, name sealed" '[[ "$(db "select enc_version||color||(name <> '"'Default'"')::text from categories where id=$BCAT")" == "2#F4C578true" ]]'
 add_item "$ITEM_B" b-03-add-item
 check "DB: B's item is in B's category $BCAT" '[[ "$(db "select category_id from items where clerk_user_id='"'$UB'"'")" == "$BCAT" ]]'
+click button "$ITEM_B"; wait_js 'location.pathname.startsWith("/items/")' 10 || die "B's item did not open"; settle
+open_add_record; open_types Password; type_list_ready || die "B's types did not load"
+check "B's Type list holds none of A's types" '[[ "$(type_options)" == "${BUILT_INS/Password/Password*}" ]] && no_text "Your types"'
+ab press Escape >/dev/null; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10; go_dashboard
 ab network har stop "$HAR_B" >/dev/null
 [[ "$(har_entries "$HAR_B")" -gt 0 ]] || die "B's HAR is empty"
 check "every item request B sent carries B's category $BCAT, never $ACAT (sent: $(sent_category_ids "$HAR_B"))" '[[ "$(sent_category_ids "$HAR_B")" == "$BCAT" ]]'

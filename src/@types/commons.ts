@@ -45,10 +45,15 @@ export type AppError = {
 export type OptionItem<T = string> = {
   text: JSX.Element | string
   value: T
+  // Printed above this option, to start a group.
+  heading?: string
+  // A row that shows but can't be picked.
+  disabled?: boolean
 }
 
 declare module '@tanstack/react-query' {
   interface Register {
+    queryMeta: { silent?: boolean }
     mutationMeta: { silent?: boolean }
   }
 }

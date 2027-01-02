@@ -13,10 +13,10 @@ import {
   Input,
   Modal,
   ModalConfirmDelete,
-  Select,
   ModalFooter,
 } from '@/components/commons'
 import GeneratePassword from '@/components/Item/GeneratePassword'
+import RecordTypeSelect from '@/components/Item/RecordTypeSelect'
 import {
   useCreateRecord,
   useDeleteRecord,
@@ -30,14 +30,6 @@ import { parseItemId } from '@/utils/functions/items'
 import { recordTypeLabel } from '@/utils/functions/recordTypes'
 
 type RecordTarget = { kind: 'create' } | { kind: 'edit'; record: Record }
-
-const BUILT_IN_TYPES = Object.values(BuiltInRecordType).map((name) => ({
-  kind: 'builtin' as const,
-  name,
-}))
-
-const typeKey = (type: RecordTypeRef) =>
-  type.kind === 'builtin' ? type.name : String(type.id)
 
 const RecordModal = () => {
   const itemId = parseItemId(useParams().id)
@@ -72,21 +64,15 @@ const RecordForm = ({
     useState(false)
 
   const navigate = useNavigate()
-  const readableRecord =
-    target.kind === 'edit' && !target.record.unreadable
-      ? target.record
-      : undefined
-  // The list holds your type only while you edit a record that has it.
-  const typeOptions =
-    readableRecord?.type.kind === 'custom'
-      ? [...BUILT_IN_TYPES, readableRecord.type]
-      : BUILT_IN_TYPES
-  const defaultValues: { type: RecordTypeRef; value: string } = readableRecord
-    ? { type: readableRecord.type, value: readableRecord.value }
-    : {
-        type: { kind: 'builtin', name: BuiltInRecordType.PASSWORD },
-        value: '',
-      }
+  const record = target.kind === 'edit' ? target.record : undefined
+  const ownType = record?.type?.kind === 'custom' ? record.type : undefined
+  const defaultValues: { type: RecordTypeRef; value: string } = {
+    type: record?.type ?? {
+      kind: 'builtin',
+      name: BuiltInRecordType.PASSWORD,
+    },
+    value: record && !record.unreadable ? record.value : '',
+  }
   const {
     control,
     register,
@@ -94,6 +80,7 @@ const RecordForm = ({
     formState: { errors },
     reset,
     setValue,
+    setFocus,
   } = useForm({
     resolver: zodResolver(RecordFormSchema),
     values: defaultValues,
@@ -174,15 +161,11 @@ const RecordForm = ({
                 control={control}
                 name='type'
                 render={({ field: { onChange, value } }) => (
-                  <Select
-                    options={typeOptions.map((t) => ({
-                      text: recordTypeLabel(t),
-                      value: typeKey(t),
-                    }))}
-                    value={typeKey(value)}
-                    onChange={(key) =>
-                      onChange(typeOptions.find((t) => typeKey(t) === key))
-                    }
+                  <RecordTypeSelect
+                    value={value}
+                    ownType={ownType}
+                    onChange={onChange}
+                    onAdded={() => setFocus('value')}
                   />
                 )}
               />

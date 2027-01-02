@@ -9,6 +9,8 @@ type FormItemProps = {
   // The item holds several controls and no single input, such as a row of
   // colours. The label then names the group instead of one input.
   group?: boolean
+  // Keeps a message that can hold a long name on its one line.
+  truncateMessage?: boolean
 } & PropsWithChildren
 
 const LABEL_CLASS = 'text-app-default mb-[6px] font-semibold'
@@ -18,6 +20,7 @@ const FormItem = ({
   error = '',
   status = '',
   group = false,
+  truncateMessage = false,
   children,
 }: FormItemProps) => {
   const id = useId()
@@ -59,6 +62,7 @@ const FormItem = ({
           role={error ? 'alert' : isStatus ? 'status' : undefined}
           className={mc(
             'mt-[6px] h-[16px] text-xs',
+            truncateMessage && 'truncate',
             isStatus ? 'text-green-700' : 'text-app-danger'
           )}
         >

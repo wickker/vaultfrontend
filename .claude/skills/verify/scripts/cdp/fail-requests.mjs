@@ -1,5 +1,7 @@
 // Make one kind of request from the app tab fail the way a stopped API does, without touching
-// the API. Usage: node fail-requests.mjs <cdp-port> <METHOD> <path> <log-file>
+// the API. Usage: node fail-requests.mjs <cdp-port> <METHOD> <path> <log-file> [hold-ms]
+// A `path` that ends in `*` matches every path that starts with the rest. With `hold-ms`, a
+// matching request is not failed. It is sent after that long, as on a slow network.
 //
 // `agent-browser network route` cannot do this for a GET: while the dev service worker controls
 // the page, the worker sends each GET itself and the route misses it. This script attaches to
@@ -8,10 +10,10 @@
 // else is continued untouched. It runs until it gets SIGTERM, which drops the interception.
 //
 // The log has one line per request it saw on that path: `<action> <METHOD> <url>`, where action
-// is `fail` or `pass`, and a first line `ready` once interception is on.
+// is `fail`, `hold` or `pass`, and a first line `ready` once interception is on.
 import { appendFileSync, writeFileSync } from 'node:fs'
 
-const [port, method, path, logFile] = process.argv.slice(2)
+const [port, method, path, logFile, holdMs] = process.argv.slice(2)
 if (!port || !method || !path || !logFile) {
   console.error(
     'usage: fail-requests.mjs <cdp-port> <METHOD> <path> <log-file>'
@@ -40,9 +42,20 @@ ws.addEventListener('message', (e) => {
   if (m.method !== 'Fetch.requestPaused') return
   const { requestId, request } = m.params
   const url = new URL(request.url)
-  if (url.pathname === path && request.method === method) {
-    log(`fail ${request.method} ${request.url}`)
-    send('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' })
+  const isPathMatch = path.endsWith('*')
+    ? url.pathname.startsWith(path.slice(0, -1))
+    : url.pathname === path
+  if (isPathMatch && request.method === method) {
+    if (holdMs) {
+      log(`hold ${request.method} ${request.url}`)
+      setTimeout(
+        () => send('Fetch.continueRequest', { requestId }),
+        Number(holdMs)
+      )
+    } else {
+      log(`fail ${request.method} ${request.url}`)
+      send('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' })
+    }
   } else {
     log(`pass ${request.method} ${request.url}`)
     send('Fetch.continueRequest', { requestId })
@@ -53,7 +66,10 @@ ws.addEventListener('open', () => {
   send('Network.setBypassServiceWorker', { bypass: true }) // 2
   send('Fetch.enable', {
     patterns: [
-      { urlPattern: `*localhost:9000${path}*`, requestStage: 'Request' },
+      {
+        urlPattern: `*localhost:9000${path.replace(/\*$/, '')}*`,
+        requestStage: 'Request',
+      },
     ],
   }) // 3
 })
