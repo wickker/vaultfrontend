@@ -8,7 +8,8 @@
 # must the DB rows. Setup gives each user a real "Default" category that item requests carry. A create is a
 # POST then a PUT, and one whose second step fails must show "Couldn't decrypt" and be fixable by saving it
 # again. Sort, filter and search run in the browser with no request. A then names record types of their
-# own, through the Type list: the name checks, each failed step, and a record that keeps its type. The HAR, console and storage hold no
+# own, through the Type list: the name checks, each failed step, a record that keeps its type, and rename,
+# re-hide, delete and swipe. The HAR, console and storage hold no
 # plaintext, and every /protected request carries a Bearer token whose sub is the signed-in user's.
 # The keyboard and screen-reader rules (focus in and out of dialogs, Escape, Tab, the listbox keys, the
 # switch, landmarks and names) are checked on the same screens, as they are used.
@@ -607,8 +608,272 @@ check "after picking another type, you can go back to it" '[[ "$(type_options)" 
 click option "$MN"; wait_dialogs "Update Record" 10
 save_record L-3
 check "DB: it still points at the deleted type" '[[ "$(record_type_of)" == "$MNID" ]]'
+settle_records() { wait_js "$JS_ITEM_READY" 20; }
+log "== your types: rename, Hide value and delete, from a fresh list"
+# edit_open <name>: from an open Type list, open Update Type for that row.
+edit_open() { type_list_ready || die "types did not load"; click button "Edit $1"; wait_js "($JS_DIALOGS).endsWith('|Update Type')" 10 || die "Update Type did not open for $1"; }
+# touch <steps of cdp/touch.mjs>
+touch_app() { node "$LIB_DIR/cdp/touch.mjs" "$(ab get cdp-url | sed 's#.*:\([0-9]*\)/devtools.*#\1#')" "$@"; }
+# centre_of <page expression for an element>: "x y" of its middle.
+centre_of() { js "(() => { const r = ($1).getBoundingClientRect(); return Math.round(r.x + r.width / 2) + ' ' + Math.round(r.y + r.height / 2) })()"; }
+last_dialog='[...document.querySelectorAll("[role=dialog]")].pop()'
+dialog_button() { echo "[...$last_dialog.querySelectorAll('button')].find((b) => b.innerText.trim() === '$1')"; }
+# row_y <type name>: the middle of that type's row, which is its edit button's.
+row_y() { local xy; xy="$(centre_of "document.querySelector('[aria-label=\"Edit $1\"]')")"; echo "${xy#* }"; }
+# rows_at_rest: every row sits where it started.
+rows_at_rest() { wait_js '[...document.querySelectorAll("[role=dialog] button[aria-label^=Edit]")].every((e) => Math.abs(e.getBoundingClientRect().right - e.closest("[data-options]").getBoundingClientRect().right) < 1)' 5; }
+confirm_text() { js 'document.querySelector("#modal-confirm-delete p")?.innerText'; }
+live_uses() { db "select count(*) from records r join items i on i.id = r.item_id where r.record_type_id = $1 and r.deleted_at is null and i.deleted_at is null"; }
+delete_says() { # delete_says <count> <name>
+  local q="Do you really want to delete this type?"
+  case "$1" in
+    0) echo "$q No records use it." ;;
+    1) echo "$q 1 record uses it and will still show “${2}”. You won't be able to pick it again." ;;
+    *) echo "$q $1 records use it and will still show “${2}”. You won't be able to pick it again." ;;
+  esac
+}
+open_record() { click_first button "$1"; wait_dialogs "Update Record" 10 || die "the $1 record did not open"; }
+close_sheet() { click_last button Close; wait_dialogs "$1" 10 || die "the sheet did not close"; }
+close_form() { click button Cancel; wait_dialogs "" 10 || die "the record form did not close"; settle; }
+holds() { grep -c "^hold $1" "$2" || true; }
+
+for id in $(db "select id from record_types where clerk_user_id='$UA' and deleted_at is null"); do
+  r="$(vault api.sh a good DELETE "/record-types/$id")"; [[ "${r%% *}" == 204 ]] || die "delete type $id: $r"
+done
+reload_unlock
+add_item Club types-club; add_item Library types-library
+GYM="Gym Number"; PN="Passport Number"; LK="Licence Key"; LC="Locker Code"
+NEEDLES+=("gym number" "$GYM" "$PN" "$LK")
+
+open_item Club; open_add_record; open_types Password; add_type "$MN"; MID="$(type_id)"; save_record M-111
+open_add_record; open_types Password; add_type "$LK"; LKID="$(type_id)"; save_record K-1
+open_add_record; open_types Password; add_type "$PN"; PNID="$(type_id)"; close_form
+open_item Library; open_add_record; open_types Password; click option "$MN"; wait_dialogs "Add Record" 10; save_record M-222
+r="$(vault api.sh a good DELETE "/record-types/$LKID")"; [[ "${r%% *}" == 204 ]] || die "delete $LK: $r"
+open_item Club; open_add_record; open_types Password; type_list_ready || die "types did not load"
+frame L1-b
+check "each of your types has an edit button, outside the listbox, which owns their options" '[[ "$(js "[...document.querySelectorAll(\"[role=dialog] button[aria-label^=Edit]\")].map((b) => b.getAttribute(\"aria-label\") + (b.closest(\"[role=listbox]\") ? \"!\" : \"\")).join(\",\")")" == "Edit $MN,Edit $PN" && "$(js "const l = document.querySelector(\"[role=listbox]\"); l.getAttribute(\"aria-owns\").split(\" \").map((i) => document.getElementById(i).innerText.trim()).join(\",\")")" == "$MN,$PN" ]]'
+focus_button Username; press ArrowDown
+check "the arrow keys go on from a built-in type to yours" '[[ "$(focused)" == "$MN" ]]'
+press Tab; first="$(focused)"; press Tab; press Tab
+check "Tab reaches each edit button" '[[ "$first" == "Edit $MN" && "$(focused)" == "Edit $PN" ]]'
+click option "$MN"; wait_dialogs "Add Record" 10; open_types "$MN"; type_list_ready
+frame L1-c
+
+log "== Update Type, and what the delete dialog says"
+edit_open "$MN"
+check "Update Type opens on the saved name and switch, with the cursor in Name" '[[ "$(focus_name)" == Name && "$(name_input)" == "$MN" && "$(js "$last_dialog.querySelector(\"input[type=checkbox]\").checked")" == true && -z "$(name_message)" ]] && has_control button "Delete $MN" && no_control button "Close menu"'
+frame U1-a
+fill_label Name "passport number"; click_last button Save; frames
+check "another type's name is refused and the button still says Save" '[[ "$(name_message)" == "You already have “${PN}”." && "$(dialogs)" == "Add Record|Update Type" ]] && has_control button Save'
+frame U1-c
+fill_label Name "gym number"; click_switch "Hide value"; frames
+check "the green line says what will be saved" '[[ "$(name_message)" == "Saves as “${GYM}”." ]]'
+frame U1-b
+click_last button Cancel; wait_dialogs "Add Record|Type" 10 || die "Cancel did not go back to the list"
+check "Cancel goes back to the list, on that type's edit button" '[[ "$(focused)" == "Edit $MN" ]]'
+edit_open "$MN"; click_last button "Delete $MN"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
+check "the dialog counts the two records that use it, as psql does" '[[ "$(live_uses "$MID")" == 2 && "$(confirm_text)" == "$(delete_says 2 "$MN")" ]]'
+frame D1-a
+press Escape
+check "Escape closes only the confirm dialog" 'wait_dialogs "Add Record|Update Type" 5'
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-delete.log" || die "interception"
+click_last button "Delete $MN"; click_last button Delete; wait_text "Network Error" 10 || die "the failed DELETE raised no toast"
+frame D1-c
+net_fail_stop; dismiss_toasts
+click_last button Cancel; wait_dialogs "Add Record|Update Type" 5 || die "Cancel did not close the confirm"
+check "a failed delete keeps the type" '[[ "$(db "select count(*) from record_types where id=$MID and deleted_at is null")" == 1 ]]'
+click_last button Cancel; wait_dialogs "Add Record|Type" 10
+edit_open "$PN"; click_last button "Delete $PN"; wait_dialogs "Add Record|Update Type|Are you sure?" 10
+check "an unused type says no records use it, as psql does" '[[ "$(live_uses "$PNID")" == 0 && "$(confirm_text)" == "$(delete_says 0 "$PN")" ]]'
+frame D1-d
+click_last button Cancel; wait_dialogs "Add Record|Update Type" 5; click_last button Cancel; wait_dialogs "Add Record|Type" 10
+close_sheet "Add Record"; close_form
+
+log "== a failed update, then Hide value off and on with a value revealed"
+click_first button "Show $MN"; wait_text M-111 5 || die "the eye showed nothing"
+open_record "$MN"; open_types "$MN"; edit_open "$MN"
+fill_label Name "gym number"; click_switch "Hide value"
+net_fail_start PUT '/protected/record-types/*' "$NETLOG-update.log" || die "interception"
+click_last button Save; wait_text "Network Error" 10 || die "the failed PUT raised no toast"
+frame U1-e
+check "a failed save keeps the sheet and your changes" '[[ "$(dialogs)" == "Update Record|Update Type" && "$(name_input)" == "gym number" && "$(js "$last_dialog.querySelector(\"input[type=checkbox]\").checked")" == false && "$(db "select is_hidden from record_types where id=$MID")" == t ]]'
+net_fail_stop; dismiss_toasts
+fill_label Name "$MN"; click_last button Save; wait_dialogs "Update Record|Type" 10 || die "Save did not go back to the list"
+check "with Hide value off the value is plain and has no eye" 'wait_text M-111 10 && settle_records && no_control button "Show $MN"'
+edit_open "$MN"; click_switch "Hide value"; click_last button Save; wait_dialogs "Update Record|Type" 10 || die "Save did not go back to the list"
+check "with Hide value on again, the value you revealed is back to stars" 'wait_js "!document.body.innerText.includes(\"M-111\") && !!document.querySelector(\"button[aria-label=\\\"Show $MN\\\"]\")" 10'
+
+log "== a rename: double taps send one PUT, and only what is on screen reloads"
+edit_open "$MN"; fill_label Name "gym number"
+ab network requests --clear >/dev/null
+net_fail_start PUT '/protected/record-types/*' "$NETLOG-slow-update.log" 2500 || die "interception"
+save_at="$(centre_of "$(dialog_button Save)")"
+touch_app tap $save_at wait 60 tap $save_at
+frame U1-d
+js "const saving = $(dialog_button Save); var taps = setInterval(() => saving.isConnected ? saving.click() : clearInterval(taps), 20)" >/dev/null
+touch_app tap $save_at
+wait_dialogs "Update Record|Type" 15 || die "Save did not go back to the list"
+sleep 1 # a second PUT would land by now
+net_fail_stop
+check "taps until the form is gone send one PUT" '[[ "$(holds PUT "$NETLOG-slow-update.log")" == 1 ]]'
+reqs="$(net_lines --filter /protected | grep -v ' OPTIONS ' || true)"; log "$reqs"
+check "a rename is one PUT, at most one GET of the types and one GET of the open item's records" '[[ "$(grep -c " PUT .*/record-types/" <<<"$reqs")" == 1 && "$(grep -c " GET .*/protected/record-types" <<<"$reqs")" -le 1 && "$(grep -c " GET .*/protected/records" <<<"$reqs")" == 1 ]]'
+check "the list and the Type field read the new name" '[[ "$(own_options)" == "$GYM|$PN" ]] && has_control button "Type $GYM"'
+close_sheet "Update Record"; close_form
+check "the first item shows the new name" 'has_control button "$GYM" && no_control button "$MN"'
+open_item Library
+check "and so does the second" 'has_control button "$GYM"'
+
+log "== deleting a type in use: Cancel, then taps until the dialog is gone"
+open_item Club
+open_record "$GYM"; open_types "$GYM"; edit_open "$GYM"; click_last button "Delete $GYM"; wait_dialogs "Update Record|Update Type|Are you sure?" 10
+click_last button Cancel
+check "Cancel leaves Update Type open" 'wait_dialogs "Update Record|Update Type" 5'
+click_last button "Delete $GYM"; wait_dialogs "Update Record|Update Type|Are you sure?" 10
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-slow-delete.log" 2500 || die "interception"
+delete_at="$(centre_of "$(dialog_button Delete)")"
+touch_app tap $delete_at wait 60 tap $delete_at
+frame D1-b
+js "const deleting = $(dialog_button Delete); var taps = setInterval(() => deleting.isConnected ? deleting.click() : clearInterval(taps), 20)" >/dev/null
+wait_dialogs "Update Record|Type" 15 || die "the delete did not go back to the list"
+sleep 1
+net_fail_stop
+check "taps until the dialog is gone send one DELETE" '[[ "$(holds DELETE "$NETLOG-slow-delete.log")" == 1 && "$(db "select count(*) from record_types where id=$MID and deleted_at is not null")" == 1 ]]'
+check "the type left the list, and this record still reads it with no row ticked" 'wait_js "!document.querySelector(\"[aria-label=\\\"Edit $GYM\\\"]\")" 10 && [[ "$(own_options)" == "$PN" && "$(type_options)" != *"*"* ]] && has_control button "Type $GYM"'
+frame L2-b
+close_sheet "Update Record"; close_form
+check "the first item still shows the name, hidden" 'has_control button "$GYM" && has_control button "Show $GYM"'
+open_item Library
+check "and so does the second" 'has_control button "$GYM"'
+
+log "== deleting the type a new record had picked"
+r="$(vault api.sh a good DELETE "/record-types/$PNID")"; [[ "${r%% *}" == 204 ]] || die "delete $PN: $r"
+reload_unlock; open_item Club; open_add_record; open_types Password; add_type "$LK"; LKID="$(type_id)"; save_record K-2
+open_add_record; open_types Password; add_type "$PN"; open_types "$PN"; click option "$LK"; wait_dialogs "Add Record" 10
+open_types "$LK"; edit_open "$LK"; click_last button "Delete $LK"; wait_dialogs "Add Record|Update Type|Are you sure?" 10
+check "one record reads 1 record uses it, as psql does" '[[ "$(live_uses "$LKID")" == 1 && "$(confirm_text)" == "$(delete_says 1 "$LK")" ]]'
+frame D1-e
+click_last button Delete; wait_dialogs "Add Record|Type" 10 || die "the delete did not go back to the list"
+check "the new record's Type is back on Password" 'wait_js "[...document.querySelectorAll(\"[role=option]\")].some((o) => o.innerText.trim() === \"Password\" && o.getAttribute(\"aria-selected\") === \"true\")" 5 && has_control button "Type Password"'
+frame L2-a
+
+log "== a half-saved type opens, and saving it repairs it"
+new_type; fill_label Name "$LC"
+net_fail_start PUT '/protected/record-types/*' "$NETLOG-partial.log" || die "interception"
+click button "Add type"; wait_text "Not fully saved" 15 || die "no partial-save toast"
+net_fail_stop; LCID="$(type_id)"
+wait_dialogs "Add Record|Type" 5; wait_text "Couldn't decrypt" 10
+frame L1-g
+dismiss_toasts
+edit_open "Couldn't decrypt"
+check "it opens with an empty name and the switch as saved" '[[ "$(name_input)" == "" && "$(js "$last_dialog.querySelector(\"input[type=checkbox]\").checked")" == true ]] && has_control button "Delete Couldn'"'"'t decrypt"'
+frame U1-f
+fill_label Name "$LC"; click_last button Save; wait_dialogs "Add Record|Type" 10 || die "the repair did not save"
+check "the row now reads its name and can be picked" '[[ "$(own_options)" == *"$LC"* ]] && no_text "Couldn'"'"'t decrypt"'
+close_sheet "Add Record"; close_form; reload_unlock; open_item Club; open_add_record; open_types Password; type_list_ready
+check "after a reload it still does, under the same row" '[[ "$(own_options)" == *"$LC"* && "$(db "select count(*) from record_types where id=$LCID and deleted_at is null")" == 1 ]]'
+
+log "== New type stays off while a type is being added"
+new_type; fill_label Name "Customer ID"; TYPES="$(db "select count(*) from record_types where clerk_user_id='$UA'")"
+net_fail_start POST /protected/record-types "$NETLOG-cancel-post.log" 3000 || die "interception"
+click button "Add type"; click_last button Cancel; wait_dialogs "Add Record|Type" 5
+check "after Cancel during a slow save, New type is off and focus stays in the sheet" '[[ "$(js "$(dialog_button "New type").disabled")" == true && "$(in_dialog)" == true ]]'
+type_list_ready || die "New type never came back on"
+net_fail_stop
+check "and one type was added" '[[ "$(db "select count(*) from record_types where clerk_user_id='"'$UA'"'")" == $((TYPES + 1)) ]]'
+
+log "== eight types: the list scrolls and New type stays in place"
+for n in "Date of Birth" "iCloud ID" "Loyalty Card" "Account Number"; do add_type "$n"; open_types "$n"; done
+add_type "Member Since"; open_types "Member Since"; type_list_ready
+frame L1-d
+check "eight types, a scrolling list, and New type on screen" '[[ "$(js "const o = document.querySelector(\"[data-options]\").parentElement; document.querySelectorAll(\"[role=dialog] button[aria-label^=Edit]\").length + \"|\" + (o.scrollHeight > o.clientHeight) + \"|\" + ($(dialog_button "New type").getBoundingClientRect().bottom <= innerHeight)")" == "8|true|true" ]]'
+js 'document.querySelector("[data-options]").parentElement.scrollTop = 10000' >/dev/null; frames
+check "it is scrolled to the end" '[[ "$(js "document.querySelector(\"[data-options]\").parentElement.scrollTop > 100")" == true ]]'
+frame L1-d-end
+y="$(row_y "Account Number")"
+touch_app down 150 "$y" move 150 "$((y + 150))" up wait 600
+check "a finger that slides down on one of your rows scrolls the list back" '[[ "$(js "document.querySelector(\"[data-options]\").parentElement.scrollTop < 100")" == true ]]'
+for id in $(db "select id from record_types where clerk_user_id='$UA' and deleted_at is null"); do
+  vault api.sh a good DELETE "/record-types/$id" >/dev/null
+done
+close_sheet "Add Record"; close_form
+
+log "== swiping one of your types"
+reload_unlock; open_item Club; open_add_record; open_types Password; add_type "$MN"; SID="$(type_id)"; open_types "$MN"; add_type "$PN"
+open_types "$PN"; click option Password; wait_dialogs "Add Record" 10; open_types Password; type_list_ready
+y="$(row_y "$MN")"
+touch_app down 300 "$y" move 190 "$y" shot "$EV/L3-a.png" up wait 800
+check "110 px and release slides back, with no dialog" '[[ "$(dialogs)" == "Add Record|Type" ]] && rows_at_rest'
+touch_app down 300 "$y" move 130 "$y" move 260 "$y" up wait 1000
+check "past 140 px and back within 500 ms raises no dialog" '[[ "$(dialogs)" == "Add Record|Type" ]] && rows_at_rest'
+ab mouse move 300 "$y" >/dev/null; ab mouse down >/dev/null; ab mouse move 130 "$y" >/dev/null; ab mouse move 260 "$y" >/dev/null; ab mouse up >/dev/null; sleep 1
+check "the same with a mouse" '[[ "$(dialogs)" == "Add Record|Type" ]] && rows_at_rest'
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-swipe-delete.log" || die "interception"
+touch_app down 320 "$y" move 130 "$y" up
+wait_dialogs "Add Record|Type|Are you sure?" 5 || die "a long swipe asked nothing"
+frame L3-b
+click_last button Delete; wait_text "Network Error" 10 || die "the failed DELETE raised no toast"
+frame L3-d
+net_fail_stop; dismiss_toasts
+click_last button Cancel
+check "Cancel slides the row back" 'wait_dialogs "Add Record|Type" 5 && rows_at_rest'
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-swipe-slow.log" 2500 || die "interception"
+touch_app down 320 "$y" move 130 "$y" up
+wait_dialogs "Add Record|Type|Are you sure?" 5 || die "a long swipe asked nothing"
+delete_at="$(centre_of "$(dialog_button Delete)")"
+touch_app tap $delete_at wait 60 tap $delete_at
+frame L3-c
+js "const deleting = $(dialog_button Delete); var taps = setInterval(() => deleting.isConnected ? deleting.click() : clearInterval(taps), 20)" >/dev/null
+wait_dialogs "Add Record|Type" 15 || die "the swipe delete did not finish"
+sleep 1
+net_fail_stop
+check "swipe then Delete sends one DELETE and the row goes" '[[ "$(holds DELETE "$NETLOG-swipe-slow.log")" == 1 && "$(db "select count(*) from record_types where id=$SID and deleted_at is not null")" == 1 ]] && wait_js "!document.querySelector(\"[aria-label=\\\"Edit $MN\\\"]\")" 5'
+close_sheet "Add Record"
+
+log "== a slow delete you walk away from leaves what you opened next alone"
+open_types Password; add_type "Spare One"; open_types "Spare One"; add_type "Spare Two"; NEEDLES+=("Spare One" "Spare Two")
+live_types() { db "select count(*) from record_types where clerk_user_id='$UA' and deleted_at is null"; }
+# lands <count>: the held delete is still running now, and then leaves that many types.
+lands() {
+  [[ "$(live_types)" == $(($1 + 1)) ]] || die "the delete landed before the next step was ready"
+  for _ in $(seq 40); do [[ "$(live_types)" == "$1" ]] && { sleep 1; return 0; }; sleep 0.25; done
+  die "the held delete never landed"
+}
+LIVE="$(live_types)"
+net_fail_start DELETE '/protected/record-types/*' "$NETLOG-left-delete.log" 5000 || die "interception"
+open_types "Spare Two"; edit_open "Spare One"; click_last button "Delete Spare One"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
+click_last button Delete; press Escape; press Escape; wait_dialogs "Add Record" 5 || die "Escape did not leave the delete"
+fill_label Value "still typing"; focus_label Value
+lands $((LIVE - 1))
+check "the sheet stays closed and the cursor stays in Value" '[[ "$(dialogs)" == "Add Record" && "$(focus_name)" == Value ]]'
+open_types "Spare Two"; edit_open "Spare Two"; click_last button "Delete Spare Two"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
+click_last button Delete; click_last button Cancel; wait_dialogs "Add Record|Update Type" 5; click_last button Cancel; wait_dialogs "Add Record|Type" 5
+new_type; fill_label Name "half typed"
+lands $((LIVE - 2))
+check "a New Type form opened meanwhile keeps its text" '[[ "$(dialogs)" == "Add Record|New Type" && "$(name_input)" == "half typed" ]]'
+net_fail_stop
+check "the record form went back from the deleted type to Password" 'has_control button "Type Password"'
+press Escape; wait_dialogs "Add Record" 5; close_form
+
+log "== a vault item swipes as before"
+go_dashboard; wait_toast_gone 8
+item_at='document.querySelector("[aria-label=\"Edit Library\"]")'
+y="$(centre_of "$item_at")"; y="${y#* }"
+mkdir -p "$EV/item-before" "$EV/item-after"
+ab screenshot "$EV/item-before/item.png" >/dev/null
+touch_app down 300 "$y" move 130 "$y" move 260 "$y" up wait 1000
+check "past 140 px and back within 500 ms raises no dialog on an item either" '[[ "$(dialogs)" == "" ]]'
+touch_app down 320 "$y" move 130 "$y" up
+check "a long swipe still asks" 'wait_dialogs "Are you sure?" 5'
+click button Cancel; wait_dialogs "" 5; sleep 1
+ab screenshot "$EV/item-after/item.png" >/dev/null
+check "after Cancel the item looks as it did before" 'node "$S/screens/pngdiff.mjs" "$EV/item-before" "$EV/item-after" | tee -a "$OUT"'
+touch_app down 320 "$y" move 130 "$y" up; wait_dialogs "Are you sure?" 5
+click_last button Delete; wait_dialogs "" 10
+check "and Delete after a swipe removes it" 'wait_gone Library 10'
 go_dashboard
-for i in Gym Pool Locker; do click_edit_for "$i"; modal_open "Update Item"; confirm_delete "Delete $i" "Update Item"; settle; done
+for i in Gym Pool Locker Club; do click_edit_for "$i"; modal_open "Update Item"; confirm_delete "Delete $i" "Update Item"; settle; done
 
 log "== the wire, logs, URLs, toasts and storage hold no plaintext"
 ab network har stop "$HAR_A" >/dev/null

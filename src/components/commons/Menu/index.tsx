@@ -13,6 +13,8 @@ type MenuProps = {
   className?: string
   footer?: JSX.Element
   title?: string
+  // Takes the close button's place. Escape and the backdrop still close.
+  action?: JSX.Element
   bodyClassName?: string
 } & PropsWithChildren
 
@@ -24,6 +26,7 @@ const Menu = ({
   className,
   footer,
   title,
+  action,
   bodyClassName,
 }: MenuProps) => {
   const backdropRef = useRef<HTMLDivElement>(null)
@@ -64,13 +67,15 @@ const Menu = ({
                 )}
               >
                 {title && <h1 className='text-3xl font-semibold'>{title}</h1>}
-                <IconButton
-                  label='Close'
-                  className='text-app-default'
-                  onClick={close}
-                >
-                  <RxCross2 className='h-8 w-8' />
-                </IconButton>
+                {action ?? (
+                  <IconButton
+                    label='Close'
+                    className='text-app-default'
+                    onClick={close}
+                  >
+                    <RxCross2 className='h-8 w-8' />
+                  </IconButton>
+                )}
               </div>
 
               <div className={mc('px-6 pb-6', bodyClassName)}>{children}</div>

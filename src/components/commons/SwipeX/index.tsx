@@ -1,6 +1,14 @@
-import { PropsWithChildren, Ref, useImperativeHandle, useState } from 'react'
+import {
+  PropsWithChildren,
+  Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { motion, PanInfo, useAnimate } from 'motion/react'
 import { BsTrash } from 'react-icons/bs'
+import { mc } from '@/utils/functions/commons'
 
 const swipeLimit = 140
 
@@ -12,10 +20,19 @@ type SwipeXProps = {
   onTrigger: () => void
   onRevertTrigger: () => void
   ref?: Ref<SwipeXRef>
+  // For the height and corners of a row that isn't a tile.
+  className?: string
 } & PropsWithChildren
 
-const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
+const SwipeX = ({
+  children,
+  onTrigger,
+  onRevertTrigger,
+  ref,
+  className,
+}: SwipeXProps) => {
   const [isTriggered, setIsTriggered] = useState(false)
+  const triggerTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [swipeRef, animateSwipe] = useAnimate()
   const [scaleRef, animateScale] = useAnimate()
 
@@ -23,6 +40,8 @@ const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
     if (!('vibrate' in navigator)) return
     navigator.vibrate(5)
   }
+
+  useEffect(() => () => clearTimeout(triggerTimerRef.current), [])
 
   const handleDrag = (
     _: MouseEvent | TouchEvent | PointerEvent,
@@ -33,7 +52,7 @@ const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
     if (offset < -swipeLimit && !isTriggered) {
       setIsTriggered(true)
       vibrate()
-      setTimeout(onTrigger, 500)
+      triggerTimerRef.current = setTimeout(onTrigger, 500)
       animateScale(
         scaleRef.current,
         { scale: 700 },
@@ -44,6 +63,7 @@ const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
     if (offset >= -swipeLimit && isTriggered) {
       setIsTriggered(false)
       vibrate()
+      clearTimeout(triggerTimerRef.current)
       onRevertTrigger()
       animateScale(
         scaleRef.current,
@@ -83,8 +103,13 @@ const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
   )
 
   return (
-    <div className='grid-stack min-h-[80px] w-full overflow-hidden rounded-md'>
-      <div className='bg-app-danger relative flex items-center justify-end rounded-md'>
+    <div
+      className={mc(
+        'grid-stack min-h-[80px] w-full overflow-hidden rounded-md',
+        className
+      )}
+    >
+      <div className='bg-app-danger relative flex items-center justify-end rounded-[inherit]'>
         <div
           className='z-10 flex items-center gap-x-2 pr-6 text-sm text-white'
           aria-hidden='true'
@@ -100,7 +125,7 @@ const SwipeX = ({ children, onTrigger, onRevertTrigger, ref }: SwipeXProps) => {
       </div>
 
       <motion.div
-        className='rounded-md bg-white'
+        className='rounded-[inherit] bg-white'
         drag='x'
         dragConstraints={{ right: 0 }}
         dragMomentum={false}

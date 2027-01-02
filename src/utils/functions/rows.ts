@@ -207,7 +207,7 @@ export const sortRecords = (records: Array<Record>) =>
     )
   })
 
-export const sortRecordTypes = (types: Array<OwnRecordType>) =>
+export const sortRecordTypes = <T extends OwnRecordType>(types: Array<T>) =>
   [...types].sort((a, b) => {
     if (a.unreadable || b.unreadable)
       return Number(a.unreadable) - Number(b.unreadable) || a.id - b.id

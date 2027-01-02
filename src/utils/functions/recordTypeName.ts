@@ -40,7 +40,9 @@ type TypeNameCheck<T> =
 
 export const checkTypeName = <T extends { name: string }>(
   input: string,
-  existing: ReadonlyArray<T>
+  existing: ReadonlyArray<T>,
+  // The type being renamed, which may keep its own name.
+  isSelf: (type: T) => boolean = () => false
 ): TypeNameCheck<T> => {
   const name = toTypeName(input)
   if (!name) return { kind: 'invalid', message: 'Enter a name.' }
@@ -53,7 +55,7 @@ export const checkTypeName = <T extends { name: string }>(
     return { kind: 'invalid', message: 'Include a letter or number.' }
 
   const taken = existing.find(
-    (t) => toTypeName(t.name).toLowerCase() === name.toLowerCase()
+    (t) => !isSelf(t) && toTypeName(t.name).toLowerCase() === name.toLowerCase()
   )
   if (taken)
     return {

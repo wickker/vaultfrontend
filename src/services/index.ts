@@ -153,6 +153,10 @@ const updateRecordType = async (
     ).data
   )
 
+const deleteRecordType = async (id: number) => {
+  await vaultApi.delete(`/record-types/${id}`)
+}
+
 const deleteCategory = async (id: number) => {
   await vaultApi.delete(`/categories/${id}`)
 }
@@ -174,6 +178,7 @@ export default {
   deleteCategory,
   deleteItem,
   deleteRecord,
+  deleteRecordType,
   getCategories,
   getItems,
   getKeys,

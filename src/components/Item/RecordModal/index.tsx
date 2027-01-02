@@ -164,6 +164,7 @@ const RecordForm = ({
                   <RecordTypeSelect
                     value={value}
                     ownType={ownType}
+                    fallback={defaultValues.type}
                     onChange={onChange}
                     onAdded={() => setFocus('value')}
                   />
