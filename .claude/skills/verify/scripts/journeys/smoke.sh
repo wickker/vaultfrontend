@@ -414,6 +414,12 @@ new_type() { type_list_ready || die "New type stayed off"; click button "New typ
 # The focused element: its label when it has one, else its name.
 focus_name() { js '(() => { const e = document.activeElement; return e?.labels?.[0]?.innerText ?? e?.getAttribute("aria-label") ?? e?.innerText?.trim() })()'; }
 name_input() { js '[...document.querySelectorAll("[role=dialog]")].pop().querySelector("input:not([type=checkbox])").value'; }
+# press_at <"x y">: a mouse press and release there.
+press_at() { ab mouse move $1 >/dev/null; ab mouse down >/dev/null; ab mouse up >/dev/null; frames; }
+# option_at <type name>: "x y" of the middle of that option in an open Type list.
+option_at() { js "(() => { const r = [...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === '$1').getBoundingClientRect(); return Math.round(r.x + r.width / 2) + ' ' + Math.round(r.y + r.height / 2) })()"; }
+# beside_sheet <"x y">: that point is on the open sheet's backdrop.
+beside_sheet() { js "(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); const e = document.elementFromPoint(${1/ /, }); return d.contains(e) && !e.closest('[class*=rounded-t-lg]') })()"; }
 name_message() { js '[...document.querySelectorAll("[role=dialog]")].pop().querySelector("p[id$=-msg]").innerText'; }
 type_options() { js '[...document.querySelectorAll("[role=option]")].map((o) => o.innerText.trim() + (o.getAttribute("aria-selected") === "true" ? "*" : "")).join("|")'; }
 BUILT_INS="Address|Birthday|Email|Key|Password|Pin|Secret|Username"
@@ -517,8 +523,16 @@ fill_label Name " membership   NUMBER "; ab press Tab >/dev/null; frames
 check "a name that differs only by case and spacing is one you have" '[[ "$(name_message)" == "You already have “${MN}”." ]] && has_control button "Use $MN"'
 click_last button Cancel; wait_dialogs "Add Record|Type" 10 || die "Cancel did not go back to the list"
 check "Cancel goes back to the list, on New type" '[[ "$(focus_name)" == "New type" ]]'
-ab mouse move 195 20 >/dev/null; ab mouse down >/dev/null; ab mouse up >/dev/null
-check "a press on the backdrop closes the sheet and leaves the form" 'wait_dialogs "Add Record" 5'
+EMAIL_AT="$(option_at Email)"
+new_type; click_last button Close
+check "New Type's Close goes back to the list, on New type" 'wait_dialogs "Add Record|Type" 5 && [[ "$(focus_name)" == "New type" ]]'
+new_type; press Escape
+check "Escape does too" 'wait_dialogs "Add Record|Type" 5 && [[ "$(focus_name)" == "New type" ]]'
+new_type; [[ "$(beside_sheet "$EMAIL_AT")" == true ]] || die "Email's place in the list is under the New Type form"
+press_at "$EMAIL_AT"
+check "so does a press outside, and it picks nothing where the list opens under it" 'wait_dialogs "Add Record|Type" 5 && [[ "$(focus_name)" == "New type" && "$(type_options)" == *"|Password*|"* ]]'
+press_at "195 20"
+check "a press outside the list closes the sheet, leaves the form, and puts focus back on Type" 'wait_dialogs "Add Record" 5 && [[ "$(js "const e = document.activeElement; e.getAttribute(\"aria-haspopup\") + \"|\" + e.innerText.trim()")" == "dialog|Password" ]]'
 click button Cancel; wait_dialogs "" 10
 
 log "== taps that go on while the sheet closes still make one type, and a long name"
@@ -545,7 +559,7 @@ open_add_record; open_types Password; new_type
 fill_label Name "$WIDE"; ab press Tab >/dev/null; frames
 check "the message and the Use button stay on one line, inside the screen" '[[ "$(js "(() => { const d = [...document.querySelectorAll(\"[role=dialog]\")].pop(); const m = d.querySelector(\"p[id$=-msg]\"); const b = [...d.querySelectorAll(\"button\")].pop(); return m.offsetHeight === 16 && m.scrollWidth > m.clientWidth && b.offsetHeight === 40 && b.getBoundingClientRect().right <= innerWidth })()")" == true ]]'
 frame N1-g-wide
-ab press Escape >/dev/null; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
+press Escape; press Escape; wait_dialogs "Add Record" 10; click button Cancel; wait_dialogs "" 10
 open_item Pool
 open_add_record; open_types Password; click option "$LONG"; wait_dialogs "Add Record" 10; save_record 91234567
 frame I1-c
@@ -672,6 +686,16 @@ check "the green line says what will be saved" '[[ "$(name_message)" == "Saves a
 frame U1-b
 click_last button Cancel; wait_dialogs "Add Record|Type" 10 || die "Cancel did not go back to the list"
 check "Cancel goes back to the list, on that type's edit button" '[[ "$(focused)" == "Edit $MN" ]]'
+edit_open "$MN"; press Escape
+check "Escape does too" 'wait_dialogs "Add Record|Type" 5 && [[ "$(focused)" == "Edit $MN" ]]'
+EMAIL_AT="$(option_at Email)"
+edit_open "$MN"; fill_label Name "dropped"; [[ "$(beside_sheet "$EMAIL_AT")" == true ]] || die "Email's place in the list is under the Update Type form"
+press_at "$EMAIL_AT"
+check "so does a press outside, and it picks nothing where the list opens under it" 'wait_dialogs "Add Record|Type" 5 && [[ "$(focused)" == "Edit $MN" && "$(type_options)" == *"|$MN*|"* ]]'
+edit_open "$MN"
+check "what you typed before you left is gone" '[[ "$(name_input)" == "$MN" ]]'
+touch_app tap $EMAIL_AT; frames
+check "a finger tap outside goes back too, and picks nothing" 'wait_dialogs "Add Record|Type" 5 && sleep 1 && [[ "$(dialogs)" == "Add Record|Type" && "$(type_options)" == *"|$MN*|"* ]]'
 edit_open "$MN"; click_last button "Delete $MN"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
 check "the dialog counts the two records that use it, as psql does" '[[ "$(live_uses "$MID")" == 2 && "$(confirm_text)" == "$(delete_says 2 "$MN")" ]]'
 frame D1-a
@@ -843,7 +867,7 @@ lands() {
 LIVE="$(live_types)"
 net_fail_start DELETE '/protected/record-types/*' "$NETLOG-left-delete.log" 5000 || die "interception"
 open_types "Spare Two"; edit_open "Spare One"; click_last button "Delete Spare One"; wait_dialogs "Add Record|Update Type|Are you sure?" 10 || die "no confirm"
-click_last button Delete; press Escape; press Escape; wait_dialogs "Add Record" 5 || die "Escape did not leave the delete"
+click_last button Delete; press Escape; press Escape; press Escape; wait_dialogs "Add Record" 5 || die "Escape did not leave the delete"
 fill_label Value "still typing"; focus_label Value
 lands $((LIVE - 1))
 check "the sheet stays closed and the cursor stays in Value" '[[ "$(dialogs)" == "Add Record" && "$(focus_name)" == Value ]]'
@@ -854,7 +878,7 @@ lands $((LIVE - 2))
 check "a New Type form opened meanwhile keeps its text" '[[ "$(dialogs)" == "Add Record|New Type" && "$(name_input)" == "half typed" ]]'
 net_fail_stop
 check "the record form went back from the deleted type to Password" 'has_control button "Type Password"'
-press Escape; wait_dialogs "Add Record" 5; close_form
+press Escape; press Escape; wait_dialogs "Add Record" 5; close_form
 
 log "== a vault item swipes as before"
 go_dashboard; wait_toast_gone 8
