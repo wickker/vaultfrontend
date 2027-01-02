@@ -2,7 +2,7 @@
 
 A user can name record types of their own beside the eight built-in ones. The Type list in the record form shows them under "Your types", and "New type" adds one in the same sheet. The edit icon beside one of yours opens Update Type, which renames it, changes Hide value and has the trash icon. Swiping its row left also deletes it.
 
-Unit tests: `src/utils/functions/recordTypeName.test.ts` (the name rules), `src/utils/functions/rows.test.ts` and `src/services/responses.test.ts`. End to end: `journeys/smoke.sh`.
+Unit tests: `src/utils/functions/recordTypeName.test.ts` (the name rules), `src/utils/functions/recordTypes.test.ts` (the label and the hide rule), `src/utils/functions/rows.test.ts` and `src/services/responses.test.ts`. End to end: `journeys/smoke.sh`.
 
 ## Sub-features
 
