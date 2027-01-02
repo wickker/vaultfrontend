@@ -13,12 +13,12 @@ import { useToastContext } from '@/contexts/useToastContext/context'
 import { useRecordsByItemQuery } from '@/hooks/queries/useRecord'
 import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType, Route } from '@/utils/constants/enums'
+import { Route } from '@/utils/constants/enums'
 import { copyToClipboard } from '@/utils/functions/commons'
 import { parseItemId } from '@/utils/functions/items'
+import { isValueHidden } from '@/utils/functions/recordTypes'
 
-const isSecret = (r: Record) =>
-  !r.unreadable && (r.name === RecordType.PASSWORD || r.name === RecordType.PIN)
+const isSecret = (r: Record) => !r.unreadable && isValueHidden(r.type)
 
 const Item = () => {
   const itemId = parseItemId(useParams().id)
@@ -33,6 +33,18 @@ const ItemPage = ({ itemId }: { itemId: number }) => {
   const openModal = useOpenModal<RecordModalState>()
   const getRecords = useRecordsByItemQuery(itemId)
   const hasRecords = getRecords.isSuccess && getRecords.data.records.length > 0
+
+  // A record that stops being hidden forgets that you revealed it, so turning
+  // Hide value back on hides it.
+  const shownNow = getRecords.data?.records.filter(
+    (r) => revealedIds.has(r.id) && !isSecret(r)
+  )
+  if (shownNow?.length)
+    setRevealedIds((prev) => {
+      const next = new Set(prev)
+      shownNow.forEach((r) => next.delete(r.id))
+      return next
+    })
 
   const handleGoBack = () => void navigate(Route.DASHBOARD)
 

@@ -1,5 +1,5 @@
 import { ComponentProps } from 'react'
-import { useFormItem } from '../FormItem/context'
+import { useFormItem } from '@/components/commons/FormItem/context'
 import { mc } from '@/utils/functions/commons'
 
 const Input = ({ className, ...props }: ComponentProps<'input'>) => {

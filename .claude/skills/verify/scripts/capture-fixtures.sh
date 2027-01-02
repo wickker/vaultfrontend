@@ -42,5 +42,10 @@ call items-list 200 GET '/items?order_by=name_asc'
 
 call record-created 201 POST /records "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" --argjson i "$ITEM" '{name:$n,value:$v,item_id:$i,enc_version:2}')"
 REC="$(jq -r .id "$OUT/record-created.json")"
-call record-updated 200 PUT "/records/$REC" "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" '{name:$n,value:$v,enc_version:2}')"
+# A type of the user's own, so the update and the list carry a record_type that isn't null.
+call record-type-created 201 POST /record-types "$(jq -cn --arg n "$(b64 48)" '{name:$n,is_hidden:true,enc_version:2}')"
+TYPE="$(jq -r .id "$OUT/record-type-created.json")"
+call record-type-updated 200 PUT "/record-types/$TYPE" "$(jq -cn --arg n "$(b64 48)" '{name:$n,is_hidden:false,enc_version:2}')"
+call record-updated 200 PUT "/records/$REC" "$(jq -cn --arg n "$(b64 40)" --arg v "$(b64 64)" --argjson t "$TYPE" '{name:$n,value:$v,record_type_id:$t,enc_version:2}')"
 call records-by-item 200 GET "/records?itemId=$ITEM"
+call record-types-list 200 GET /record-types

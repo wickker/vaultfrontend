@@ -44,6 +44,17 @@ export default tseslint.config(
             "Put 'use no memo' at the top of this component. React Compiler caches register(), and then the form loses what the user types. Only a production build shows it.",
         },
       ],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^\\.\\.(/|$)',
+              message: "Import from '@/' instead of a parent folder.",
+            },
+          ],
+        },
+      ],
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },

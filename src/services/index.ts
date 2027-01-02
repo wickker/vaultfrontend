@@ -21,6 +21,11 @@ import {
   WireRecordSchema,
   WireRecordsByItemSchema,
 } from '@/@types/records'
+import {
+  WireRecordTypeRequest,
+  WireRecordTypeSchema,
+  WireRecordTypesSchema,
+} from '@/@types/recordTypes'
 import Config from '@/configs'
 import { parse } from '@/services/parse'
 import { GetItemsOrderBy } from '@/utils/constants/enums'
@@ -69,6 +74,9 @@ const getRecordsByItem = async (itemId: number) =>
     (await vaultApi.get('/records', { params: { itemId } })).data
   )
 
+const getRecordTypes = async () =>
+  parse(WireRecordTypesSchema, (await vaultApi.get('/record-types')).data)
+
 const createCategory = async (request: WireCategoryRequest) =>
   parse(WireCategorySchema, (await vaultApi.post('/categories', request)).data)
 
@@ -80,6 +88,12 @@ const createKeys = async (request: CreateKeysRequest) =>
 
 const createRecord = async (request: WireCreateRecordRequest) =>
   parse(WireRecordSchema, (await vaultApi.post('/records', request)).data)
+
+const createRecordType = async (request: WireRecordTypeRequest) =>
+  parse(
+    WireRecordTypeSchema,
+    (await vaultApi.post('/record-types', request)).data
+  )
 
 const updatePassword = async (request: UpdatePasswordRequest) =>
   parse(KeyBundleSchema, (await vaultApi.put('/keys/password', request)).data)
@@ -120,9 +134,28 @@ const updateRecord = async (request: WireRecordRequest & { id: number }) =>
         name: request.name,
         value: request.value,
         enc_version: request.enc_version,
+        record_type_id: request.record_type_id,
       })
     ).data
   )
+
+const updateRecordType = async (
+  request: WireRecordTypeRequest & { id: number }
+) =>
+  parse(
+    WireRecordTypeSchema,
+    (
+      await vaultApi.put(`/record-types/${request.id}`, {
+        name: request.name,
+        is_hidden: request.is_hidden,
+        enc_version: request.enc_version,
+      })
+    ).data
+  )
+
+const deleteRecordType = async (id: number) => {
+  await vaultApi.delete(`/record-types/${id}`)
+}
 
 const deleteCategory = async (id: number) => {
   await vaultApi.delete(`/categories/${id}`)
@@ -141,16 +174,20 @@ export default {
   createItem,
   createKeys,
   createRecord,
+  createRecordType,
   deleteCategory,
   deleteItem,
   deleteRecord,
+  deleteRecordType,
   getCategories,
   getItems,
   getKeys,
+  getRecordTypes,
   getRecordsByItem,
   setKeyVerifier,
   updateCategory,
   updateItem,
   updatePassword,
   updateRecord,
+  updateRecordType,
 }

@@ -7,13 +7,13 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { KeyBundleSchema } from '../../../../../src/@types/keys'
+import { KeyBundleSchema } from '@/@types/keys'
 import {
   decryptField,
   parseRecoveryKey,
   unwrapWithPassword,
   unwrapWithRecoveryKey,
-} from '../../../../../src/crypto'
+} from '@/crypto'
 
 const ManifestSchema = z.object({
   categories: z.array(z.object({ name: z.string(), color: z.string() })),

@@ -1,4 +1,4 @@
-import { PropsWithChildren, useRef } from 'react'
+import { MouseEventHandler, PropsWithChildren, useRef } from 'react'
 import { motion } from 'motion/react'
 import useDialog from '@/hooks/useDialog'
 
@@ -6,6 +6,7 @@ type DialogProps = {
   onClose: () => void
   describedBy?: string
   id?: string
+  onMouseDown?: MouseEventHandler<HTMLDivElement>
 } & (
   | { labelledBy: string; label?: undefined }
   | { label: string; labelledBy?: undefined }
@@ -18,6 +19,7 @@ const Dialog = ({
   labelledBy,
   describedBy,
   id,
+  onMouseDown,
   children,
 }: DialogProps) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -38,6 +40,7 @@ const Dialog = ({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       tabIndex={-1}
+      onMouseDown={onMouseDown}
     >
       {children}
     </motion.div>

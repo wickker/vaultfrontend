@@ -4,10 +4,17 @@ import { Item, WireItem } from '@/@types/items'
 import {
   GetRecordsByItemResponse,
   Record,
-  RecordTypeSchema,
   WireRecord,
+  WireRecordRequest,
   WireRecordsByItem,
 } from '@/@types/records'
+import {
+  BuiltInRecordTypeSchema,
+  OwnRecordType,
+  RecordTypeRef,
+  WireRecordType,
+  WireRecordTypeRequest,
+} from '@/@types/recordTypes'
 import {
   FieldContext,
   RowId,
@@ -16,7 +23,8 @@ import {
   decryptField,
   encryptField,
 } from '@/crypto'
-import { RecordType } from '@/utils/constants/enums'
+import { BuiltInRecordType } from '@/utils/constants/enums'
+import { recordTypeLabel } from '@/utils/functions/recordTypes'
 
 export type EncryptionScope = { key: VaultKey; userId: string }
 
@@ -125,22 +133,49 @@ export const openItem = async (
   }
 }
 
-// A name that decrypts to something outside RecordType can only come from
+// A name that decrypts to something outside BuiltInRecordType can only come from
 // another client. The row stays visible and readable as a generic Secret.
-const RecordNameSchema = RecordTypeSchema.catch(RecordType.SECRET)
+const RecordNameSchema = BuiltInRecordTypeSchema.catch(BuiltInRecordType.SECRET)
+
+export const openRecordType = async (
+  encryptionScope: EncryptionScope,
+  wire: WireRecordType
+): Promise<OwnRecordType> => {
+  const name = await openField(
+    encryptionScope,
+    'record_types',
+    wire,
+    'name',
+    wire.name
+  )
+  const type = {
+    kind: 'custom' as const,
+    id: wire.id,
+    isHidden: wire.is_hidden,
+  }
+  return name === null
+    ? { ...type, unreadable: true }
+    : { ...type, unreadable: false, name }
+}
 
 export const openRecord = async (
   encryptionScope: EncryptionScope,
   wire: WireRecord
 ): Promise<Record> => {
-  const [name, value] = await Promise.all([
+  const [name, value, customType] = await Promise.all([
     openField(encryptionScope, 'records', wire, 'name', wire.name),
     openField(encryptionScope, 'records', wire, 'value', wire.value),
+    wire.record_type && openRecordType(encryptionScope, wire.record_type),
   ])
-  if (name === null || value === null) return { id: wire.id, unreadable: true }
+  if (name === null || value === null)
+    return {
+      id: wire.id,
+      ...(customType && { type: customType }),
+      unreadable: true,
+    }
   return {
     id: wire.id,
-    name: RecordNameSchema.parse(name),
+    type: customType ?? { kind: 'builtin', name: RecordNameSchema.parse(name) },
     value,
     unreadable: false,
   }
@@ -166,8 +201,55 @@ export const sortRecords = (records: Array<Record>) =>
   [...records].sort((a, b) => {
     if (a.unreadable || b.unreadable)
       return Number(a.unreadable) - Number(b.unreadable) || a.id - b.id
+    return (
+      recordTypeLabel(a.type).localeCompare(recordTypeLabel(b.type)) ||
+      a.id - b.id
+    )
+  })
+
+export const sortRecordTypes = <T extends OwnRecordType>(types: Array<T>) =>
+  [...types].sort((a, b) => {
+    if (a.unreadable || b.unreadable)
+      return Number(a.unreadable) - Number(b.unreadable) || a.id - b.id
     return a.name.localeCompare(b.name) || a.id - b.id
   })
+
+export const sealRecordType = async (
+  encryptionScope: EncryptionScope,
+  id: number | 'pending',
+  request: { name: string; isHidden: boolean }
+): Promise<WireRecordTypeRequest> => ({
+  name: await sealField(
+    encryptionScope,
+    'record_types',
+    id,
+    'name',
+    request.name
+  ),
+  is_hidden: request.isHidden,
+  enc_version: CLIENT_ENC_VERSION,
+})
+
+export const sealRecord = async (
+  encryptionScope: EncryptionScope,
+  id: number | 'pending',
+  request: { type: RecordTypeRef; value: string }
+): Promise<WireRecordRequest> => {
+  const { type } = request
+  // Only an app that predates your types reads the name of a record that has
+  // one, and it hides a value only under Password or Pin.
+  const typeName = type.kind === 'builtin' ? type.name : BuiltInRecordType.PIN
+  const [name, value] = await Promise.all([
+    sealField(encryptionScope, 'records', id, 'name', typeName),
+    sealField(encryptionScope, 'records', id, 'value', request.value),
+  ])
+  return {
+    name,
+    value,
+    enc_version: CLIENT_ENC_VERSION,
+    record_type_id: type.kind === 'custom' ? type.id : null,
+  }
+}
 
 export const createThenBind = async <T extends { id: number }>(
   create: () => Promise<T>,

@@ -5,8 +5,8 @@ import { Record } from '@/@types/records'
 import { IconButton } from '@/components/commons'
 import { useOpenModal } from '@/hooks/useModal'
 import { UNREADABLE_LABEL } from '@/utils/constants/commons'
-import { RecordType } from '@/utils/constants/enums'
 import { mc } from '@/utils/functions/commons'
+import { isValueHidden, recordTypeLabel } from '@/utils/functions/recordTypes'
 
 type RecordTileProps = {
   record: Record
@@ -22,9 +22,7 @@ const RecordTile = ({
   onCopy,
 }: RecordTileProps) => {
   const openModal = useOpenModal<RecordModalState>()
-  const showVisibilityToggle =
-    !record.unreadable &&
-    (record.name === RecordType.PASSWORD || record.name === RecordType.PIN)
+  const showVisibilityToggle = !record.unreadable && isValueHidden(record.type)
 
   const renderValue = (value: string) =>
     showValue
@@ -34,7 +32,13 @@ const RecordTile = ({
           .map(() => '*')
           .join('')
 
-  const name = record.unreadable ? UNREADABLE_LABEL : record.name
+  const name = record.unreadable
+    ? UNREADABLE_LABEL
+    : recordTypeLabel(record.type)
+  // The record, or only the type you named, which leaves the value usable.
+  const isNameUnreadable =
+    record.unreadable ||
+    (record.type.kind === 'custom' && record.type.unreadable)
   const handleClickTile = () => openModal({ kind: 'edit', id: record.id })
 
   return (
@@ -48,12 +52,12 @@ const RecordTile = ({
         <button
           type='button'
           className={mc(
-            'self-start text-left font-semibold after:absolute after:inset-0 after:rounded-md hover:cursor-pointer focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-slate-300',
-            record.unreadable && 'flex items-center gap-x-2 text-red-700'
+            'self-start text-left font-semibold wrap-anywhere after:absolute after:inset-0 after:rounded-md hover:cursor-pointer focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-slate-300',
+            isNameUnreadable && 'flex items-center gap-x-2 text-red-700'
           )}
           onClick={handleClickTile}
         >
-          {record.unreadable && (
+          {isNameUnreadable && (
             <IoWarningOutline className='text-app-danger h-5.5 w-5.5' />
           )}
           {name}

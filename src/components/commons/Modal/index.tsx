@@ -1,7 +1,7 @@
 import { JSX, PropsWithChildren } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { createPortal } from 'react-dom'
-import Dialog from '../Dialog'
+import Dialog from '@/components/commons/Dialog'
 
 type ModalProps = {
   isVisible: boolean

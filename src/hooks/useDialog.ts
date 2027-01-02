@@ -81,7 +81,10 @@ const useDialog = (ref: RefObject<HTMLElement | null>, onClose: () => void) => {
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
       openDialogs.splice(openDialogs.indexOf(dialog), 1)
-      restoreFocus(opener)
+      // Whoever closed the dialog may already have put focus where it belongs.
+      const active = document.activeElement
+      if (active === document.body || dialog.contains(active))
+        restoreFocus(opener)
     }
   }, [isPresent, ref])
 }
